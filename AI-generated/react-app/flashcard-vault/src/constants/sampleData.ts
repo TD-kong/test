@@ -1,5 +1,0 @@
-import type {Deck,Card} from '../types/flashcard';
-const t=new Date().toISOString();
-export const sampleDeck:Deck={id:'sample-it-deck',user_id:null,name:'実用英単語・IT用語',description:'仕事や学習でよく使う単語',color:'#635bff',created_at:t,updated_at:t};
-const rows:[string,string,string][]=[['efficient','効率的な','We need an efficient solution.'],['maintain','維持する・保守する','Maintain the legacy system.'],['deploy','デプロイする','Deploy the app to production.'],['database','データベース','The database stores records.'],['offline','オフラインの','This app works offline.'],['reliable','信頼できる','Use a reliable method.'],['要件定義','Requirements definition','システムに必要な機能や条件を明確にする工程。'],['排他制御','Concurrency control','複数処理による同時更新を制御する。'],['トランザクション','Transaction','一連のDB処理をひとまとまりとして扱う。'],['ロールバック','Rollback','処理を取り消して前の状態に戻す。'],['リファクタリング','Refactoring','外部仕様を変えずに内部構造を改善する。'],['冪等性','Idempotency','同じ操作を複数回行っても結果が変わらない性質。']];
-export const sampleCards:Card[]=rows.map((r,i)=>({id:'sample-card-'+i,user_id:null,deck_id:sampleDeck.id,front:r[0],back:r[1],example:r[2],tags:i<6?['English','仕事']:['IT','基本'],status:'new',review_count:0,correct_count:0,last_reviewed_at:null,next_review_at:null,created_at:t,updated_at:t}));
