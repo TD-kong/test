@@ -1,3 +1,5 @@
+(function () {
+"use strict";
 const {parseCSV,detectDelimiter,serializeCSV,decodeBuffer}=window.CSVParser;
 const {saveState,loadState}=window.CSVStorage;
 const {refreshIcons}=window.CSVIcons;
@@ -57,3 +59,5 @@ const saved=loadState();if(saved&&saved.headers&&saved.rows){headers=saved.heade
 window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue="";}});
 window.addEventListener("storage",e=>{if(e.key==="csv-table-studio-state-v1"&&e.newValue){$("warning").hidden=false;$("warning").textContent="別タブでデータが更新されました。再読み込みして最新状態を反映してください。";}});
 document.addEventListener("dragover",e=>{e.preventDefault();});document.addEventListener("drop",async e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(!f)return;sourceName=f.name;sourceBuffer=await f.arrayBuffer();await decodeAndParse();});
+
+})();

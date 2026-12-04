@@ -7,7 +7,22 @@
 <title>CSV Table Studio</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%232563eb'/%3E%3Cpath d='M14 17h36M14 29h36M14 41h36M25 13v38M39 13v38' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="./css/style.css">
-<script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+<script>
+window.addEventListener("error", function (event) {
+  var warning = document.getElementById("warning");
+  if (warning) {
+    warning.hidden = false;
+    warning.textContent = "JavaScriptエラー: " + (event.message || "スクリプトを読み込めませんでした") + "（開発者ツールのConsoleも確認してください）";
+  }
+});
+window.addEventListener("unhandledrejection", function (event) {
+  var warning = document.getElementById("warning");
+  if (warning) {
+    warning.hidden = false;
+    warning.textContent = "処理エラー: " + (event.reason && event.reason.message ? event.reason.message : String(event.reason));
+  }
+});
+</script>
 <script defer src="./js/csv-parser.js"></script>
 <script defer src="./js/storage.js"></script>
 <script defer src="./js/icons.js"></script>
