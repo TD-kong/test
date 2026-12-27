@@ -1,0 +1,3432 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WBSガントチャート（N階層ツリー・30日方眼紙グリッド・土日祝グレー表示）</title>
+<style>
+  :root {
+    --font-size: 12px;
+    --row-height: 30px;
+    --header-month-h: 22px;
+    --header-day-h: 34px;
+    --header-total-h: calc(var(--header-month-h) + var(--header-day-h));
+    --border-color: #d0d7de;
+    --border-light: #e5e7eb;
+    --bg-main: #ffffff;
+    --bg-toolbar: #f6f8fa;
+    --bg-header: #f0f3f6;
+    --bg-project: #eef2f7;
+    --bg-branch: #f8fafc;
+    --bg-holiday: #eaecf0;
+    --bg-sat: #e8ecf2;
+    --bg-sun: #eee8ea;
+    --text-main: #1f2328;
+    --text-muted: #57606a;
+    --text-sat: #1d4ed8;
+    --text-sun: #dc2626;
+    --accent: #0969da;
+    --today-color: #ef4444;
+    --bar-p0-done: #0f172a;
+    --bar-p0-rem: #94a3b8;
+    --bar-p0-act: #0f766e;
+    --bar-p1-done: #334155;
+    --bar-p1-rem: #cbd5e1;
+    --bar-p1-act: #0d9488;
+    --bar-task-done: #2563eb;
+    --bar-task-rem: #bfdbfe;
+    --bar-task-act: #14b8a6;
+    --bar-warn-done: #d97706;
+    --bar-warn-rem: #fde68a;
+    --bar-over-done: #dc2626;
+    --bar-over-rem: #fecaca;
+    --bar-done-100: #16a34a;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Meiryo", sans-serif;
+    font-size: var(--font-size);
+    color: var(--text-main);
+    background: var(--bg-main);
+    overflow: hidden;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 6px 10px;
+    background: var(--bg-toolbar);
+    border-bottom: 1px solid var(--border-color);
+    flex-shrink: 0;
+  }
+
+  .toolbar-group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding-right: 8px;
+    border-right: 1px solid var(--border-color);
+  }
+  .toolbar-group:last-child {
+    border-right: none;
+    padding-right: 0;
+  }
+
+  .app-title {
+    font-weight: 700;
+    font-size: 13px;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-right: 4px;
+  }
+
+  button, select, input[type="date"], input[type="text"], textarea {
+    font-family: inherit;
+    font-size: 11.5px;
+    border: 1px solid #c9d1d9;
+    border-radius: 4px;
+    background: #fff;
+    color: var(--text-main);
+  }
+  button, select, input[type="date"], input[type="text"] {
+    height: 24px;
+    padding: 0 7px;
+    line-height: 22px;
+  }
+  button, select, input[type="date"] {
+    cursor: pointer;
+  }
+  input[type="text"], textarea {
+    cursor: text;
+  }
+
+  button:hover {
+    background: #f3f4f6;
+    border-color: #9ca3af;
+  }
+
+  button.primary {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  button.primary:hover {
+    background: #0858b9;
+  }
+
+  .badge-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    margin-left: 2px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    color: #0f172a;
+    font-size: 10px;
+    font-weight: 700;
+  }
+
+  label.chk {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 11.5px;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+  }
+  label.chk input {
+    margin: 0;
+    cursor: pointer;
+  }
+
+  .lbl {
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  /* Main Split Pane */
+  .main-container {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Left WBS Pane */
+  .wbs-pane {
+    width: 890px;
+    min-width: 480px;
+    max-width: 82vw;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: #fff;
+  }
+
+  .wbs-header-wrap {
+    overflow: hidden;
+    flex-shrink: 0;
+    background: var(--bg-header);
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .wbs-body-wrap {
+    flex: 1;
+    overflow-y: scroll;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .wbs-body-wrap::-webkit-scrollbar {
+    display: none;
+  }
+
+  .wbs-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+
+  .wbs-table th, .wbs-table td {
+    border-right: 1px solid var(--border-light);
+    border-bottom: 1px solid var(--border-light);
+    padding: 0 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .wbs-table thead th {
+    height: var(--header-total-h);
+    background: var(--bg-header);
+    font-weight: 600;
+    font-size: 10.5px;
+    color: #334155;
+    text-align: center;
+    border-right: 1px solid var(--border-color);
+    border-bottom: none;
+  }
+
+  .wbs-table tbody tr {
+    height: var(--row-height);
+  }
+
+  .wbs-table tbody tr.depth-0 {
+    background: var(--bg-project);
+    font-weight: 700;
+  }
+  .wbs-table tbody tr.depth-0 td {
+    border-bottom: 1px solid #cbd5e1;
+  }
+
+  .wbs-table tbody tr.has-children:not(.depth-0) {
+    background: var(--bg-branch);
+    font-weight: 600;
+  }
+
+  .wbs-table tbody tr.is-leaf:hover,
+  .wbs-table tbody tr.has-children:hover {
+    background: #f1f5f9;
+  }
+
+  .col-no { width: 52px; text-align: left; color: var(--text-muted); font-size: 10.5px; padding-left: 4px !important; }
+  .col-name { width: auto; min-width: 145px; }
+  .col-owner { width: 52px; text-align: center; font-size: 11px; }
+  .col-date { width: 74px; text-align: center; font-size: 10.5px; }
+  .col-days { width: 36px; text-align: center; font-size: 10.5px; color: var(--text-muted); }
+  .col-prog { width: 42px; text-align: right; font-size: 10.5px; }
+  .col-note { width: 120px; text-align: left; font-size: 10.5px; color: #334155; }
+  .col-act { width: 88px; text-align: center; }
+
+  .name-cell-inner {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    gap: 2px;
+    overflow: hidden;
+  }
+
+  .toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px;
+    height: 16px;
+    font-size: 9.5px;
+    border: none;
+    background: transparent;
+    padding: 0;
+    color: #334155;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+  .toggle-btn:hover {
+    background: #cbd5e1;
+    border-radius: 3px;
+  }
+
+  .leaf-dot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px;
+    color: #94a3b8;
+    font-size: 9px;
+    flex-shrink: 0;
+  }
+
+  .depth-badge {
+    font-size: 9px;
+    padding: 0 3px;
+    border-radius: 3px;
+    background: #e2e8f0;
+    color: #475569;
+    flex-shrink: 0;
+    line-height: 14px;
+  }
+
+  .editable {
+    cursor: text;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .editable-cell {
+    cursor: pointer;
+  }
+  .editable-cell:hover, .editable:hover {
+    background: rgba(9, 105, 218, 0.08);
+    border-radius: 2px;
+  }
+
+  .inline-input {
+    width: 100%;
+    height: 22px;
+    font-size: 11px;
+    padding: 0 2px;
+    border: 1px solid var(--accent);
+    border-radius: 2px;
+    outline: none;
+    background: #fff;
+    color: #000;
+  }
+
+  .inline-textarea {
+    position: fixed;
+    z-index: 1500;
+    width: 280px;
+    min-height: 84px;
+    max-height: 220px;
+    padding: 6px 8px;
+    font-size: 11.5px;
+    line-height: 1.45;
+    border: 1.5px solid var(--accent);
+    border-radius: 5px;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.24);
+    outline: none;
+    background: #fff;
+    color: #0f172a;
+    resize: both;
+  }
+
+  .act-btn {
+    width: 17px;
+    height: 18px;
+    padding: 0;
+    font-size: 10.5px;
+    line-height: 16px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #475569;
+    border-radius: 3px;
+  }
+  .act-btn:hover:not(:disabled) {
+    background: #e2e8f0;
+    border-color: #cbd5e1;
+    color: #0f172a;
+  }
+  .act-btn:disabled {
+    opacity: 0.25;
+    cursor: default;
+  }
+  .folder-path {
+    display: inline-block;
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: middle;
+    margin-left: 6px;
+    font-size: 10.5px;
+    color: var(--text-muted);
+    font-family: Consolas, 'Courier New', monospace;
+  }
+  .folder-btn {
+    margin-left: 2px;
+    border: 1px solid var(--border);
+    background: var(--surface, #fff);
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 10.5px;
+    padding: 0 5px;
+    line-height: 17px;
+    white-space: nowrap;
+  }
+  .folder-btn:hover { border-color: #2563eb; }
+  #btnOpenSettings { width: 28px; padding: 0; font-size: 15px; line-height: 22px; text-align: center; }
+  .copy-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 28px;
+    transform: translateX(-50%) translateY(16px);
+    background: #111827;
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .18s, transform .18s;
+    z-index: 300;
+    max-width: 90vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .copy-toast.is-show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .tag-filter-chip {
+    display: inline-block;
+    margin: 1px 2px;
+    padding: 0 7px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    line-height: 18px;
+    cursor: pointer;
+    border: 1px solid;
+    white-space: nowrap;
+    opacity: .45;
+  }
+  .tag-filter-chip.is-on { opacity: 1; outline: 2px solid #2563eb; font-weight: 700; }
+  .tag-filter-chip:hover { opacity: .85; }
+  .tag-chip {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 0 6px;
+    border-radius: 999px;
+    font-size: 10px;
+    line-height: 16px;
+    cursor: pointer;
+    border: 1px solid;
+    white-space: nowrap;
+  }
+  .tag-edit-btn {
+    margin-left: 4px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font-size: 11px;
+    padding: 0 2px;
+    opacity: .55;
+  }
+  .tag-edit-btn:hover { opacity: 1; }
+  .tag-suggest { cursor: pointer; }
+  .tag-suggest.is-on { outline: 2px solid #2563eb; font-weight: 700; }
+  .fill-plan-btn {
+    border: 1px dashed #94a3b8;
+    background: #f8fafc;
+    color: #475569;
+    border-radius: 3px;
+    font-size: 10px;
+    padding: 1px 5px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .fill-plan-btn:hover { background: #e0f2fe; border-color: #0284c7; color: #0369a1; }
+  .drag-handle {
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    font-size: 12px;
+    color: #64748b;
+  }
+  .drag-handle:active { cursor: grabbing; }
+  tr.is-dragging td { opacity: .45; }
+  tr.drop-before td { box-shadow: inset 0 2px 0 #2563eb; }
+  tr.drop-after td { box-shadow: inset 0 -2px 0 #2563eb; }
+  tr.drop-child td {
+    background: #dbeafe !important;
+    box-shadow: inset 0 0 0 2px #2563eb;
+  }
+  .drag-ghost {
+    position: fixed;
+    z-index: 9999;
+    pointer-events: none;
+    padding: 3px 8px;
+    border: 1px solid #2563eb;
+    border-radius: 4px;
+    background: rgba(255,255,255,.95);
+    color: #1e3a8a;
+    font-size: 11px;
+    font-weight: 700;
+    box-shadow: 0 4px 14px rgba(15,23,42,.25);
+    white-space: nowrap;
+  }
+  .act-btn.del:hover:not(:disabled) {
+    background: #fee2e2;
+    border-color: #fca5a5;
+    color: #b91c1c;
+  }
+
+  .due-warn {
+    background: #fef3c7 !important;
+    color: #92400e;
+    font-weight: 600;
+  }
+  .due-over {
+    background: #fee2e2 !important;
+    color: #991b1b;
+    font-weight: 700;
+  }
+  .text-done {
+    color: #15803d;
+  }
+  .text-actual {
+    color: #0f766e;
+  }
+  .row-done-task {
+    color: #64748b;
+  }
+  .row-cancelled td {
+    color: #94a3b8 !important;
+    text-decoration: line-through;
+    text-decoration-thickness: 1px;
+  }
+  .row-cancelled td.col-act,
+  .row-cancelled td.col-act * {
+    text-decoration: none;
+  }
+  .cancelled-badge {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 0 4px;
+    border: 1px solid #94a3b8;
+    border-radius: 8px;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 9.5px;
+    font-weight: 700;
+    line-height: 14px;
+    text-decoration: none;
+    vertical-align: 1px;
+  }
+  .act-btn.cancel-toggle.is-cancelled {
+    background: #e2e8f0;
+    border-color: #94a3b8;
+    color: #334155;
+    font-weight: 700;
+  }
+  .g-bar-plan.is-cancelled,
+  .g-bar-actual.is-cancelled {
+    background-color: #cbd5e1 !important;
+    background-image: repeating-linear-gradient(45deg, rgba(100,116,139,.55) 0 2px, transparent 2px 6px);
+    opacity: .75;
+  }
+
+  /* Resizer */
+  .resizer {
+    width: 5px;
+    background: #e2e8f0;
+    border-left: 1px solid var(--border-color);
+    border-right: 1px solid var(--border-color);
+    cursor: col-resize;
+    flex-shrink: 0;
+    transition: background 0.15s;
+  }
+  .resizer:hover, .resizer.dragging {
+    background: var(--accent);
+  }
+
+  /* Right Gantt Pane */
+  .gantt-pane {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #fff;
+  }
+
+  .gantt-header-wrap {
+    flex-shrink: 0;
+    background: var(--bg-header);
+    border-bottom: 1px solid var(--border-color);
+    overflow: hidden;
+    padding-right: 12px;
+  }
+
+  .gantt-body-wrap {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .gantt-header-grid {
+    display: grid;
+    grid-template-columns: repeat(30, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .g-month-cell {
+    height: var(--header-month-h);
+    line-height: var(--header-month-h);
+    font-size: 11px;
+    font-weight: 700;
+    color: #334155;
+    text-align: center;
+    border-right: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
+    background: #e9edf2;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .g-day-cell {
+    height: var(--header-day-h);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-right: 1px solid var(--border-light);
+    font-size: 10.5px;
+    line-height: 1.15;
+    background: #f8fafc;
+    user-select: none;
+    position: relative;
+  }
+  .g-day-cell .d-num {
+    font-weight: 600;
+    color: #1e293b;
+  }
+  .g-day-cell .d-dow {
+    font-size: 9.5px;
+    color: #64748b;
+  }
+
+  .g-day-cell.is-sat { background: var(--bg-sat); }
+  .g-day-cell.is-sat .d-num, .g-day-cell.is-sat .d-dow { color: var(--text-sat); }
+
+  .g-day-cell.is-sun, .g-day-cell.is-hol { background: var(--bg-sun); }
+  .g-day-cell.is-sun .d-num, .g-day-cell.is-sun .d-dow,
+  .g-day-cell.is-hol .d-num, .g-day-cell.is-hol .d-dow { color: var(--text-sun); }
+  .g-day-cell.is-hol::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #dc2626;
+  }
+  .g-day-cell.is-custom-hol::after {
+    background: #7c3aed;
+  }
+
+  .g-day-cell.is-today {
+    background: #fee2e2 !important;
+    box-shadow: inset 0 -2px 0 var(--today-color);
+  }
+  .g-day-cell.is-today .d-num {
+    color: #b91c1c !important;
+    font-weight: 800;
+  }
+
+  /* Gantt Rows */
+  .gantt-row {
+    display: grid;
+    grid-template-columns: repeat(30, minmax(0, 1fr));
+    width: 100%;
+    height: var(--row-height);
+    border-bottom: 1px solid var(--border-light);
+    background: #fff;
+  }
+  .gantt-row.depth-0 {
+    background: #f4f7fb;
+    border-bottom: 1px solid #cbd5e1;
+  }
+  .gantt-row.has-children:not(.depth-0) {
+    background: #f8fafc;
+  }
+
+  .g-cell {
+    position: relative;
+    height: 100%;
+    border-right: 1px solid var(--border-light);
+    background: transparent;
+  }
+  .g-cell.is-offday {
+    background: var(--bg-holiday);
+  }
+  .g-cell.is-today-col {
+    box-shadow: inset 2px 0 0 rgba(239, 68, 68, 0.65);
+  }
+
+  .g-bar-plan {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 3px;
+    height: 10px;
+    pointer-events: none;
+  }
+  .g-bar-plan.depth-0 { top: 3px; height: 10px; }
+  .g-bar-plan.depth-1 { top: 4px; height: 9px; }
+
+  .g-bar-actual {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 15px;
+    height: 9px;
+    pointer-events: none;
+    border-radius: 1px;
+  }
+  .g-bar-actual.depth-0 { top: 15px; height: 9px; }
+
+  .off-dim {
+    opacity: 0.42;
+    background-image: repeating-linear-gradient(
+      -45deg,
+      rgba(255, 255, 255, 0.38),
+      rgba(255, 255, 255, 0.38) 3px,
+      transparent 3px,
+      transparent 6px
+    );
+  }
+  .off-hide {
+    display: none;
+  }
+
+  /* Legend / Status Bar */
+  .statusbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 10px;
+    background: var(--bg-toolbar);
+    border-top: 1px solid var(--border-color);
+    font-size: 11px;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 9px;
+  }
+  .leg-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .leg-swatch {
+    display: inline-block;
+    width: 12px;
+    height: 10px;
+    border-radius: 2px;
+    border: 1px solid rgba(0,0,0,0.12);
+  }
+
+  .empty-state {
+    padding: 28px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+
+  .gantt-body-wrap::-webkit-scrollbar { width: 12px; }
+  .gantt-body-wrap::-webkit-scrollbar-track { background: #f1f5f9; }
+  .gantt-body-wrap::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 6px;
+    border: 2px solid #f1f5f9;
+  }
+  .gantt-body-wrap::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+  /* Custom Multiline Note Tooltip */
+  .note-tooltip {
+    position: fixed;
+    z-index: 2000;
+    max-width: 380px;
+    max-height: 260px;
+    overflow-y: auto;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: #0f172a;
+    color: #f8fafc;
+    font-size: 11.5px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.3);
+    pointer-events: none;
+    display: none;
+  }
+  .note-tooltip.is-visible {
+    display: block;
+  }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.42);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+  }
+  .modal-backdrop.is-open {
+    display: flex;
+  }
+  .modal {
+    width: 480px;
+    max-width: 92vw;
+    max-height: 82vh;
+    background: #fff;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .modal.modal-wide {
+    width: 660px;
+  }
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px;
+    background: var(--bg-toolbar);
+    border-bottom: 1px solid var(--border-color);
+    font-weight: 700;
+    font-size: 12.5px;
+  }
+  .modal-body {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow: hidden;
+  }
+  .modal-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .modal-form-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    width: 100%;
+  }
+  .modal-form input[type="date"] {
+    width: 132px;
+  }
+  .modal-form input[type="text"] {
+    flex: 1;
+    min-width: 0;
+  }
+  .modal-hint {
+    font-size: 10.5px;
+    color: var(--text-muted);
+    white-space: pre-line;
+  }
+  .holiday-list-wrap, .history-list-wrap {
+    border: 1px solid var(--border-light);
+    border-radius: 4px;
+    overflow-y: auto;
+    max-height: 300px;
+  }
+  .holiday-table, .history-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+  }
+  .holiday-table th, .holiday-table td,
+  .history-table th, .history-table td {
+    padding: 5px 8px;
+    border-bottom: 1px solid var(--border-light);
+    text-align: left;
+    vertical-align: top;
+  }
+  .holiday-table th, .history-table th {
+    background: var(--bg-header);
+    position: sticky;
+    top: 0;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  .holiday-table tr:last-child td,
+  .history-table tr:last-child td {
+    border-bottom: none;
+  }
+  .history-filter-bar {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    padding: 8px 12px;
+    background: var(--bg-toolbar);
+    border-top: 1px solid var(--border-color);
+  }
+.settings-section {display:flex;flex-direction:column;gap:6px;}
+.settings-section-title {font-size:11px;font-weight:700;color:var(--text-muted);border-bottom:1px solid var(--border-light);padding-bottom:3px;}
+.settings-row {display:flex;align-items:center;gap:8px;}
+.settings-row .settings-desc {flex:1;font-size:11px;color:var(--text-muted);}
+.settings-row button {min-width:118px;}
+button.danger {color:#b91c1c;border-color:#fca5a5;background:#fff5f5;font-weight:600;}
+button.danger:hover {background:#fee2e2;border-color:#f87171;}
+.date-undecided { background:#fff0d5!important; color:#9a5600!important; font-weight:bold; }
+.date-edit-wrap {display:flex;gap:5px;align-items:center;position:fixed;z-index:2500;background:white;padding:7px;border:1px solid #0969da;border-radius:5px;box-shadow:0 5px 18px #0003;}
+.date-edit-wrap input {width:135px;flex-shrink:0;}
+.col-act {width:132px;white-space:nowrap!important;overflow:visible!important;}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <div class="toolbar-group">
+      <div class="app-title">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <rect x="1" y="2" width="14" height="12" rx="2" stroke="#0969da" stroke-width="1.5"/>
+          <path d="M1 5.5H15" stroke="#0969da" stroke-width="1.2"/>
+          <rect x="3" y="7.2" width="6" height="2" rx="0.5" fill="#0f172a"/>
+          <rect x="4.5" y="10.4" width="6.5" height="2" rx="0.5" fill="#0f766e"/>
+        </svg>
+        WBSガント30（N階層）
+      </div>
+      <button class="primary" id="btnAddRoot" title="新しい案件（ルート）を追加">＋ 新規案件</button>
+      <button id="btnTemplates" title="タスクテンプレートを編集">テンプレート</button>
+      <button id="btnExpandAll">すべて展開</button>
+      <button id="btnCollapseAll">すべて折畳</button>
+    </div>
+
+    <div class="toolbar-group">
+      <span class="lbl">基準日</span>
+      <input type="date" id="baseDateInput">
+      <button id="btnPrev30">前月(-30日)</button>
+      <button id="btnPrev7">前週(-7日)</button>
+      <button id="btnToday">今日</button>
+      <button id="btnNext7">翌週(+7日)</button>
+      <button id="btnNext30">翌月(+30日)</button>
+    </div>
+
+    <div class="toolbar-group">
+      <span class="lbl">案件</span>
+      <select id="projectFilter">
+        <option value="ALL">すべての案件を表示</option>
+      </select>
+      <span class="lbl">タグ</span>
+      <span id="tagFilterChips" title="クリックで複数選択して絞り込む"></span>
+      <select id="tagFilterMode" title="複数タグの条件">
+        <option value="and">AND（全部含む）</option>
+        <option value="or">OR（どれか含む）</option>
+      </select>
+      <button type="button" id="btnClearTagFilter" title="タグの絞り込みを解除">解除</button>
+      <label class="chk">
+        <input type="checkbox" id="chkIncompleteOnly">
+        未完了のみ
+      </label>
+    </div>
+
+    <div class="toolbar-group">
+      <span class="lbl">並替</span>
+      <select id="sortMode">
+        <option value="wbs">標準（WBS順）</option>
+        <option value="end">終了予定が近い順</option>
+        <option value="start">開始予定が近い順</option>
+        <option value="nameAsc">案件名 昇順（第一階層）</option>
+      </select>
+      <label class="chk">
+        <input type="checkbox" id="chkDoneBottom">
+        完了を最下部へ
+      </label>
+    </div>
+
+    <div class="toolbar-group">
+      <button id="btnOpenSettings" title="設定（表示・休日設定・履歴・JSON/CSV入出力・初期化）" aria-label="設定">⚙</button>
+    </div>
+  </div>
+
+  <!-- Main Split Area -->
+  <div class="main-container" id="mainContainer">
+    <!-- Left WBS -->
+    <div class="wbs-pane" id="wbsPane">
+      <div class="wbs-header-wrap" id="wbsHeaderWrap">
+        <table class="wbs-table">
+          <colgroup>
+            <col class="col-no">
+            <col class="col-name">
+            <col class="col-owner">
+            <col class="col-date">
+            <col class="col-date">
+            <col class="col-date">
+            <col class="col-date">
+            <col class="col-days">
+            <col class="col-prog">
+            <col class="col-note">
+            <col class="col-act">
+          </colgroup>
+          <thead>
+            <tr>
+              <th>No</th>
+              <th>案件 / タスク名（N階層）</th>
+              <th title="クリックで担当を編集、見切れている場合はホバーで全文表示">担当</th>
+              <th>開始予定</th>
+              <th>終了予定</th>
+              <th>開始実績</th>
+              <th>終了実績</th>
+              <th title="予定期間における土日祝・カスタム休日を除いた実働日数">実働</th>
+              <th>進捗</th>
+              <th title="クリックで備考を編集（Shift+Enterで改行）、ホバーで全文表示">備考</th>
+              <th title="⠿をドラッグ：行の上端でその前、下端でその後、中央でその配下へ移動">操作（子/⠿/⊘/×）</th>
+            </tr>
+          </thead>
+        </table>
+      </div>
+      <div class="wbs-body-wrap" id="wbsBodyWrap">
+        <table class="wbs-table" id="wbsBodyTable">
+          <colgroup>
+            <col class="col-no">
+            <col class="col-name">
+            <col class="col-owner">
+            <col class="col-date">
+            <col class="col-date">
+            <col class="col-date">
+            <col class="col-date">
+            <col class="col-days">
+            <col class="col-prog">
+            <col class="col-note">
+            <col class="col-act">
+          </colgroup>
+          <tbody id="wbsTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Resizer -->
+    <div class="resizer" id="resizer" title="ドラッグして幅を調整"></div>
+
+    <!-- Right Gantt -->
+    <div class="gantt-pane" id="ganttPane">
+      <div class="gantt-header-wrap" id="ganttHeaderWrap">
+        <div class="gantt-header-grid" id="ganttMonthRow"></div>
+        <div class="gantt-header-grid" id="ganttDayRow"></div>
+      </div>
+      <div class="gantt-body-wrap" id="ganttBodyWrap">
+        <div id="ganttRows"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Status Bar / Legend -->
+  <div class="statusbar">
+    <div class="legend">
+      <span class="leg-item"><span class="leg-swatch" style="background:#0f172a"></span>案件予定</span>
+      <span class="leg-item"><span class="leg-swatch" style="background:#334155"></span>中分類予定</span>
+      <span class="leg-item"><span class="leg-swatch" style="background:#2563eb"></span>タスク予定</span>
+      <span class="leg-item"><span class="leg-swatch" style="background:#0f766e"></span>実績</span>
+      <span class="leg-item"><span class="leg-swatch" style="background:#d97706"></span>期限3日以内</span>
+      <span class="leg-item"><span class="leg-swatch" style="background:#dc2626"></span>期限切れ</span>
+      <span class="leg-item"><span class="leg-swatch" style="background:#16a34a"></span>完了(100%)</span>
+      <span class="leg-item"><span class="leg-swatch" style="background:repeating-linear-gradient(45deg,#94a3b8 0 2px,#cbd5e1 2px 6px)"></span>中止（やらなかった）</span>
+      <span class="leg-item"><span class="leg-swatch" style="background:#eaecf0"></span>土日祝・休日</span>
+    </div>
+    <div id="statusInfo">ローカル自動保存済み</div>
+  </div>
+</div>
+
+<!-- Custom Multiline Note Tooltip -->
+<div class="note-tooltip" id="noteTooltip" role="tooltip"></div>
+
+
+<!-- New Project / Template Modal -->
+<div class="modal-backdrop" id="templateModal" role="dialog" aria-modal="true" aria-labelledby="templateModalTitle">
+  <div class="modal modal-wide">
+    <div class="modal-header">
+      <span id="templateModalTitle">新規案件</span>
+      <button type="button" id="btnCloseTemplateX" title="閉じる">×</button>
+    </div>
+    <div class="modal-body">
+      <div id="newProjectSection">
+        <div class="modal-form-row">
+          <span class="lbl">案件名</span>
+          <input type="text" id="newProjectName" placeholder="新規案件" style="flex:1">
+        </div>
+        <div class="modal-form-row" style="margin-top:6px">
+          <span class="lbl">パス</span>
+          <input type="text" id="newProjectFolderPath" placeholder="Windowsフォルダパス（任意）例：C:\案件\○○" style="flex:1;font-family:Consolas,'Courier New',monospace">
+        </div>
+        <div class="modal-form-row" style="margin-top:6px">
+          <span class="lbl">タグ</span>
+          <input type="text" id="newProjectTags" placeholder="カンマ区切りで複数可（例：基幹, 2026年度）" style="flex:1">
+        </div>
+        <div class="modal-form-row" style="margin-top:6px">
+          <span class="lbl">テンプレート</span>
+          <select id="newProjectTemplate" style="flex:1"></select>
+        </div>
+        <pre id="templatePreview" style="white-space:pre-wrap;background:#f8fafc;border:1px solid #e2e8f0;border-radius:4px;padding:8px;font-size:11px;max-height:180px;overflow:auto"></pre>
+      </div>
+      <div id="templateEditSection" style="display:none">
+        <div class="modal-form-row">
+          <span class="lbl">テンプレート</span>
+          <select id="templateSelect" style="flex:1"></select>
+          <button type="button" id="btnTemplateNew">新規</button>
+          <button type="button" id="btnTemplateDelete">削除</button>
+        </div>
+        <div class="modal-form-row" style="margin-top:6px">
+          <span class="lbl">名前</span>
+          <input type="text" id="templateName" style="flex:1" maxlength="60">
+        </div>
+        <textarea id="templateText" rows="12" style="width:100%;box-sizing:border-box;margin-top:6px;font-size:12px" placeholder="1 基本設計&#10;1.1 システム機能一覧作成&#10;2 詳細設計"></textarea>
+        <div class="modal-hint">1行1タスク。行頭の番号（1、1.1、1.1.1）で階層を表します。番号なしの場合は行頭の空白2つ／タブでも階層を下げられます。</div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" id="btnTemplateModeEdit">テンプレートを編集</button>
+      <button type="button" id="btnCloseTemplate">閉じる</button>
+      <button type="button" class="primary" id="btnTemplatePrimary">案件を作成</button>
+    </div>
+  </div>
+</div>
+
+<div class="copy-toast" id="copyToast" role="status"></div>
+
+<!-- Folder Path Modal -->
+<div class="modal-backdrop" id="folderModal" role="dialog" aria-modal="true" aria-labelledby="folderModalTitle">
+  <div class="modal">
+    <div class="modal-header">
+      <span id="folderModalTitle">案件パス</span>
+      <button type="button" id="btnCloseFolderX" title="閉じる">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-form-row">
+        <span class="lbl">パス</span>
+        <input type="text" id="folderPathInput" placeholder="例：C:\案件\2026\○○システム、\\server\share\案件" style="flex:1;font-family:Consolas,'Courier New',monospace">
+      </div>
+      <div class="modal-hint" style="margin-top:6px">Windowsのフォルダパスをそのまま貼り付けてください。空欄で保存すると削除されます。</div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" id="btnCopyFolderInModal">📋 パスをコピー</button>
+      <button type="button" id="btnCloseFolder">キャンセル</button>
+      <button type="button" class="primary" id="btnSaveFolder">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Tag Edit Modal -->
+<div class="modal-backdrop" id="tagModal" role="dialog" aria-modal="true" aria-labelledby="tagModalTitle">
+  <div class="modal">
+    <div class="modal-header">
+      <span id="tagModalTitle">タグ編集</span>
+      <button type="button" id="btnCloseTagX" title="閉じる">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-form-row">
+        <span class="lbl">タグ</span>
+        <input type="text" id="tagInput" placeholder="カンマ区切りで複数可（例：基幹, 2026年度）" style="flex:1">
+      </div>
+      <div class="modal-hint" style="margin-top:6px">既存のタグ（クリックで付け外し）</div>
+      <div id="tagSuggestions" style="margin-top:4px;line-height:24px"></div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" id="btnCloseTag">キャンセル</button>
+      <button type="button" class="primary" id="btnSaveTag">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+  <div class="modal">
+    <div class="modal-header">
+      <span id="settingsModalTitle">設定</span>
+      <button type="button" id="btnCloseSettingsX" title="閉じる">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="settings-section">
+        <div class="settings-section-title">表示</div>
+        <div class="settings-row">
+          <label class="settings-desc" for="offdayStyle">土日祝の表示（ガントバーの塗り方）</label>
+          <select id="offdayStyle">
+            <option value="dim">半透明＋斜線</option>
+            <option value="hide">稼働日のみ塗る</option>
+            <option value="normal">そのまま塗る</option>
+          </select>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-section-title">履歴</div>
+        <div class="settings-row">
+          <span class="settings-desc">変更履歴の閲覧・メモ追記</span>
+          <button type="button" id="btnOpenHistory" title="変更履歴の閲覧・メモ追記">履歴<span class="badge-count" id="historyCountBadge">0</span></button>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-section-title">休日</div>
+        <div class="settings-row">
+          <span class="settings-desc">カスタム休日（会社休日・年末年始など）を追加/削除</span>
+          <button type="button" id="btnOpenHolidays" title="カスタム休日（会社休日・年末年始など）を追加/削除">休日設定<span class="badge-count" id="customHolidayCount">0</span></button>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-section-title">データの入出力</div>
+        <div class="settings-row">
+          <span class="settings-desc">全データ（タスク・休日・テンプレート・履歴）を保存／復元</span>
+          <button type="button" id="btnExport">JSON出力</button>
+          <button type="button" id="btnImport">JSON読込</button>
+          <input type="file" id="fileImport" accept=".json,application/json" style="display:none">
+        </div>
+        <div class="settings-row">
+          <span class="settings-desc">タスク一覧を表計算ソフトで編集（タグは「;」区切り、状態は「中止」）</span>
+          <button type="button" id="btnExportCsv">CSV出力</button>
+          <button type="button" id="btnImportCsv">CSV読込</button>
+          <input type="file" id="fileImportCsv" accept=".csv,text/csv" style="display:none">
+        </div>
+        <div class="modal-hint">CSVはタスクデータのみです（休日・テンプレート・履歴は含まれません）。CSV読込では現在のタスクが置き換わります。</div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-section-title">初期化</div>
+        <div class="settings-row">
+          <span class="settings-desc">現在のデータ・備考・履歴・カスタム休日を破棄して初期サンプルに戻す</span>
+          <button type="button" class="danger" id="btnResetSample">初期化</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" id="btnCloseSettings">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- Custom Holiday Modal -->
+<div class="modal-backdrop" id="holidayModal" role="dialog" aria-modal="true" aria-labelledby="holidayModalTitle">
+  <div class="modal">
+    <div class="modal-header">
+      <span id="holidayModalTitle">カスタム休日設定（会社休日・休暇など）</span>
+      <button type="button" id="btnCloseHolidayX" title="閉じる">×</button>
+    </div>
+    <div class="modal-body">
+      <form class="modal-form" id="holidayForm">
+        <div class="modal-form-row">
+          <input type="date" id="holidayDateInput" required title="開始日">
+          <span class="lbl">〜</span>
+          <input type="date" id="holidayEndDateInput" title="終了日（空欄なら開始日のみ）">
+          <label class="chk" title="チェックすると土日は登録対象から外します">
+            <input type="checkbox" id="holidaySkipWeekends" checked>
+            土日除外
+          </label>
+        </div>
+        <div class="modal-form-row">
+          <input type="text" id="holidayNameInput" placeholder="休日名（例：年末年始休暇、夏季休暇）" maxlength="40" required>
+          <button type="submit" class="primary">追加</button>
+        </div>
+        <div class="modal-hint">※ 終了日を空欄にすると開始日の1日のみ登録します（最大366日）。</div>
+      </form>
+      <div class="holiday-list-wrap">
+        <table class="holiday-table">
+          <thead>
+            <tr>
+              <th style="width:105px;">日付</th>
+              <th style="width:48px;">曜日</th>
+              <th>名称</th>
+              <th style="width:62px;">操作</th>
+            </tr>
+          </thead>
+          <tbody id="holidayListTbody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" id="btnClearCustomHolidays">全削除</button>
+      <button type="button" id="btnCloseHoliday">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- History & Memo Modal -->
+<div class="modal-backdrop" id="historyModal" role="dialog" aria-modal="true" aria-labelledby="historyModalTitle">
+  <div class="modal modal-wide">
+    <div class="modal-header">
+      <span id="historyModalTitle">変更履歴・メモ</span>
+      <button type="button" id="btnCloseHistoryX" title="閉じる">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="history-filter-bar">
+        <span class="lbl">対象</span>
+        <select id="historyNodeFilter" style="max-width:260px;">
+          <option value="ALL">すべてのノード</option>
+        </select>
+        <span class="modal-hint" id="historyTargetNote"></span>
+      </div>
+      <form class="modal-form" id="memoForm">
+        <div class="modal-form-row">
+          <input type="text" id="memoInput" placeholder="変更理由・合意事項・リリースメモを追記..." maxlength="200" required>
+          <button type="submit" class="primary">メモ追記</button>
+        </div>
+      </form>
+      <div class="history-list-wrap">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th style="width:132px;">日時</th>
+              <th style="width:160px;">対象</th>
+              <th>内容</th>
+            </tr>
+          </thead>
+          <tbody id="historyListTbody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" id="btnClearHistory">履歴クリア</button>
+      <button type="button" id="btnCloseHistory">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'wbs_gantt_30_tree_v2';
+  const HOLIDAY_STORAGE_KEY = 'wbs_gantt_30_holidays_v1';
+  const LEGACY_TREE_KEYS = ['wbs_gantt_30_tree_v1', 'wbs_gantt_30_data_v2', 'wbs_gantt_30_data_v1'];
+  const DOW_JA = ['日', '月', '火', '水', '木', '金', '土'];
+  const FIELD_LABELS = {
+    name: '名称',
+    owner: '担当',
+    planStart: '開始予定',
+    planEnd: '終了予定',
+    actualStart: '開始実績',
+    actualEnd: '終了実績',
+    progress: '進捗',
+    note: '備考'
+  };
+
+  // =========================================================
+  // 1. Date Utility
+  // =========================================================
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+  function toYMD(date) { return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`; }
+
+  function nowTimestamp() {
+    const d = new Date();
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  }
+
+  function parseYMD(str) {
+    if (!str || typeof str !== 'string') return null;
+    const m = str.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return null;
+    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    d.setHours(0, 0, 0, 0);
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  function addDays(date, days) {
+    const d = new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+    d.setHours(0, 0, 0, 0);
+    return d;
+  }
+
+  function diffDays(d1, d2) {
+    const u1 = Date.UTC(d1.getFullYear(), d1.getMonth(), d1.getDate());
+    const u2 = Date.UTC(d2.getFullYear(), d2.getMonth(), d2.getDate());
+    return Math.round((u2 - u1) / 86400000);
+  }
+
+  function todayDate() {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  }
+
+  function uid() {
+    return 'n_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+  }
+
+  function escHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function formatInlineNote(str) {
+    return String(str ?? '').replace(/\r?\n/g, ' ↵ ');
+  }
+
+  function formatHistoryForTooltip(str) {
+    return String(str ?? '').replace(/\r?\n/g, ' / ');
+  }
+
+  // =========================================================
+  // 2. Japanese Holiday Calculator + Custom Holidays
+  // =========================================================
+  const holidayCache = new Map();
+  let customHolidays = {};
+
+  function nthMonday(year, month1Based, n) {
+    const first = new Date(year, month1Based - 1, 1);
+    const offset = (8 - first.getDay()) % 7;
+    return 1 + offset + (n - 1) * 7;
+  }
+
+  function vernalEquinoxDay(year) {
+    return Math.floor(20.8431 + 0.242194 * (year - 1980) - Math.floor((year - 1980) / 4));
+  }
+
+  function autumnEquinoxDay(year) {
+    return Math.floor(23.2488 + 0.242194 * (year - 1980) - Math.floor((year - 1980) / 4));
+  }
+
+  function getJapaneseHolidaysForYear(year) {
+    if (holidayCache.has(year)) return holidayCache.get(year);
+    const map = new Map();
+    const setH = (m, d, name) => map.set(`${year}-${pad2(m)}-${pad2(d)}`, name);
+
+    setH(1, 1, '元日');
+    setH(2, 11, '建国記念の日');
+    if (year >= 2020) setH(2, 23, '天皇誕生日');
+    setH(4, 29, '昭和の日');
+    setH(5, 3, '憲法記念日');
+    setH(5, 4, 'みどりの日');
+    setH(5, 5, 'こどもの日');
+    setH(8, 11, '山の日');
+    setH(11, 3, '文化の日');
+    setH(11, 23, '勤労感謝の日');
+
+    setH(1, nthMonday(year, 1, 2), '成人の日');
+    setH(7, nthMonday(year, 7, 3), '海の日');
+    setH(9, nthMonday(year, 9, 3), '敬老の日');
+    setH(10, nthMonday(year, 10, 2), 'スポーツの日');
+
+    setH(3, vernalEquinoxDay(year), '春分の日');
+    setH(9, autumnEquinoxDay(year), '秋分の日');
+
+    for (const key of Array.from(map.keys()).sort()) {
+      const d = parseYMD(key);
+      if (d.getDay() === 0) {
+        let next = addDays(d, 1);
+        while (map.has(toYMD(next))) next = addDays(next, 1);
+        map.set(toYMD(next), '振替休日');
+      }
+    }
+
+    for (let m = 1; m <= 12; m++) {
+      const dim = new Date(year, m, 0).getDate();
+      for (let d = 1; d <= dim; d++) {
+        const cur = new Date(year, m - 1, d);
+        const key = toYMD(cur);
+        if (map.has(key) || cur.getDay() === 0 || cur.getDay() === 6) continue;
+        if (map.has(toYMD(addDays(cur, -1))) && map.has(toYMD(addDays(cur, 1)))) {
+          map.set(key, '国民の休日');
+        }
+      }
+    }
+
+    holidayCache.set(year, map);
+    return map;
+  }
+
+  function getHolidayInfo(date) {
+    const key = toYMD(date);
+    const nat = getJapaneseHolidaysForYear(date.getFullYear()).get(key) || null;
+    const cus = customHolidays[key] || null;
+    if (nat && cus) return { name: `${nat} / ${cus}`, isNational: true, isCustom: true };
+    if (cus) return { name: cus, isNational: false, isCustom: true };
+    if (nat) return { name: nat, isNational: true, isCustom: false };
+    return null;
+  }
+
+  function isOffDay(date) {
+    const dow = date.getDay();
+    return dow === 0 || dow === 6 || Boolean(getHolidayInfo(date));
+  }
+
+  function countWorkingDays(startStr, endStr) {
+    const s = parseYMD(startStr);
+    const e = parseYMD(endStr);
+    if (!s || !e || s > e) return 0;
+    let count = 0;
+    let cur = s;
+    let guard = 0;
+    while (cur <= e && guard < 1000) {
+      if (!isOffDay(cur)) count++;
+      cur = addDays(cur, 1);
+      guard++;
+    }
+    return count;
+  }
+
+  // =========================================================
+  // 3. Recursive N-Tier Tree Data, Notes & History
+  // =========================================================
+  function normalizeHistoryList(raw) {
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .filter(h => h && typeof h.text === 'string')
+      .slice(0, 100)
+      .map(h => ({
+        at: String(h.at || nowTimestamp()),
+        type: h.type === 'memo' ? 'memo' : 'change',
+        text: h.text
+      }));
+  }
+
+  function makeNode(partial = {}) {
+    return {
+      id: partial.id || uid(),
+      name: partial.name || '無題',
+      owner: partial.owner || '',
+      planStart: partial.planStart ?? partial.start ?? '',
+      planEnd: partial.planEnd ?? partial.end ?? '',
+      actualStart: partial.actualStart ?? '',
+      actualEnd: partial.actualEnd ?? '',
+      progress: Math.max(0, Math.min(100, Number(partial.progress) || 0)),
+      note: String(partial.note ?? ''),
+      history: normalizeHistoryList(partial.history),
+      collapsed: Boolean(partial.collapsed),
+      cancelled: Boolean(partial.cancelled),
+      tags: Array.isArray(partial.tags) ? [...new Set(partial.tags.map(t => String(t).trim()).filter(Boolean))] : [],
+      folderPath: typeof partial.folderPath === 'string' ? partial.folderPath.trim() : '',
+      children: Array.isArray(partial.children) ? partial.children.map(makeNode) : []
+    };
+  }
+
+  function normalizeTree(rawList) {
+    if (!Array.isArray(rawList)) return [];
+    return rawList.map(item => {
+      if (Array.isArray(item.children)) return makeNode(item);
+      const children = Array.isArray(item.tasks) ? item.tasks.map(t => makeNode(t)) : [];
+      return makeNode({ ...item, children });
+    });
+  }
+
+  function normalizeCustomHolidays(raw) {
+    const out = {};
+    if (!raw || typeof raw !== 'object') return out;
+    for (const [k, v] of Object.entries(raw)) {
+      if (parseYMD(k) && String(v ?? '').trim()) out[k] = String(v).trim();
+    }
+    return out;
+  }
+
+  function pushNodeHistory(node, text, type = 'change') {
+    if (!node) return;
+    if (!Array.isArray(node.history)) node.history = [];
+    node.history.unshift({ at: nowTimestamp(), type, text });
+    if (node.history.length > 100) node.history.length = 100;
+  }
+
+  function createSampleTree() {
+    const t = todayDate();
+    const d = (offset) => toYMD(addDays(t, offset));
+
+    return normalizeTree([
+      {
+        id: 'p1',
+        name: '基幹システム刷新プロジェクト',
+        note: '2026年度重点案件\n定例: 毎週水曜 10:00\n連絡先: 情シス・PMO',
+        history: [{ at: nowTimestamp(), type: 'memo', text: '初期サンプル作成' }],
+        collapsed: false,
+        children: [
+          {
+            id: 'b1_1',
+            name: '要件定義・設計フェーズ',
+            note: 'レビュー承認待ち\n指摘事項は履歴にも記録',
+            collapsed: false,
+            children: [
+              { id: 't1_1_1', name: '業務ヒアリング', owner: '佐藤', planStart: d(-7), planEnd: d(-2), actualStart: d(-7), actualEnd: d(-2), progress: 100, note: '議事録確定済み' },
+              { id: 't1_1_2', name: '画面モックアップ作成', owner: '鈴木', planStart: d(-1), planEnd: d(5), actualStart: d(0), actualEnd: '', progress: 65, note: 'PC版完了\nSP版のみ微調整中' },
+              {
+                id: 'b1_1_3',
+                name: 'DB・API詳細設計',
+                note: '',
+                collapsed: false,
+                children: [
+                  { id: 't1_1_3_1', name: 'ER図確定', owner: '高橋', planStart: d(3), planEnd: d(7), actualStart: d(4), actualEnd: '', progress: 40, note: '1日遅れで着手' },
+                  { id: 't1_1_3_2', name: 'OpenAPI仕様書', owner: '高橋', planStart: d(6), planEnd: d(11), actualStart: '', actualEnd: '', progress: 10, note: '認証IF確認中' }
+                ]
+              }
+            ]
+          },
+          {
+            id: 'b1_2',
+            name: 'テスト準備',
+            note: '',
+            collapsed: false,
+            children: [
+              { id: 't1_2_1', name: '結合テスト計画策定', owner: '佐藤', planStart: d(12), planEnd: d(19), actualStart: '', actualEnd: '', progress: 0, note: '環境払い出し待ち' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'p2',
+        name: 'ECサイト年末年始キャンペーン',
+        note: '年末年始休暇を休日設定で反映',
+        collapsed: false,
+        children: [
+          { id: 't2_1', name: '特設LPデザイン制作', owner: '田中', planStart: d(-6), planEnd: d(-1), actualStart: d(-6), actualEnd: d(1), progress: 100, note: '監修修正で2日延長' },
+          { id: 't2_2', name: 'クーポン発行ロジック実装', owner: '伊藤', planStart: d(-1), planEnd: d(2), actualStart: d(0), actualEnd: '', progress: 50, note: '上限チェック単体試験中' },
+          { id: 't2_3', name: '本番反映・決済疎通確認', owner: '渡辺', planStart: d(4), planEnd: d(8), actualStart: '', actualEnd: '', progress: 0, note: '夜間作業予定' }
+        ]
+      },
+      {
+        id: 'p3',
+        name: '社内ナレッジ基盤移行',
+        note: '',
+        collapsed: false,
+        children: [
+          { id: 't3_1', name: '既存ドキュメント棚卸し', owner: '山本', planStart: d(-5), planEnd: d(3), actualStart: d(-5), actualEnd: d(3), progress: 100, note: '対象1,200件完了' },
+          { id: 't3_2', name: '権限マトリクス設計', owner: '中村', planStart: d(5), planEnd: d(12), actualStart: '', actualEnd: '', progress: 20, note: '情シスと調整中' },
+          { id: 't3_3', name: 'データ移行リハーサル', owner: '山本', planStart: d(13), planEnd: d(26), actualStart: '', actualEnd: '', progress: 0, note: '差分検証手順書作成要' }
+        ]
+      }
+    ]);
+  }
+
+  let roots = [];
+  let baseDate = todayDate();
+  let activeHistoryNodeId = 'ALL';
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(roots));
+      localStorage.setItem(HOLIDAY_STORAGE_KEY, JSON.stringify(customHolidays));
+      document.getElementById('statusInfo').textContent = '自動保存済み (' + new Date().toLocaleTimeString('ja-JP') + ')';
+    } catch (e) {
+      document.getElementById('statusInfo').textContent = '保存エラー: ' + e.message;
+    }
+  }
+
+  function loadState() {
+    try {
+      const hRaw = localStorage.getItem(HOLIDAY_STORAGE_KEY);
+      if (hRaw) customHolidays = normalizeCustomHolidays(JSON.parse(hRaw));
+    } catch (_) {}
+
+    try {
+      let raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        for (const k of LEGACY_TREE_KEYS) {
+          const legacy = localStorage.getItem(k);
+          if (legacy) { raw = legacy; break; }
+        }
+      }
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          roots = normalizeTree(parsed);
+          saveState();
+          return;
+        }
+      }
+    } catch (_) {}
+    roots = createSampleTree();
+    saveState();
+  }
+
+  function computeMetrics(node) {
+    if (!node.children || node.children.length === 0) {
+      const prog = Math.max(0, Math.min(100, Number(node.progress) || 0));
+      return {
+        planStart: node.planStart || '',
+        planEnd: node.planEnd || '',
+        actualStart: node.actualStart || '',
+        actualEnd: node.actualEnd || '',
+        progress: prog,
+        cancelled: Boolean(node.cancelled),
+        workDays: (node.planStart && node.planEnd) ? countWorkingDays(node.planStart, node.planEnd) : 0,
+        isLeaf: true
+      };
+    }
+
+    let minPS = null, maxPE = null, minAS = null, maxAE = null;
+    let sumProg = 0;
+    let allFinished = true;
+    const childMetrics = node.children.map(ch => computeMetrics(ch));
+    const activeMetrics = childMetrics.filter(m => !m.cancelled);
+    const aggMetrics = activeMetrics.length > 0 ? activeMetrics : childMetrics;
+    const cancelled = Boolean(node.cancelled) || activeMetrics.length === 0;
+
+    for (const m of aggMetrics) {
+      const ps = parseYMD(m.planStart);
+      const pe = parseYMD(m.planEnd);
+      const as = parseYMD(m.actualStart);
+      const ae = parseYMD(m.actualEnd);
+      if (ps && (!minPS || ps < minPS)) minPS = ps;
+      if (pe && (!maxPE || pe > maxPE)) maxPE = pe;
+      if (as && (!minAS || as < minAS)) minAS = as;
+      if (ae && (!maxAE || ae > maxAE)) maxAE = ae;
+      if (!m.actualEnd) allFinished = false;
+      sumProg += m.progress;
+    }
+
+    const planStart = minPS ? toYMD(minPS) : '';
+    const planEnd = maxPE ? toYMD(maxPE) : '';
+    const actualStart = minAS ? toYMD(minAS) : '';
+    const actualEnd = (allFinished && maxAE) ? toYMD(maxAE) : '';
+    const progress = Math.round(sumProg / aggMetrics.length);
+
+    return {
+      planStart, planEnd, actualStart, actualEnd, progress, cancelled,
+      workDays: (planStart && planEnd) ? countWorkingDays(planStart, planEnd) : 0,
+      isLeaf: false
+    };
+  }
+
+  function getAlertState(planEndStr, progress) {
+    if (progress >= 100 || !planEndStr) return 'none';
+    const e = parseYMD(planEndStr);
+    if (!e) return 'none';
+    const diff = diffDays(todayDate(), e);
+    if (diff < 0) return 'overdue';
+    if (diff <= 3) return 'warn';
+    return 'none';
+  }
+
+  // =========================================================
+  // 4. Tree Manipulation Helpers
+  // =========================================================
+  function findNodeContext(list, targetId, parent = null) {
+    for (let i = 0; i < list.length; i++) {
+      const node = list[i];
+      if (node.id === targetId) return { node, list, index: i, parent };
+      if (node.children && node.children.length > 0) {
+        const res = findNodeContext(node.children, targetId, node);
+        if (res) return res;
+      }
+    }
+    return null;
+  }
+
+  function collectAllNodes(list, out = []) {
+    for (const n of list) {
+      out.push(n);
+      if (n.children && n.children.length > 0) collectAllNodes(n.children, out);
+    }
+    return out;
+  }
+
+  function collectAllHistoryEntries(filterNodeId = 'ALL') {
+    const allNodes = collectAllNodes(roots);
+    const items = [];
+    for (const n of allNodes) {
+      if (filterNodeId !== 'ALL' && n.id !== filterNodeId) continue;
+      for (const h of (n.history || [])) {
+        items.push({
+          nodeId: n.id,
+          nodeName: n.name,
+          at: h.at,
+          type: h.type,
+          text: h.text
+        });
+      }
+    }
+    items.sort((a, b) => b.at.localeCompare(a.at));
+    return items;
+  }
+
+  function setAllCollapsed(list, val) {
+    for (const n of list) {
+      if (n.children && n.children.length > 0) n.collapsed = val;
+      if (n.children) setAllCollapsed(n.children, val);
+    }
+  }
+
+  function indentNode(nodeId) {
+    const ctx = findNodeContext(roots, nodeId);
+    if (!ctx || ctx.index <= 0) return false;
+    const prevSibling = ctx.list[ctx.index - 1];
+    ctx.list.splice(ctx.index, 1);
+    prevSibling.collapsed = false;
+    prevSibling.children.push(ctx.node);
+    pushNodeHistory(ctx.node, `階層を下げた（→ ${prevSibling.name} の配下）`);
+    return true;
+  }
+
+  function outdentNode(nodeId) {
+    const ctx = findNodeContext(roots, nodeId);
+    if (!ctx || !ctx.parent) return false;
+    const parentCtx = findNodeContext(roots, ctx.parent.id);
+    if (!parentCtx) return false;
+    ctx.list.splice(ctx.index, 1);
+    parentCtx.list.splice(parentCtx.index + 1, 0, ctx.node);
+    pushNodeHistory(ctx.node, `階層を上げた（← ${ctx.parent.name} と同階層）`);
+    return true;
+  }
+
+  // =========================================================
+  // 5. DOM & Events
+  // =========================================================
+  const baseDateInput = document.getElementById('baseDateInput');
+  const projectFilter = document.getElementById('projectFilter');
+  const tagFilterChips = document.getElementById('tagFilterChips');
+  const tagFilterMode = document.getElementById('tagFilterMode');
+  // Multi-tag filter state (persisted)
+  const TAG_FILTER_KEY = 'wbs-gantt-tag-filter-v1';
+  let selectedTags = new Set();
+  let tagNoneSelected = false;
+  try {
+    const savedTagFilter = JSON.parse(localStorage.getItem(TAG_FILTER_KEY) || 'null');
+    if (savedTagFilter) {
+      selectedTags = new Set(Array.isArray(savedTagFilter.tags) ? savedTagFilter.tags : []);
+      tagNoneSelected = Boolean(savedTagFilter.none);
+      if (savedTagFilter.mode === 'or' || savedTagFilter.mode === 'and') tagFilterMode.value = savedTagFilter.mode;
+    }
+  } catch { /* ignore */ }
+  function saveTagFilter() {
+    try {
+      localStorage.setItem(TAG_FILTER_KEY, JSON.stringify({ tags: [...selectedTags], none: tagNoneSelected, mode: tagFilterMode.value }));
+    } catch { /* ignore */ }
+  }
+  const chkIncompleteOnly = document.getElementById('chkIncompleteOnly');
+  const sortMode = document.getElementById('sortMode');
+  const chkDoneBottom = document.getElementById('chkDoneBottom');
+  const offdayStyle = document.getElementById('offdayStyle');
+  const customHolidayCount = document.getElementById('customHolidayCount');
+  const historyCountBadge = document.getElementById('historyCountBadge');
+
+  const wbsBodyWrap = document.getElementById('wbsBodyWrap');
+  const ganttBodyWrap = document.getElementById('ganttBodyWrap');
+  const wbsTbody = document.getElementById('wbsTbody');
+  const ganttMonthRow = document.getElementById('ganttMonthRow');
+  const ganttDayRow = document.getElementById('ganttDayRow');
+  const ganttRows = document.getElementById('ganttRows');
+
+  const noteTooltip = document.getElementById('noteTooltip');
+
+  function hideNoteTooltip() {
+    noteTooltip.classList.remove('is-visible');
+  }
+
+  function positionNoteTooltip(clientX, clientY) {
+    const pad = 12;
+    const rect = noteTooltip.getBoundingClientRect();
+    let left = clientX + 12;
+    let top = clientY + 14;
+    if (left + rect.width > window.innerWidth - pad) {
+      left = Math.max(pad, window.innerWidth - rect.width - pad);
+    }
+    if (top + rect.height > window.innerHeight - pad) {
+      top = Math.max(pad, clientY - rect.height - 10);
+    }
+    noteTooltip.style.left = `${left}px`;
+    noteTooltip.style.top = `${top}px`;
+  }
+
+  function buildNoteTooltipText(node) {
+    const parts = [];
+    if (node.note && node.note.trim()) parts.push(node.note.trim());
+    const latestHist = (node.history || [])[0];
+    if (latestHist) {
+      parts.push(`--- 最新履歴 (${latestHist.at}) ---\n${formatHistoryForTooltip(latestHist.text)}`);
+    }
+    return parts.join('\n\n');
+  }
+
+  let syncingScroll = false;
+  wbsBodyWrap.addEventListener('scroll', () => {
+    hideNoteTooltip();
+    if (syncingScroll) return;
+    syncingScroll = true;
+    ganttBodyWrap.scrollTop = wbsBodyWrap.scrollTop;
+    syncingScroll = false;
+  });
+  ganttBodyWrap.addEventListener('scroll', () => {
+    hideNoteTooltip();
+    if (syncingScroll) return;
+    syncingScroll = true;
+    wbsBodyWrap.scrollTop = ganttBodyWrap.scrollTop;
+    syncingScroll = false;
+  });
+
+  wbsTbody.addEventListener('mouseover', (e) => {
+    const ownerCell = e.target.closest('td.col-owner[data-id]');
+    if (ownerCell && !ownerCell.querySelector('textarea, input')) {
+      const ctx = findNodeContext(roots, ownerCell.dataset.id);
+      const owner = ctx && ctx.node ? (ctx.node.owner || '') : '';
+      if (!owner) return;
+      const isTruncated = ownerCell.scrollWidth > ownerCell.clientWidth;
+      if (!isTruncated) return;
+      noteTooltip.textContent = owner;
+      noteTooltip.classList.add('is-visible');
+      positionNoteTooltip(e.clientX, e.clientY);
+      return;
+    }
+    const cell = e.target.closest('td.col-note[data-id]');
+    if (!cell || cell.querySelector('textarea, input')) return;
+    const ctx = findNodeContext(roots, cell.dataset.id);
+    if (!ctx) return;
+    const text = buildNoteTooltipText(ctx.node);
+    if (!text) return;
+    noteTooltip.textContent = text;
+    noteTooltip.classList.add('is-visible');
+    positionNoteTooltip(e.clientX, e.clientY);
+  });
+
+  wbsTbody.addEventListener('mousemove', (e) => {
+    if (!noteTooltip.classList.contains('is-visible')) return;
+    positionNoteTooltip(e.clientX, e.clientY);
+  });
+
+  wbsTbody.addEventListener('mouseout', (e) => {
+    const cell = e.target.closest('td.col-note[data-id], td.col-owner[data-id]');
+    if (!cell) return;
+    if (e.relatedTarget && cell.contains(e.relatedTarget)) return;
+    hideNoteTooltip();
+  });
+
+  const resizer = document.getElementById('resizer');
+  const wbsPane = document.getElementById('wbsPane');
+  let isResizing = false;
+  resizer.addEventListener('mousedown', (e) => {
+    isResizing = true;
+    hideNoteTooltip();
+    resizer.classList.add('dragging');
+    document.body.style.cursor = 'col-resize';
+    e.preventDefault();
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (!isResizing) return;
+    const rect = document.getElementById('mainContainer').getBoundingClientRect();
+    let newW = e.clientX - rect.left;
+    newW = Math.max(480, Math.min(rect.width - 300, newW));
+    wbsPane.style.width = newW + 'px';
+  });
+  window.addEventListener('mouseup', () => {
+    if (!isResizing) return;
+    isResizing = false;
+    resizer.classList.remove('dragging');
+    document.body.style.cursor = '';
+  });
+
+  baseDateInput.value = toYMD(baseDate);
+  baseDateInput.addEventListener('change', () => {
+    const parsed = parseYMD(baseDateInput.value);
+    if (parsed) { baseDate = parsed; renderAll(); }
+  });
+
+  function shiftBase(days) {
+    baseDate = addDays(baseDate, days);
+    baseDateInput.value = toYMD(baseDate);
+    renderAll();
+  }
+
+  document.getElementById('btnPrev30').addEventListener('click', () => shiftBase(-30));
+  document.getElementById('btnPrev7').addEventListener('click', () => shiftBase(-7));
+  document.getElementById('btnToday').addEventListener('click', () => { baseDate = todayDate(); baseDateInput.value = toYMD(baseDate); renderAll(); });
+  document.getElementById('btnNext7').addEventListener('click', () => shiftBase(7));
+  document.getElementById('btnNext30').addEventListener('click', () => shiftBase(30));
+
+  projectFilter.addEventListener('change', renderAll);
+  tagFilterMode.addEventListener('change', () => { saveTagFilter(); renderAll(); });
+  tagFilterChips.addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-filter-tag]');
+    if (!chip) return;
+    const tag = chip.dataset.filterTag;
+    if (tag === '__NONE__') tagNoneSelected = !tagNoneSelected;
+    else if (selectedTags.has(tag)) selectedTags.delete(tag);
+    else selectedTags.add(tag);
+    saveTagFilter();
+    renderAll();
+  });
+  document.getElementById('btnClearTagFilter').addEventListener('click', () => {
+    selectedTags.clear();
+    tagNoneSelected = false;
+    saveTagFilter();
+    renderAll();
+  });
+  chkIncompleteOnly.addEventListener('change', renderAll);
+  sortMode.addEventListener('change', renderAll);
+  chkDoneBottom.addEventListener('change', renderAll);
+  offdayStyle.addEventListener('change', renderAll);
+
+  document.getElementById('btnExpandAll').addEventListener('click', () => { setAllCollapsed(roots, false); saveState(); renderAll(); });
+  document.getElementById('btnCollapseAll').addEventListener('click', () => { setAllCollapsed(roots, true); saveState(); renderAll(); });
+
+  // ---- Task templates ----
+  const TEMPLATE_STORAGE_KEY = 'wbs-gantt-templates-v1';
+  const DEFAULT_TEMPLATE_TEXT = [
+    '1 基本設計',
+    '1.1 システム機能一覧作成',
+    '2 詳細設計',
+    '2.1 処理概要説明書作成',
+    '3 製造・単体テスト',
+    '4 結合テスト',
+    '5 システムテスト',
+    '6 移行',
+    '7 本番準備'
+  ].join('\n');
+  let templates = loadTemplates();
+  let templateModalMode = 'create';
+
+  function loadTemplates() {
+    try {
+      const raw = localStorage.getItem(TEMPLATE_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (Array.isArray(parsed) && parsed.length) {
+        return parsed.filter(t => t && t.name).map(t => ({ name: String(t.name), text: String(t.text || '') }));
+      }
+    } catch (_) {}
+    return [{ name: '標準開発工程', text: DEFAULT_TEMPLATE_TEXT }];
+  }
+  function saveTemplates() {
+    try { localStorage.setItem(TEMPLATE_STORAGE_KEY, JSON.stringify(templates)); } catch (_) {}
+  }
+  function parseTemplateText(text) {
+    const rootsOut = [];
+    const stack = [];
+    for (const rawLine of String(text || '').split(/\r?\n/)) {
+      if (!rawLine.trim()) continue;
+      let depth = 0;
+      let line = rawLine.replace(/\t/g, '  ');
+      const indent = line.match(/^ */)[0].length;
+      line = line.trim().replace(/^[-・]\s*/, '');
+      const num = line.match(/^(\d+(?:\.\d+)*)[\s.、)]+(.+)$/);
+      if (num) {
+        depth = num[1].split('.').length - 1;
+        line = num[2].trim();
+      } else {
+        depth = Math.floor(indent / 2);
+      }
+      if (!line) continue;
+      const node = makeNode({ name: line, owner: '', planStart: '', planEnd: '', progress: 0 });
+      while (stack.length > depth) stack.pop();
+      if (stack.length === depth && depth > 0) {
+        stack[depth - 1].children.push(node);
+      } else if (depth === 0) {
+        rootsOut.push(node);
+      } else {
+        // Missing parent level: attach to deepest available
+        const parent = stack[stack.length - 1];
+        if (parent) parent.children.push(node); else rootsOut.push(node);
+        depth = stack.length;
+      }
+      stack[depth] = node;
+      stack.length = depth + 1;
+    }
+    return rootsOut;
+  }
+
+  const templateModal = document.getElementById('templateModal');
+  const templateModalTitle = document.getElementById('templateModalTitle');
+  const newProjectSection = document.getElementById('newProjectSection');
+  const templateEditSection = document.getElementById('templateEditSection');
+  const newProjectName = document.getElementById('newProjectName');
+  const newProjectTemplate = document.getElementById('newProjectTemplate');
+  const templatePreview = document.getElementById('templatePreview');
+  const templateSelect = document.getElementById('templateSelect');
+  const templateName = document.getElementById('templateName');
+  const templateText = document.getElementById('templateText');
+  const btnTemplatePrimary = document.getElementById('btnTemplatePrimary');
+  const btnTemplateModeEdit = document.getElementById('btnTemplateModeEdit');
+
+  function refreshTemplateOptions() {
+    newProjectTemplate.innerHTML = '<option value="-1">テンプレートなし（初期タスクのみ）</option>' +
+      templates.map((t, i) => `<option value="${i}">${escHtml(t.name)}</option>`).join('');
+    templateSelect.innerHTML = templates.map((t, i) => `<option value="${i}">${escHtml(t.name)}</option>`).join('');
+    updateTemplatePreview();
+  }
+  function updateTemplatePreview() {
+    const idx = Number(newProjectTemplate.value);
+    templatePreview.textContent = (idx >= 0 && templates[idx]) ? templates[idx].text : '初期タスク';
+  }
+  function loadTemplateIntoEditor() {
+    const idx = Number(templateSelect.value);
+    const t = templates[idx];
+    templateName.value = t ? t.name : '';
+    templateText.value = t ? t.text : '';
+  }
+  function setTemplateModalMode(mode) {
+    templateModalMode = mode;
+    const creating = mode === 'create';
+    templateModalTitle.textContent = creating ? '新規案件' : 'テンプレート編集';
+    newProjectSection.style.display = creating ? '' : 'none';
+    templateEditSection.style.display = creating ? 'none' : '';
+    btnTemplatePrimary.textContent = creating ? '案件を作成' : '保存';
+    btnTemplateModeEdit.style.display = creating ? '' : 'none';
+    if (!creating) loadTemplateIntoEditor();
+  }
+  function openTemplateModal(mode) {
+    refreshTemplateOptions();
+    if (mode === 'create') {
+      newProjectName.value = '';
+      document.getElementById('newProjectTags').value = '';
+      document.getElementById('newProjectFolderPath').value = '';
+      if (templates.length) newProjectTemplate.value = '0';
+      updateTemplatePreview();
+    }
+    setTemplateModalMode(mode);
+    templateModal.classList.add('is-open');
+    (mode === 'create' ? newProjectName : templateName).focus();
+  }
+  function closeTemplateModal() { templateModal.classList.remove('is-open'); }
+
+  document.getElementById('btnAddRoot').addEventListener('click', () => openTemplateModal('create'));
+  document.getElementById('btnTemplates').addEventListener('click', () => openTemplateModal('edit'));
+  document.getElementById('btnCloseTemplate').addEventListener('click', closeTemplateModal);
+  document.getElementById('btnCloseTemplateX').addEventListener('click', closeTemplateModal);
+  templateModal.addEventListener('click', (e) => { if (e.target === templateModal) closeTemplateModal(); });
+  btnTemplateModeEdit.addEventListener('click', () => setTemplateModalMode('edit'));
+  newProjectTemplate.addEventListener('change', updateTemplatePreview);
+  templateSelect.addEventListener('change', loadTemplateIntoEditor);
+  document.getElementById('btnTemplateNew').addEventListener('click', () => {
+    templates.push({ name: '新しいテンプレート', text: '' });
+    saveTemplates();
+    refreshTemplateOptions();
+    templateSelect.value = String(templates.length - 1);
+    loadTemplateIntoEditor();
+    templateName.focus(); templateName.select();
+  });
+  document.getElementById('btnTemplateDelete').addEventListener('click', () => {
+    const idx = Number(templateSelect.value);
+    if (!templates[idx]) return;
+    if (!confirm(`テンプレート「${templates[idx].name}」を削除しますか？`)) return;
+    templates.splice(idx, 1);
+    saveTemplates();
+    refreshTemplateOptions();
+    loadTemplateIntoEditor();
+  });
+  btnTemplatePrimary.addEventListener('click', () => {
+    if (templateModalMode === 'edit') {
+      const idx = Number(templateSelect.value);
+      const name = templateName.value.trim() || '無題テンプレート';
+      if (templates[idx]) templates[idx] = { name, text: templateText.value };
+      else templates.push({ name, text: templateText.value });
+      saveTemplates();
+      refreshTemplateOptions();
+      templateSelect.value = String(Math.max(0, idx));
+      loadTemplateIntoEditor();
+      document.getElementById('statusInfo').textContent = 'テンプレートを保存しました (' + new Date().toLocaleTimeString('ja-JP') + ')';
+      return;
+    }
+    const idx = Number(newProjectTemplate.value);
+    const children = (idx >= 0 && templates[idx] && templates[idx].text.trim())
+      ? parseTemplateText(templates[idx].text)
+      : [makeNode({ name: '初期タスク', owner: '未定', planStart: '', planEnd: '', progress: 0 })];
+    const node = makeNode({ name: newProjectName.value.trim() || '新規案件', children, tags: parseTags(document.getElementById('newProjectTags').value), folderPath: document.getElementById('newProjectFolderPath').value });
+    pushNodeHistory(node, idx >= 0 && templates[idx]
+      ? `新規案件を追加（テンプレート「${templates[idx].name}」）`
+      : '新規案件を追加');
+    roots.push(node);
+    saveState();
+    renderAll();
+    closeTemplateModal();
+  });
+
+  // Custom Holiday Modal Wiring
+  const holidayModal = document.getElementById('holidayModal');
+  const holidayDateInput = document.getElementById('holidayDateInput');
+  const holidayEndDateInput = document.getElementById('holidayEndDateInput');
+  const holidaySkipWeekends = document.getElementById('holidaySkipWeekends');
+  const holidayNameInput = document.getElementById('holidayNameInput');
+  const holidayListTbody = document.getElementById('holidayListTbody');
+
+  function renderHolidayModalList() {
+    const entries = Object.entries(customHolidays).sort((a, b) => a[0].localeCompare(b[0]));
+    if (entries.length === 0) {
+      holidayListTbody.innerHTML = `<tr><td colspan="4" class="empty-state" style="padding:16px;">カスタム休日は登録されていません</td></tr>`;
+      return;
+    }
+    holidayListTbody.innerHTML = entries.map(([ymd, name]) => {
+      const d = parseYMD(ymd);
+      const dow = d ? DOW_JA[d.getDay()] : '';
+      return `
+        <tr>
+          <td>${escHtml(ymd)}</td>
+          <td>${escHtml(dow)}</td>
+          <td>${escHtml(name)}</td>
+          <td><button type="button" class="act-btn del" data-del-holiday="${escHtml(ymd)}" title="削除">×</button></td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function openHolidayModal() {
+    hideNoteTooltip();
+    if (!holidayDateInput.value) holidayDateInput.value = toYMD(baseDate);
+    renderHolidayModalList();
+    holidayModal.classList.add('is-open');
+    holidayNameInput.focus();
+  }
+
+  function closeHolidayModal() {
+    holidayModal.classList.remove('is-open');
+  }
+
+  document.getElementById('btnOpenHolidays').addEventListener('click', () => { closeSettingsModal(); openHolidayModal(); });
+  document.getElementById('btnCloseHoliday').addEventListener('click', closeHolidayModal);
+  document.getElementById('btnCloseHolidayX').addEventListener('click', closeHolidayModal);
+  holidayModal.addEventListener('click', (e) => { if (e.target === holidayModal) closeHolidayModal(); });
+
+  document.getElementById('holidayForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const startStr = holidayDateInput.value;
+    const endStr = holidayEndDateInput.value || startStr;
+    const name = holidayNameInput.value.trim();
+    const s = parseYMD(startStr);
+    const end = parseYMD(endStr);
+    if (!s || !end || !name) return;
+    if (s > end) { alert('終了日は開始日以降の日付を指定してください。'); return; }
+    const spanDays = diffDays(s, end) + 1;
+    if (spanDays > 366) { alert('一度に登録できる範囲は最大366日です。'); return; }
+
+    const skipWk = holidaySkipWeekends.checked;
+    let addedCount = 0;
+    let cur = s;
+    while (cur <= end) {
+      const dow = cur.getDay();
+      if (!skipWk || (dow !== 0 && dow !== 6)) {
+        customHolidays[toYMD(cur)] = name;
+        addedCount++;
+      }
+      cur = addDays(cur, 1);
+    }
+    if (addedCount === 0) { alert('指定範囲はすべて土日だったため登録されませんでした。'); return; }
+
+    if (roots[0]) {
+      pushNodeHistory(roots[0], `カスタム休日追加: ${name}（${startStr}${endStr !== startStr ? '〜' + endStr : ''} / ${addedCount}日）`);
+    }
+    holidayNameInput.value = '';
+    holidayEndDateInput.value = '';
+    saveState();
+    renderHolidayModalList();
+    renderAll();
+  });
+
+  holidayListTbody.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-del-holiday]');
+    if (!btn) return;
+    const ymd = btn.dataset.delHoliday;
+    const name = customHolidays[ymd] || '';
+    delete customHolidays[ymd];
+    if (roots[0]) pushNodeHistory(roots[0], `カスタム休日削除: ${ymd} ${name}`);
+    saveState();
+    renderHolidayModalList();
+    renderAll();
+  });
+
+  document.getElementById('btnClearCustomHolidays').addEventListener('click', () => {
+    if (Object.keys(customHolidays).length === 0) return;
+    if (!confirm('登録済みのカスタム休日をすべて削除しますか？')) return;
+    customHolidays = {};
+    saveState();
+    renderHolidayModalList();
+    renderAll();
+  });
+
+  // History & Memo Modal Wiring
+  const historyModal = document.getElementById('historyModal');
+  const historyNodeFilter = document.getElementById('historyNodeFilter');
+  const historyTargetNote = document.getElementById('historyTargetNote');
+  const historyListTbody = document.getElementById('historyListTbody');
+  const memoInput = document.getElementById('memoInput');
+
+  function updateHistoryNodeOptions(selectedId) {
+    const allNodes = collectAllNodes(roots);
+    const opts = ['<option value="ALL">すべてのノード</option>'];
+    for (const n of allNodes) {
+      opts.push(`<option value="${escHtml(n.id)}">${escHtml(n.name)}</option>`);
+    }
+    historyNodeFilter.innerHTML = opts.join('');
+    if (selectedId && (selectedId === 'ALL' || allNodes.some(n => n.id === selectedId))) {
+      activeHistoryNodeId = selectedId;
+    } else {
+      activeHistoryNodeId = 'ALL';
+    }
+    historyNodeFilter.value = activeHistoryNodeId;
+  }
+
+  function renderHistoryModal() {
+    updateHistoryNodeOptions(activeHistoryNodeId);
+    const ctx = activeHistoryNodeId !== 'ALL' ? findNodeContext(roots, activeHistoryNodeId) : null;
+    historyTargetNote.textContent = ctx ? `備考: ${formatInlineNote(ctx.node.note) || '（なし）'}` : '全体横断表示';
+
+    const items = collectAllHistoryEntries(activeHistoryNodeId);
+    if (items.length === 0) {
+      historyListTbody.innerHTML = `<tr><td colspan="3" class="empty-state" style="padding:16px;">履歴・メモはありません</td></tr>`;
+      return;
+    }
+    historyListTbody.innerHTML = items.map(it => `
+      <tr>
+        <td style="color:var(--text-muted);font-size:10.5px;">${escHtml(it.at)}</td>
+        <td>${escHtml(it.nodeName)}</td>
+        <td style="white-space:pre-wrap;">${it.type === 'memo' ? '📝 ' : ''}${escHtml(it.text)}</td>
+      </tr>
+    `).join('');
+  }
+
+  function openHistoryModal(nodeId = 'ALL') {
+    hideNoteTooltip();
+    activeHistoryNodeId = nodeId;
+    renderHistoryModal();
+    historyModal.classList.add('is-open');
+    memoInput.focus();
+  }
+
+  function closeHistoryModal() {
+    historyModal.classList.remove('is-open');
+  }
+
+  document.getElementById('btnOpenHistory').addEventListener('click', () => { closeSettingsModal(); openHistoryModal('ALL'); });
+  document.getElementById('btnCloseHistory').addEventListener('click', closeHistoryModal);
+  document.getElementById('btnCloseHistoryX').addEventListener('click', closeHistoryModal);
+  historyModal.addEventListener('click', (e) => { if (e.target === historyModal) closeHistoryModal(); });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (holidayModal.classList.contains('is-open')) closeHolidayModal();
+      if (historyModal.classList.contains('is-open')) closeHistoryModal();
+      if (settingsModal.classList.contains('is-open')) closeSettingsModal();
+    }
+  });
+
+  historyNodeFilter.addEventListener('change', () => {
+    activeHistoryNodeId = historyNodeFilter.value;
+    renderHistoryModal();
+  });
+
+  document.getElementById('memoForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = memoInput.value.trim();
+    if (!text) return;
+    const targetNode = activeHistoryNodeId !== 'ALL'
+      ? (findNodeContext(roots, activeHistoryNodeId)?.node || roots[0])
+      : roots[0];
+    if (!targetNode) return;
+    pushNodeHistory(targetNode, text, 'memo');
+    memoInput.value = '';
+    saveState();
+    renderHistoryModal();
+    renderAll();
+  });
+
+  document.getElementById('btnClearHistory').addEventListener('click', () => {
+    const msg = activeHistoryNodeId === 'ALL'
+      ? 'すべてのノードの変更履歴・メモを削除しますか？'
+      : '選択中ノードの変更履歴・メモを削除しますか？';
+    if (!confirm(msg)) return;
+    const nodes = activeHistoryNodeId === 'ALL'
+      ? collectAllNodes(roots)
+      : [findNodeContext(roots, activeHistoryNodeId)?.node].filter(Boolean);
+    for (const n of nodes) n.history = [];
+    saveState();
+    renderHistoryModal();
+    renderAll();
+  });
+
+
+  // Settings Modal Wiring
+  const settingsModal = document.getElementById('settingsModal');
+  function openSettingsModal() {
+    hideNoteTooltip();
+    settingsModal.classList.add('is-open');
+    document.getElementById('btnCloseSettings').focus();
+  }
+  function closeSettingsModal() { settingsModal.classList.remove('is-open'); }
+  document.getElementById('btnOpenSettings').addEventListener('click', openSettingsModal);
+  document.getElementById('btnCloseSettings').addEventListener('click', closeSettingsModal);
+  document.getElementById('btnCloseSettingsX').addEventListener('click', closeSettingsModal);
+  settingsModal.addEventListener('click', (e) => { if (e.target === settingsModal) closeSettingsModal(); });
+
+  // CSV-EXPORT-START (pure helpers; only dependency is makeNode)
+  const CSV_COLUMNS = ['WBS番号', '階層', 'タスク名', '担当', '開始予定', '終了予定', '開始実績', '終了実績', '進捗率', '状態', 'タグ', '案件パス', '備考'];
+  function csvEscapeCell(value) {
+    let v = String(value ?? '');
+    if (/^[=+\-@]/.test(v)) v = "'" + v; // Excel formula-injection guard
+    return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  }
+  function buildCsvText(rootsList) {
+    const lines = [CSV_COLUMNS.map(csvEscapeCell).join(',')];
+    const walk = (nodes, prefix, depth) => {
+      nodes.forEach((node, i) => {
+        const no = prefix ? `${prefix}.${i + 1}` : String(i + 1);
+        lines.push([
+          no, depth, node.name || '', node.owner || '',
+          node.planStart || '', node.planEnd || '', node.actualStart || '', node.actualEnd || '',
+          Math.max(0, Math.min(100, Number(node.progress) || 0)),
+          node.cancelled ? '中止' : '',
+          (node.tags || []).join(';'),
+          node.folderPath || '',
+          node.note || ''
+        ].map(csvEscapeCell).join(','));
+        walk(node.children || [], no, depth + 1);
+      });
+    };
+    walk(rootsList || [], '', 1);
+    return lines.join('\r\n') + '\r\n';
+  }
+  function parseCsvText(text) {
+    const src = String(text ?? '').replace(/^\uFEFF/, '');
+    const rows = [];
+    let row = [], cell = '', inQuotes = false;
+    for (let i = 0; i < src.length; i++) {
+      const ch = src[i];
+      if (inQuotes) {
+        if (ch === '"') {
+          if (src[i + 1] === '"') { cell += '"'; i++; }
+          else inQuotes = false;
+        } else cell += ch;
+      } else if (ch === '"') {
+        if (cell === '') inQuotes = true;
+        else cell += ch;
+      } else if (ch === ',') {
+        row.push(cell); cell = '';
+      } else if (ch === '\r' || ch === '\n') {
+        if (ch === '\r' && src[i + 1] === '\n') i++;
+        row.push(cell); cell = '';
+        rows.push(row); row = [];
+      } else cell += ch;
+    }
+    if (inQuotes) throw new Error('引用符（"）が閉じられていません');
+    if (cell !== '' || row.length > 0) { row.push(cell); rows.push(row); }
+    return rows.filter(r => r.some(c => String(c).trim() !== ''));
+  }
+  function csvCellValue(v) {
+    const s = String(v ?? '');
+    return /^'[=+\-@]/.test(s) ? s.slice(1) : s;
+  }
+  function normalizeCsvDate(v, rowNo, label) {
+    const s = String(v ?? '').trim();
+    if (!s) return '';
+    const m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+    if (!m) throw new Error(`${rowNo}行目の${label}「${s}」は日付（YYYY-MM-DD）ではありません`);
+    const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+    const dt = new Date(y, mo - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) {
+      throw new Error(`${rowNo}行目の${label}「${s}」は存在しない日付です`);
+    }
+    return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  }
+  function csvRowsToTree(rows) {
+    if (!rows.length) throw new Error('CSVにデータがありません');
+    const header = rows[0].map(h => String(h).trim());
+    const col = {};
+    header.forEach((h, i) => { if (!(h in col)) col[h] = i; });
+    if (!('タスク名' in col)) throw new Error('ヘッダーに「タスク名」列がありません');
+    if (!('WBS番号' in col) && !('階層' in col)) throw new Error('ヘッダーに「WBS番号」または「階層」列が必要です');
+    const get = (r, name) => (name in col ? csvCellValue(r[col[name]]) : '');
+    const rootsOut = [];
+    const stack = []; // stack[depth-1] = last node at that depth
+    let prevDepth = 0;
+    for (let ri = 1; ri < rows.length; ri++) {
+      const r = rows[ri];
+      const rowNo = ri + 1;
+      let depth;
+      const wbsNo = get(r, 'WBS番号').trim();
+      if (wbsNo) {
+        if (!/^\d+(\.\d+)*$/.test(wbsNo)) throw new Error(`${rowNo}行目のWBS番号「${wbsNo}」が不正です`);
+        depth = wbsNo.split('.').length;
+      } else {
+        depth = Number(get(r, '階層').trim());
+        if (!Number.isInteger(depth) || depth < 1) throw new Error(`${rowNo}行目の階層が不正です`);
+      }
+      if (depth > prevDepth + 1) throw new Error(`${rowNo}行目の階層が飛んでいます（親タスクがありません）`);
+      const progRaw = get(r, '進捗率').trim().replace(/%$/, '');
+      let progress = 0;
+      if (progRaw !== '') {
+        progress = Number(progRaw);
+        if (!Number.isFinite(progress)) throw new Error(`${rowNo}行目の進捗率「${progRaw}」が数値ではありません`);
+        progress = Math.max(0, Math.min(100, Math.round(progress)));
+      }
+      const state = get(r, '状態').trim();
+      const node = makeNode({
+        name: get(r, 'タスク名').trim() || '無題',
+        owner: get(r, '担当').trim(),
+        planStart: normalizeCsvDate(get(r, '開始予定'), rowNo, '開始予定'),
+        planEnd: normalizeCsvDate(get(r, '終了予定'), rowNo, '終了予定'),
+        actualStart: normalizeCsvDate(get(r, '開始実績'), rowNo, '開始実績'),
+        actualEnd: normalizeCsvDate(get(r, '終了実績'), rowNo, '終了実績'),
+        progress,
+        cancelled: /^(中止|取消|cancelled|true|1)$/i.test(state),
+        tags: [...new Set(get(r, 'タグ').split(/[;；]/).map(t => t.trim()).filter(Boolean))],
+        folderPath: depth === 1 ? get(r, '案件パス').trim() : '',
+        note: get(r, '備考'),
+        children: []
+      });
+      if (depth === 1) rootsOut.push(node);
+      else stack[depth - 2].children.push(node);
+      stack[depth - 1] = node;
+      stack.length = depth;
+      prevDepth = depth;
+    }
+    if (!rootsOut.length) throw new Error('CSVにタスク行がありません');
+    return rootsOut;
+  }
+  // CSV-EXPORT-END
+
+  // CSV Export / Import
+  document.getElementById('btnExportCsv').addEventListener('click', () => {
+    const blob = new Blob(['\uFEFF' + buildCsvText(roots)], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `wbs-gantt-tree-${toYMD(todayDate())}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    closeSettingsModal();
+  });
+
+  const fileImportCsv = document.getElementById('fileImportCsv');
+  document.getElementById('btnImportCsv').addEventListener('click', () => { closeSettingsModal(); fileImportCsv.click(); });
+  fileImportCsv.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const newRoots = csvRowsToTree(parseCsvText(String(reader.result)));
+        const count = collectAllNodes(newRoots).length;
+        if (!confirm(`CSVを読み込むと現在のタスクデータが置き換わります（${count}件）。カスタム休日・テンプレートはそのままです。よろしいですか？`)) return;
+        roots = newRoots;
+        saveState();
+        renderAll();
+      } catch (err) {
+        alert('CSVの読み込みに失敗しました: ' + err.message);
+      } finally {
+        fileImportCsv.value = '';
+      }
+    };
+    reader.readAsText(file, 'utf-8');
+  });
+
+  // JSON Export / Import
+  document.getElementById('btnExport').addEventListener('click', () => {
+    const payload = { version: 3, tree: roots, customHolidays, templates };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `wbs-gantt-tree-${toYMD(todayDate())}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    closeSettingsModal();
+  });
+
+  const fileImport = document.getElementById('fileImport');
+  document.getElementById('btnImport').addEventListener('click', () => { closeSettingsModal(); fileImport.click(); });
+  fileImport.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(String(reader.result));
+        if (Array.isArray(data)) {
+          roots = normalizeTree(data);
+        } else if (data && Array.isArray(data.tree)) {
+          roots = normalizeTree(data.tree);
+          if (data.customHolidays) customHolidays = normalizeCustomHolidays(data.customHolidays);
+          if (Array.isArray(data.templates)) { templates = data.templates.filter(t => t && t.name).map(t => ({ name: String(t.name), text: String(t.text || '') })); saveTemplates(); }
+        } else {
+          throw new Error('対応していないJSON形式です');
+        }
+        saveState();
+        renderAll();
+      } catch (err) {
+        alert('JSONの読み込みに失敗しました: ' + err.message);
+      } finally {
+        fileImport.value = '';
+      }
+    };
+    reader.readAsText(file, 'utf-8');
+  });
+
+  document.getElementById('btnResetSample').addEventListener('click', () => {
+    if (!confirm('現在のデータ・備考・履歴・カスタム休日を破棄し、初期サンプルに戻しますか？')) return;
+    closeSettingsModal();
+    roots = createSampleTree();
+    customHolidays = {};
+    saveState();
+    renderAll();
+  });
+
+  // =========================================================
+  // 6. Filtering & Recursive Sorting
+  // =========================================================
+  function compareDateStr(a, b) {
+    if (!a && !b) return 0;
+    if (!a) return 1;
+    if (!b) return -1;
+    return a < b ? -1 : a > b ? 1 : 0;
+  }
+
+  function sortEntries(entries, isRoot = false) {
+    const sortVal = sortMode.value;
+    const doneBottom = chkDoneBottom.checked;
+
+    return entries.slice().sort((a, b) => {
+      if (doneBottom) {
+        const ad = (a.metrics.progress >= 100 || a.metrics.cancelled) ? 1 : 0;
+        const bd = (b.metrics.progress >= 100 || b.metrics.cancelled) ? 1 : 0;
+        if (ad !== bd) return ad - bd;
+      }
+      if (sortVal === 'end') {
+        const c = compareDateStr(a.metrics.planEnd, b.metrics.planEnd);
+        if (c !== 0) return c;
+      } else if (sortVal === 'start') {
+        const c = compareDateStr(a.metrics.planStart, b.metrics.planStart);
+        if (c !== 0) return c;
+      } else if (sortVal === 'nameAsc' && isRoot) {
+        const c = String(a.node.name || '').localeCompare(String(b.node.name || ''), 'ja', { numeric: true, sensitivity: 'base' });
+        if (c !== 0) return c;
+      }
+      return a.origIdx - b.origIdx;
+    });
+  }
+
+  function buildFilteredEntry(node, origIdx, incompleteOnly) {
+    const metrics = computeMetrics(node);
+    const childEntries = [];
+    for (let i = 0; i < (node.children || []).length; i++) {
+      const ce = buildFilteredEntry(node.children[i], i, incompleteOnly);
+      if (ce) childEntries.push(ce);
+    }
+
+    if (incompleteOnly) {
+      const selfDone = metrics.isLeaf && (metrics.progress >= 100 || metrics.cancelled);
+      if (selfDone && childEntries.length === 0) return null;
+      if (!metrics.isLeaf && (metrics.progress >= 100 || metrics.cancelled) && childEntries.length === 0) return null;
+    }
+
+    return { node, origIdx, metrics, children: sortEntries(childEntries) };
+  }
+
+  function allTags() {
+    const counts = new Map();
+    for (const r of roots) for (const t of (r.tags || [])) counts.set(t, (counts.get(t) || 0) + 1);
+    return [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0], 'ja'));
+  }
+  function tagHue(tag) {
+    let h = 0;
+    for (const ch of tag) h = (h * 31 + ch.codePointAt(0)) % 360;
+    return h;
+  }
+  function tagChipHtml(tag) {
+    const h = tagHue(tag);
+    return `<span class="tag-chip" data-tag="${escHtml(tag)}" title="タグ「${escHtml(tag)}」で絞り込む" style="background:hsl(${h},80%,92%);border-color:hsl(${h},60%,70%);color:hsl(${h},60%,28%)">${escHtml(tag)}</span>`;
+  }
+  function parseTags(text) {
+    return [...new Set(String(text || '').split(/[,、\s]+/).map(t => t.trim()).filter(Boolean))];
+  }
+
+  function getVisibleRoots() {
+    const filterVal = projectFilter.value;
+    const incompleteOnly = chkIncompleteOnly.checked;
+    const entries = [];
+
+    for (let i = 0; i < roots.length; i++) {
+      const r = roots[i];
+      if (filterVal !== 'ALL' && r.id !== filterVal) continue;
+      if (selectedTags.size || tagNoneSelected) {
+        const tags = r.tags || [];
+        const tagMatch = selectedTags.size === 0 ? false
+          : tagFilterMode.value === 'or'
+            ? [...selectedTags].some(t => tags.includes(t))
+            : [...selectedTags].every(t => tags.includes(t));
+        const noneMatch = tagNoneSelected && tags.length === 0;
+        if (!tagMatch && !noneMatch) continue;
+      }
+      const fe = buildFilteredEntry(r, i, incompleteOnly);
+      if (fe) entries.push(fe);
+    }
+    return sortEntries(entries, true);
+  }
+
+  // =========================================================
+  // 7. Rendering
+  // =========================================================
+  function updateProjectFilterOptions() {
+    const prev = projectFilter.value;
+    const opts = ['<option value="ALL">すべての案件を表示</option>'];
+    for (const r of roots) {
+      opts.push(`<option value="${escHtml(r.id)}">${escHtml(r.name)}</option>`);
+    }
+    projectFilter.innerHTML = opts.join('');
+    projectFilter.value = (prev === 'ALL' || roots.some(r => r.id === prev)) ? prev : 'ALL';
+    const knownTags = allTags();
+    for (const t of [...selectedTags]) {
+      if (!knownTags.some(([tag]) => tag === t)) selectedTags.delete(t);
+    }
+    tagFilterChips.innerHTML = knownTags.map(([tag, count]) => {
+          const h = tagHue(tag);
+          const on = selectedTags.has(tag) ? ' is-on' : '';
+          return `<span class="tag-filter-chip${on}" data-filter-tag="${escHtml(tag)}" title="タグ「${escHtml(tag)}」で絞り込む（複数選択可）" style="background:hsl(${h},80%,92%);border-color:hsl(${h},60%,70%);color:hsl(${h},60%,28%)">${escHtml(tag)}（${count}）</span>`;
+        }).join('') + `<span class="tag-filter-chip${tagNoneSelected ? ' is-on' : ''}" data-filter-tag="__NONE__" title="タグが付いていない案件" style="background:#f3f4f6;border-color:#d1d5db;color:#4b5563">タグなし</span>`;
+    customHolidayCount.textContent = String(Object.keys(customHolidays).length);
+    historyCountBadge.textContent = String(collectAllHistoryEntries('ALL').length);
+  }
+
+  function buildCalendarDays() {
+    const days = [];
+    const tDate = todayDate();
+    const tStr = toYMD(tDate);
+    for (let i = 0; i < 30; i++) {
+      const d = addDays(baseDate, i);
+      const ymd = toYMD(d);
+      const dow = d.getDay();
+      const holInfo = getHolidayInfo(d);
+      days.push({
+        date: d, ymd, year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate(),
+        dow, dowLabel: DOW_JA[dow], holInfo,
+        isOff: dow === 0 || dow === 6 || Boolean(holInfo),
+        isToday: ymd === tStr,
+        todayDate: tDate
+      });
+    }
+    return days;
+  }
+
+  function renderGanttHeader(days) {
+    const monthGroups = [];
+    for (const d of days) {
+      const key = `${d.year}年${d.month}月`;
+      const last = monthGroups[monthGroups.length - 1];
+      if (last && last.key === key) last.span++;
+      else monthGroups.push({ key, span: 1 });
+    }
+    ganttMonthRow.innerHTML = monthGroups
+      .map(g => `<div class="g-month-cell" style="grid-column: span ${g.span}">${g.key}</div>`)
+      .join('');
+
+    ganttDayRow.innerHTML = days.map(d => {
+      const cls = ['g-day-cell'];
+      if (d.dow === 6) cls.push('is-sat');
+      else if (d.dow === 0) cls.push('is-sun');
+      if (d.holInfo) cls.push('is-hol');
+      if (d.holInfo && d.holInfo.isCustom && !d.holInfo.isNational) cls.push('is-custom-hol');
+      if (d.isToday) cls.push('is-today');
+      const title = d.holInfo
+        ? `${d.ymd}（${d.dowLabel}）休日: ${d.holInfo.name}`
+        : `${d.ymd}（${d.dowLabel}）${d.isToday ? ' [今日]' : ''}`;
+      return `<div class="${cls.join(' ')}" title="${escHtml(title)}"><span class="d-num">${d.day}</span><span class="d-dow">${d.dowLabel}</span></div>`;
+    }).join('');
+  }
+
+  function renderBarCellHtml(dayObj, node, metrics, depth, alertState, offStyle) {
+    const { planStart, planEnd, actualStart, actualEnd, progress, isLeaf, cancelled } = metrics;
+    const ps = parseYMD(planStart);
+    const pe = parseYMD(planEnd);
+    const as = parseYMD(actualStart);
+    const ae = parseYMD(actualEnd) || (as && progress < 100 && dayObj.todayDate >= as ? dayObj.todayDate : as);
+
+    const cls = ['g-cell'];
+    if (dayObj.isOff) cls.push('is-offday');
+    if (dayObj.isToday) cls.push('is-today-col');
+
+    let barsHtml = '';
+
+    if (ps && pe && dayObj.date >= ps && dayObj.date <= pe) {
+      const totalSpan = diffDays(ps, pe) + 1;
+      const doneDays = Math.round(totalSpan * (progress / 100));
+      const dayIdx = diffDays(ps, dayObj.date);
+      const isDonePart = dayIdx < doneDays;
+
+      let bgColor;
+      if (!isLeaf && depth === 0) bgColor = isDonePart ? 'var(--bar-p0-done)' : 'var(--bar-p0-rem)';
+      else if (!isLeaf) bgColor = isDonePart ? 'var(--bar-p1-done)' : 'var(--bar-p1-rem)';
+      else if (progress >= 100) bgColor = 'var(--bar-done-100)';
+      else if (alertState === 'overdue') bgColor = isDonePart ? 'var(--bar-over-done)' : 'var(--bar-over-rem)';
+      else if (alertState === 'warn') bgColor = isDonePart ? 'var(--bar-warn-done)' : 'var(--bar-warn-rem)';
+      else bgColor = isDonePart ? 'var(--bar-task-done)' : 'var(--bar-task-rem)';
+
+      const bCls = ['g-bar-plan'];
+      if (cancelled) bCls.push('is-cancelled');
+      if (depth === 0) bCls.push('depth-0');
+      else if (depth === 1) bCls.push('depth-1');
+      if (dayObj.isOff) {
+        if (offStyle === 'dim') bCls.push('off-dim');
+        else if (offStyle === 'hide') bCls.push('off-hide');
+      }
+      const tip = cancelled ? `中止（やらなかった） 予定 ${planStart}〜${planEnd} (${progress}%)` : `予定 ${planStart}〜${planEnd} (${progress}%)`;
+      barsHtml += `<div class="${bCls.join(' ')}" style="background-color:${bgColor}" title="${escHtml(tip)}"></div>`;
+    }
+
+    if (as && ae && as <= ae && dayObj.date >= as && dayObj.date <= ae) {
+      const bCls = ['g-bar-actual'];
+      if (cancelled) bCls.push('is-cancelled');
+      if (depth === 0) bCls.push('depth-0');
+      if (dayObj.isOff) {
+        if (offStyle === 'dim') bCls.push('off-dim');
+        else if (offStyle === 'hide') bCls.push('off-hide');
+      }
+      const actColor = depth === 0 ? 'var(--bar-p0-act)' : (!isLeaf ? 'var(--bar-p1-act)' : 'var(--bar-task-act)');
+      const tip = `実績 ${actualStart}〜${actualEnd || '進行中'}`;
+      barsHtml += `<div class="${bCls.join(' ')}" style="background-color:${actColor}" title="${escHtml(tip)}"></div>`;
+    }
+
+    return `<div class="${cls.join(' ')}">${barsHtml}</div>`;
+  }
+
+  function renderAll() {
+    hideNoteTooltip();
+    updateProjectFilterOptions();
+    const days = buildCalendarDays();
+    renderGanttHeader(days);
+
+    const visibleRoots = getVisibleRoots();
+    const offStyleVal = offdayStyle.value;
+    const isStandardSort = sortMode.value === 'wbs';
+
+    if (visibleRoots.length === 0) {
+      wbsTbody.innerHTML = `<tr><td colspan="11" class="empty-state">表示対象の案件・タスクがありません</td></tr>`;
+      ganttRows.innerHTML = `<div class="empty-state">フィルター条件を変更してください</div>`;
+      return;
+    }
+
+    const wbsHtmlArr = [];
+    const ganttHtmlArr = [];
+
+    function walkRender(entry, depth, numPrefix, isFirstSibling, isLastSibling) {
+      const { node, metrics, children } = entry;
+      const hasChildren = !metrics.isLeaf;
+      const alertState = metrics.cancelled ? 'none' : getAlertState(metrics.planEnd, metrics.progress);
+      const endCls = alertState === 'overdue' ? 'due-over' : (alertState === 'warn' ? 'due-warn' : '');
+      const rowCls = [
+        `depth-${depth}`,
+        hasChildren ? 'has-children' : 'is-leaf',
+        (metrics.isLeaf && metrics.progress >= 100) ? 'row-done-task' : '',
+        metrics.cancelled ? 'row-cancelled' : ''
+      ].join(' ');
+
+      const indentPx = depth * 14;
+      const toggleHtml = hasChildren
+        ? `<button class="toggle-btn" data-action="toggle" data-id="${escHtml(node.id)}" title="${node.collapsed ? '展開' : '折りたたむ'}">${node.collapsed ? '▶' : '▼'}</button>`
+        : `<span class="leaf-dot">•</span>`;
+
+      const ownerHtml = hasChildren
+        ? `<span style="color:var(--text-muted);font-size:10px;">集計</span>`
+        : `<span class="editable" data-edit="owner" data-id="${escHtml(node.id)}">${escHtml(node.owner || '')}</span>`;
+
+      const dateCell = (field, val, extraCls = '') => {
+        const isActual = field === 'actualStart' || field === 'actualEnd';
+        const cls = val ? extraCls : (isActual ? '' : 'date-undecided');
+        const displayVal = val || (isActual ? '' : '未定');
+        if (hasChildren) return `<td class="col-date ${cls}">${escHtml(displayVal)}</td>`;
+        return `<td class="col-date editable-cell ${cls}" data-edit="${field}" data-id="${escHtml(node.id)}">${escHtml(displayVal)}</td>`;
+      };
+      const progHtml = hasChildren
+        ? `<td class="col-prog ${metrics.progress >= 100 ? 'text-done' : ''}">${metrics.progress}%</td>`
+        : `<td class="col-prog editable-cell ${metrics.progress >= 100 ? 'text-done' : ''}" data-edit="progress" data-id="${escHtml(node.id)}">${metrics.progress}%</td>`;
+
+      const hCount = (node.history || []).length;
+
+      wbsHtmlArr.push(`
+        <tr class="${rowCls}" data-id="${escHtml(node.id)}">
+          <td class="col-no" title="L${depth + 1}">${escHtml(numPrefix)}</td>
+          <td class="col-name">
+            <div class="name-cell-inner" style="padding-left:${indentPx}px">
+              ${toggleHtml}
+              <span class="depth-badge">L${depth + 1}</span>
+              <span class="editable" data-edit="name" data-id="${escHtml(node.id)}" title="クリックして名称を編集">${escHtml(node.name)}</span>${metrics.cancelled ? '<span class="cancelled-badge">中止</span>' : ''}${depth === 0 ? (node.tags || []).map(tagChipHtml).join('') + `<button type="button" class="tag-edit-btn" data-action="editTags" data-id="${escHtml(node.id)}" title="タグを編集（複数可）">🏷</button>` + (node.folderPath
+                ? `<span class="folder-path" title="${escHtml(node.folderPath)}">📁 ${escHtml(node.folderPath)}</span><button type="button" class="folder-btn" data-action="copyFolderPath" data-id="${escHtml(node.id)}" title="案件パスをコピー">📋 コピー</button><button type="button" class="folder-btn" data-action="editFolderPath" data-id="${escHtml(node.id)}" title="案件パスを編集">✎</button>`
+                : `<button type="button" class="folder-btn" data-action="editFolderPath" data-id="${escHtml(node.id)}" title="案件パスを設定" aria-label="案件パスを設定">📁</button>`) : ''}
+            </div>
+          </td>
+          <td class="col-owner" data-id="${escHtml(node.id)}">${ownerHtml}</td>
+          ${dateCell('planStart', metrics.planStart)}
+          ${dateCell('planEnd', metrics.planEnd, endCls)}
+          ${dateCell('actualStart', metrics.actualStart, 'text-actual')}
+          ${dateCell('actualEnd', metrics.actualEnd, 'text-actual')}
+          <td class="col-days">${metrics.planStart && metrics.planEnd ? metrics.workDays : '未定'}</td>
+          ${progHtml}
+          <td class="col-note editable-cell" data-edit="note" data-id="${escHtml(node.id)}">${escHtml(formatInlineNote(node.note || ''))}</td>
+          <td class="col-act">
+            <button class="act-btn" data-action="addChild" data-id="${escHtml(node.id)}" title="子ノードを追加">＋</button>
+            <button type="button" class="act-btn drag-handle" data-drag-id="${escHtml(node.id)}" title="ドラッグで移動：行の上端＝その前／下端＝その後／中央＝その配下（インデント）。親の前後に落とすとアウトデント" aria-label="ドラッグして移動">⠿</button>
+            <button class="act-btn cancel-toggle ${node.cancelled ? 'is-cancelled' : ''}" data-action="toggleCancelled" data-id="${escHtml(node.id)}" title="${node.cancelled ? '中止を解除する' : 'やらなかったタスクとして中止にする（取り消し線）'}" aria-label="${node.cancelled ? '中止を解除する' : '中止にする'}" aria-pressed="${node.cancelled ? 'true' : 'false'}">⊘</button>
+            <button class="act-btn del" style="color:#b91c1c;font-weight:bold" data-action="delete" data-id="${escHtml(node.id)}" title="タスクを削除" aria-label="タスクを削除">×</button>
+          </td>
+        </tr>
+      `);
+
+      const cellsHtml = days.map(d => renderBarCellHtml(d, node, metrics, depth, alertState, offStyleVal)).join('');
+      ganttHtmlArr.push(`<div class="gantt-row ${rowCls}">${cellsHtml}</div>`);
+
+      if (hasChildren && !node.collapsed) {
+        children.forEach((ch, idx) => {
+          walkRender(ch, depth + 1, `${numPrefix}.${idx + 1}`, idx === 0, idx === children.length - 1);
+        });
+      }
+    }
+
+    visibleRoots.forEach((entry, idx) => {
+      walkRender(entry, 0, `${idx + 1}`, idx === 0, idx === visibleRoots.length - 1);
+    });
+
+    wbsTbody.innerHTML = wbsHtmlArr.join('');
+    ganttRows.innerHTML = ganttHtmlArr.join('');
+    ganttBodyWrap.scrollTop = wbsBodyWrap.scrollTop;
+  }
+
+  // =========================================================
+  // 8. WBS Interactions
+  // =========================================================
+  wbsTbody.addEventListener('click', (e) => {
+    const chip = e.target.closest('.tag-chip[data-tag]');
+    if (chip) {
+      const tag = chip.dataset.tag;
+      if (selectedTags.has(tag)) selectedTags.delete(tag);
+      else selectedTags.add(tag);
+      saveTagFilter();
+      renderAll();
+      return;
+    }
+    const btn = e.target.closest('button[data-action]');
+    if (btn && !btn.disabled) {
+      handleAction(btn.dataset.action, btn.dataset.id, btn);
+      return;
+    }
+    const editEl = e.target.closest('[data-edit]');
+    if (editEl && !editEl.querySelector('input, textarea')) {
+      startInlineEdit(editEl);
+    }
+  });
+
+  function handleAction(action, id, btn) {
+    const ctx = findNodeContext(roots, id);
+    if (!ctx) return;
+
+    if (action === 'toggle') {
+      ctx.node.collapsed = !ctx.node.collapsed;
+    } else if (action === 'history') {
+      openHistoryModal(id);
+      return;
+    } else if (action === 'addChild') {
+      const m = computeMetrics(ctx.node);
+      const s = m.planEnd || toYMD(baseDate);
+      const e = toYMD(addDays(parseYMD(s) || baseDate, 4));
+      ctx.node.collapsed = false;
+      const child = makeNode({ name: '新規タスク', owner: '担当', planStart: '', planEnd: '', progress: 0 });
+      pushNodeHistory(child, `「${ctx.node.name}」配下に追加`);
+      ctx.node.children.push(child);
+    } else if (action === 'indent') {
+      if (!indentNode(id)) return;
+    } else if (action === 'outdent') {
+      if (!outdentNode(id)) return;
+    } else if (action === 'moveUp' && ctx.index > 0) {
+      [ctx.list[ctx.index - 1], ctx.list[ctx.index]] = [ctx.list[ctx.index], ctx.list[ctx.index - 1]];
+      pushNodeHistory(ctx.node, '表示順を上に移動');
+    } else if (action === 'moveDown' && ctx.index < ctx.list.length - 1) {
+      [ctx.list[ctx.index + 1], ctx.list[ctx.index]] = [ctx.list[ctx.index], ctx.list[ctx.index + 1]];
+      pushNodeHistory(ctx.node, '表示順を下に移動');
+    } else if (action === 'fillActualStart' || action === 'fillActualEnd') {
+      const field = action === 'fillActualStart' ? 'actualStart' : 'actualEnd';
+      const planField = field === 'actualStart' ? 'planStart' : 'planEnd';
+      if (!ctx.node[planField]) return;
+      ctx.node[field] = ctx.node[planField];
+      pushNodeHistory(ctx.node, `${FIELD_LABELS[field]}に予定と同じ日付（${ctx.node[field]}）を入力`);
+    } else if (action === 'copyFolderPath') {
+      if (ctx.node.folderPath) copyText(ctx.node.folderPath, btn);
+      return;
+    } else if (action === 'editFolderPath') {
+      openFolderModal(id);
+      return;
+    } else if (action === 'editTags') {
+      openTagModal(id);
+      return;
+    } else if (action === 'toggleCancelled') {
+      ctx.node.cancelled = !ctx.node.cancelled;
+      pushNodeHistory(ctx.node, ctx.node.cancelled ? '中止（やらなかった）に変更' : '中止を解除');
+    } else if (action === 'delete') {
+      const msg = ctx.node.children.length > 0
+        ? `「${ctx.node.name}」と配下の子ノードを削除しますか？`
+        : `「${ctx.node.name}」を削除しますか？`;
+      if (!confirm(msg)) return;
+      const parentOrRoot = ctx.parent || roots[0];
+      if (parentOrRoot && parentOrRoot.id !== ctx.node.id) {
+        pushNodeHistory(parentOrRoot, `子ノード「${ctx.node.name}」を削除`);
+      }
+      ctx.list.splice(ctx.index, 1);
+    }
+
+    saveState();
+    renderAll();
+  }
+
+  // ---- Folder path (root projects) ----
+  const folderModal = document.getElementById('folderModal');
+  const folderPathInput = document.getElementById('folderPathInput');
+  const copyToast = document.getElementById('copyToast');
+  let folderEditNodeId = null;
+  let toastTimer = null;
+
+  function showToast(msg) {
+    copyToast.textContent = msg;
+    copyToast.classList.add('is-show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => copyToast.classList.remove('is-show'), 2200);
+  }
+  async function copyText(text, btn) {
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { ok = document.execCommand('copy'); } catch { ok = false; }
+      ta.remove();
+    }
+    if (ok) {
+      showToast(`📋 コピーしました：${text}`);
+      if (btn) {
+        const orig = btn.textContent;
+        btn.textContent = '✓ コピー済';
+        setTimeout(() => { btn.textContent = orig; }, 1600);
+      }
+    } else {
+      showToast('コピーできませんでした。パスを手動で選択してください');
+    }
+    return ok;
+  }
+  function openFolderModal(id) {
+    const ctx = findNodeContext(roots, id);
+    if (!ctx) return;
+    folderEditNodeId = id;
+    document.getElementById('folderModalTitle').textContent = `案件パス：${ctx.node.name}`;
+    folderPathInput.value = ctx.node.folderPath || '';
+    folderModal.classList.add('is-open');
+    folderPathInput.focus();
+    folderPathInput.select();
+  }
+  function closeFolderModal() { folderModal.classList.remove('is-open'); folderEditNodeId = null; }
+  document.getElementById('btnCloseFolder').addEventListener('click', closeFolderModal);
+  document.getElementById('btnCloseFolderX').addEventListener('click', closeFolderModal);
+  folderModal.addEventListener('click', (e) => { if (e.target === folderModal) closeFolderModal(); });
+  document.getElementById('btnCopyFolderInModal').addEventListener('click', (e) => {
+    const text = folderPathInput.value.trim();
+    if (text) copyText(text, e.currentTarget);
+    else showToast('パスが入力されていません');
+  });
+  document.getElementById('btnSaveFolder').addEventListener('click', () => {
+    const ctx = folderEditNodeId ? findNodeContext(roots, folderEditNodeId) : null;
+    if (!ctx) { closeFolderModal(); return; }
+    const before = ctx.node.folderPath || '';
+    ctx.node.folderPath = folderPathInput.value.trim();
+    if (before !== ctx.node.folderPath) {
+      pushNodeHistory(ctx.node, `案件パス:「${before || 'なし'}」→「${ctx.node.folderPath || 'なし'}」`);
+    }
+    saveState();
+    closeFolderModal();
+    renderAll();
+  });
+  folderPathInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); document.getElementById('btnSaveFolder').click(); }
+  });
+
+  // ---- Tag editing (root projects) ----
+  const tagModal = document.getElementById('tagModal');
+  const tagInput = document.getElementById('tagInput');
+  const tagSuggestions = document.getElementById('tagSuggestions');
+  let tagEditNodeId = null;
+
+  function renderTagSuggestions() {
+    const current = parseTags(tagInput.value);
+    const tags = allTags().map(([t]) => t);
+    tagSuggestions.innerHTML = tags.length
+      ? tags.map(t => {
+          const h = tagHue(t);
+          const on = current.includes(t) ? ' is-on' : '';
+          return `<span class="tag-chip tag-suggest${on}" data-suggest-tag="${escHtml(t)}" style="background:hsl(${h},80%,92%);border-color:hsl(${h},60%,70%);color:hsl(${h},60%,28%)">${escHtml(t)}</span>`;
+        }).join('')
+      : '<span class="modal-hint">まだタグがありません。上の欄に入力して保存してください。</span>';
+  }
+  function openTagModal(id) {
+    const ctx = findNodeContext(roots, id);
+    if (!ctx) return;
+    tagEditNodeId = id;
+    document.getElementById('tagModalTitle').textContent = `タグ編集：${ctx.node.name}`;
+    tagInput.value = (ctx.node.tags || []).join(', ');
+    renderTagSuggestions();
+    tagModal.classList.add('is-open');
+    tagInput.focus();
+  }
+  function closeTagModal() { tagModal.classList.remove('is-open'); tagEditNodeId = null; }
+  tagInput.addEventListener('input', renderTagSuggestions);
+  tagSuggestions.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-suggest-tag]');
+    if (!el) return;
+    const current = parseTags(tagInput.value);
+    const tag = el.dataset.suggestTag;
+    const next = current.includes(tag) ? current.filter(t => t !== tag) : [...current, tag];
+    tagInput.value = next.join(', ');
+    renderTagSuggestions();
+  });
+  document.getElementById('btnCloseTag').addEventListener('click', closeTagModal);
+  document.getElementById('btnCloseTagX').addEventListener('click', closeTagModal);
+  tagModal.addEventListener('click', (e) => { if (e.target === tagModal) closeTagModal(); });
+  document.getElementById('btnSaveTag').addEventListener('click', () => {
+    const ctx = tagEditNodeId ? findNodeContext(roots, tagEditNodeId) : null;
+    if (!ctx) { closeTagModal(); return; }
+    const before = (ctx.node.tags || []).join(', ');
+    ctx.node.tags = parseTags(tagInput.value);
+    const after = ctx.node.tags.join(', ');
+    if (before !== after) pushNodeHistory(ctx.node, `タグ:「${before || 'なし'}」→「${after || 'なし'}」`);
+    saveState();
+    closeTagModal();
+    renderAll();
+  });
+  tagInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); document.getElementById('btnSaveTag').click(); }
+  });
+
+  // ---- Drag & drop: reorder / indent / outdent ----
+  function isDescendantNode(node, targetId) {
+    for (const ch of (node.children || [])) {
+      if (ch.id === targetId || isDescendantNode(ch, targetId)) return true;
+    }
+    return false;
+  }
+
+  function moveNodeByDrop(dragId, targetId, position) {
+    if (!dragId || !targetId || dragId === targetId) return false;
+    const dragCtx = findNodeContext(roots, dragId);
+    const targetCtx = findNodeContext(roots, targetId);
+    if (!dragCtx || !targetCtx) return false;
+    if (isDescendantNode(dragCtx.node, targetId)) return false;
+
+    const node = dragCtx.node;
+    dragCtx.list.splice(dragCtx.index, 1);
+
+    // Re-find target after removal (indices may have shifted)
+    const tCtx = findNodeContext(roots, targetId);
+    if (!tCtx) { dragCtx.list.splice(dragCtx.index, 0, node); return false; }
+
+    if (position === 'child') {
+      tCtx.node.collapsed = false;
+      tCtx.node.children.push(node);
+      pushNodeHistory(node, `ドラッグで「${tCtx.node.name}」の配下へ移動`);
+    } else {
+      const insertAt = position === 'before' ? tCtx.index : tCtx.index + 1;
+      tCtx.list.splice(insertAt, 0, node);
+      pushNodeHistory(node, position === 'before'
+        ? `ドラッグで「${tCtx.node.name}」の前へ移動`
+        : `ドラッグで「${tCtx.node.name}」の後へ移動`);
+    }
+    // Show the result in WBS order
+    sortMode.value = 'wbs';
+    chkDoneBottom.checked = false;
+    saveState();
+    renderAll();
+    return true;
+  }
+
+  let dragState = null;
+
+  function clearDropMarks() {
+    wbsTbody.querySelectorAll('tr.drop-before, tr.drop-after, tr.drop-child')
+      .forEach(tr => tr.classList.remove('drop-before', 'drop-after', 'drop-child'));
+  }
+
+  function endDrag(commit) {
+    if (!dragState) return;
+    const st = dragState;
+    dragState = null;
+    clearDropMarks();
+    if (st.ghost) st.ghost.remove();
+    const row = wbsTbody.querySelector(`tr[data-id="${CSS.escape(st.id)}"]`);
+    if (row) row.classList.remove('is-dragging');
+    if (commit && st.active && st.targetId && st.position) {
+      moveNodeByDrop(st.id, st.targetId, st.position);
+    }
+  }
+
+  wbsTbody.addEventListener('pointerdown', (e) => {
+    const handle = e.target.closest('.drag-handle[data-drag-id]');
+    if (!handle) return;
+    e.preventDefault();
+    hideNoteTooltip();
+    const ctx = findNodeContext(roots, handle.dataset.dragId);
+    dragState = {
+      id: handle.dataset.dragId,
+      name: ctx ? ctx.node.name : '',
+      startX: e.clientX, startY: e.clientY,
+      active: false, targetId: null, position: null, ghost: null
+    };
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!dragState) return;
+    const st = dragState;
+    if (!st.active) {
+      if (Math.hypot(e.clientX - st.startX, e.clientY - st.startY) < 5) return;
+      st.active = true;
+      const row = wbsTbody.querySelector(`tr[data-id="${CSS.escape(st.id)}"]`);
+      if (row) row.classList.add('is-dragging');
+      st.ghost = document.createElement('div');
+      st.ghost.className = 'drag-ghost';
+      document.body.appendChild(st.ghost);
+    }
+    // Auto-scroll near edges
+    const wrapRect = wbsBodyWrap.getBoundingClientRect();
+    if (e.clientY < wrapRect.top + 28) wbsBodyWrap.scrollTop -= 14;
+    else if (e.clientY > wrapRect.bottom - 28) wbsBodyWrap.scrollTop += 14;
+
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const tr = el ? el.closest('tr[data-id]') : null;
+    clearDropMarks();
+    st.targetId = null; st.position = null;
+    let label = st.name;
+    if (tr && tr.dataset.id !== st.id) {
+      const dragCtx = findNodeContext(roots, st.id);
+      if (dragCtx && !isDescendantNode(dragCtx.node, tr.dataset.id)) {
+        const rect = tr.getBoundingClientRect();
+        const ratio = rect.height ? (e.clientY - rect.top) / rect.height : 0.5;
+        st.position = ratio < 0.28 ? 'before' : (ratio > 0.72 ? 'after' : 'child');
+        st.targetId = tr.dataset.id;
+        tr.classList.add(st.position === 'before' ? 'drop-before' : st.position === 'after' ? 'drop-after' : 'drop-child');
+        const tCtx = findNodeContext(roots, st.targetId);
+        const tName = tCtx ? tCtx.node.name : '';
+        label = st.position === 'child'
+          ? `${st.name} → 「${tName}」の配下へ`
+          : st.position === 'before'
+            ? `${st.name} → 「${tName}」の前へ`
+            : `${st.name} → 「${tName}」の後へ`;
+      }
+    }
+    if (st.ghost) {
+      st.ghost.textContent = label;
+      st.ghost.style.left = (e.clientX + 14) + 'px';
+      st.ghost.style.top = (e.clientY + 12) + 'px';
+    }
+  });
+
+  window.addEventListener('pointerup', () => endDrag(true));
+  window.addEventListener('pointercancel', () => endDrag(false));
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && dragState) endDrag(false);
+  });
+
+  // Keyboard fallback on the drag handle
+  wbsTbody.addEventListener('keydown', (e) => {
+    const handle = e.target.closest('.drag-handle[data-drag-id]');
+    if (!handle) return;
+    const id = handle.dataset.dragId;
+    if (e.key === 'ArrowUp') { e.preventDefault(); handleAction('moveUp', id); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); handleAction('moveDown', id); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); handleAction('indent', id); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); handleAction('outdent', id); }
+  });
+
+  function startInlineEdit(el) {
+    hideNoteTooltip();
+    const field = el.dataset.edit;
+    const id = el.dataset.id;
+    const ctx = findNodeContext(roots, id);
+    if (!ctx) return;
+    const target = ctx.node;
+    const currentVal = target[field] ?? '';
+
+    if (field === 'note') {
+      const rect = el.getBoundingClientRect();
+      const ta = document.createElement('textarea');
+      ta.className = 'inline-textarea';
+      ta.value = currentVal;
+      ta.placeholder = '備考を入力（Enterで確定 / Shift+Enterで改行 / Escで取消）';
+      const pad = 12;
+      const width = Math.max(260, Math.min(380, window.innerWidth - pad * 2));
+      const left = Math.max(pad, Math.min(rect.left, window.innerWidth - width - pad));
+      const top = Math.max(pad, Math.min(rect.bottom + 4, window.innerHeight - 150));
+      ta.style.width = `${width}px`;
+      ta.style.left = `${left}px`;
+      ta.style.top = `${top}px`;
+
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.setSelectionRange(ta.value.length, ta.value.length);
+
+      let finished = false;
+      const cleanup = () => {
+        if (ta.parentNode) ta.parentNode.removeChild(ta);
+      };
+      const commit = () => {
+        if (finished) return;
+        finished = true;
+        const nextVal = ta.value.replace(/\r\n/g, '\n').trim();
+        cleanup();
+        if (String(currentVal) !== nextVal) {
+          target.note = nextVal;
+          pushNodeHistory(target, `備考:「${formatInlineNote(currentVal) || 'なし'}」→「${formatInlineNote(nextVal) || 'なし'}」`);
+          saveState();
+        }
+        renderAll();
+      };
+      const cancel = () => {
+        if (finished) return;
+        finished = true;
+        cleanup();
+        renderAll();
+      };
+
+      ta.addEventListener('blur', commit);
+      ta.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); commit(); }
+        else if (ev.key === 'Escape') { ev.preventDefault(); cancel(); }
+      });
+      return;
+    }
+
+    const input = document.createElement('input');
+    input.className = 'inline-input';
+
+    const isDateField = ['planStart', 'planEnd', 'actualStart', 'actualEnd'].includes(field);
+    const isActualDate = field === 'actualStart' || field === 'actualEnd';
+
+    if (isDateField) { input.type = 'date'; input.value = currentVal; }
+    else if (field === 'progress') { input.type = 'number'; input.min = '0'; input.max = '100'; input.step = '5'; input.value = currentVal; }
+    else { input.type = 'text'; input.value = currentVal; }
+
+    el.innerHTML = '';
+    let dateWrap = null;
+    if (isDateField) {
+      dateWrap = document.createElement('div');
+      dateWrap.className = 'date-edit-wrap';
+      const r = el.getBoundingClientRect();
+      dateWrap.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 280)) + 'px';
+      dateWrap.style.top = Math.max(8, Math.min(r.bottom + 3, window.innerHeight - 55)) + 'px';
+      const ok = document.createElement('button');
+      ok.type = 'button'; ok.textContent = '確定';
+      ok.addEventListener('click', () => commit());
+      const unset = document.createElement('button');
+      unset.type = 'button'; unset.textContent = isActualDate ? '空欄' : '未定';
+      unset.addEventListener('click', () => { input.value = ''; commit(); });
+      dateWrap.append(input, ok);
+      const planVal = field === 'actualStart' ? target.planStart : field === 'actualEnd' ? target.planEnd : '';
+      if (isActualDate && planVal) {
+        const same = document.createElement('button');
+        same.type = 'button'; same.textContent = '予定と同じ';
+        same.title = `予定日 ${planVal} を実績に入れる`;
+        const applySame = (ev) => { ev.preventDefault(); ev.stopPropagation(); input.value = planVal; commit(); };
+        same.addEventListener('pointerdown', applySame);
+        same.addEventListener('click', applySame);
+        dateWrap.appendChild(same);
+      }
+      dateWrap.appendChild(unset);
+      document.body.appendChild(dateWrap);
+    } else el.appendChild(input);
+    input.focus();
+    if (input.type === 'text' || input.type === 'number') input.select();
+
+    let finished = false;
+    const commit = () => {
+      if (finished) return;
+      finished = true;
+      if (dateWrap) dateWrap.remove();
+      let val = input.value;
+      if (field === 'progress') val = Math.max(0, Math.min(100, parseInt(val, 10) || 0));
+      else if (field === 'name') val = val.trim() || '無題';
+      else if (field === 'owner') val = val.trim();
+      else if (isDateField) {
+        if (val === '') val = '';
+        else if (!parseYMD(val)) val = currentVal;
+      }
+
+      const prevVal = target[field] ?? '';
+      target[field] = val;
+
+      const ps = parseYMD(target.planStart);
+      const pe = parseYMD(target.planEnd);
+      if (ps && pe && ps > pe) {
+        if (field === 'planStart') target.planEnd = target.planStart;
+        else if (field === 'planEnd') target.planStart = target.planEnd;
+      }
+      const as = parseYMD(target.actualStart);
+      const ae = parseYMD(target.actualEnd);
+      if (as && ae && as > ae) {
+        if (field === 'actualStart') target.actualEnd = target.actualStart;
+        else if (field === 'actualEnd') target.actualStart = target.actualEnd;
+      }
+
+      if (String(prevVal) !== String(target[field])) {
+        const label = FIELD_LABELS[field] || field;
+        pushNodeHistory(target, `${label}:「${prevVal || 'なし'}」→「${target[field] || 'なし'}」`);
+      }
+
+      saveState();
+      renderAll();
+    };
+
+    const cancel = () => {
+      if (finished) return;
+      finished = true;
+      if (dateWrap) dateWrap.remove();
+      renderAll();
+    };
+
+    if (isDateField) input.addEventListener('change', commit);
+    else input.addEventListener('blur', commit);
+    input.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') { ev.preventDefault(); commit(); }
+      else if (ev.key === 'Escape') { ev.preventDefault(); cancel(); }
+    });
+  }
+
+  // =========================================================
+  // Init
+  // =========================================================
+  loadState();
+  renderAll();
+})();
+</script>
+</body>
+</html>
+

@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQL*Loader ctlファイル作成ツール</title>
+<style>
+:root{--bg:#f4f6f8;--panel:#fff;--line:#d5dce3;--text:#1c2733;--muted:#66788a;--accent:#0b6e99;--accent2:#e8f3f8;--warn:#9a5b00;--warnbg:#fff6e0;--danger:#b42318;--codebg:#14202b;--code:#e6edf3}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:13px}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#12303f;color:#fff;flex-wrap:wrap}
+header h1{font-size:17px;margin:0;font-weight:700}
+header .sub{color:#bcd6e2;font-size:12px}
+header .spacer{flex:1}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:6px;padding:5px 10px;color:var(--text)}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.primary:hover{background:#095a7e;color:#fff}
+button.danger:hover{border-color:var(--danger);color:var(--danger)}
+button.icon{width:34px;height:34px;padding:0;font-size:17px;line-height:1}
+header button{background:transparent;color:#fff;border-color:#4a7185}
+header button:hover{background:#1d4557;color:#fff;border-color:#7ba3b5}
+header select,header input{background:#fff}
+main{display:grid;grid-template-columns:330px minmax(430px,1fr) 460px;gap:12px;padding:12px;align-items:start}
+@media(max-width:1280px){main{grid-template-columns:320px 1fr}.preview-col{grid-column:1/-1}}
+@media(max-width:820px){main{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+.panel h2{font-size:14px;margin:0 0 10px;padding-bottom:7px;border-bottom:2px solid var(--accent2);display:flex;align-items:center;gap:8px}
+.panel h2 .spacer{flex:1}
+.panel h3{font-size:13px;margin:14px 0 7px;color:var(--accent)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.field{display:flex;flex-direction:column;gap:3px;margin-bottom:8px}
+.field label,.lbl{font-size:11px;color:var(--muted);font-weight:600}
+input,select,textarea{font:inherit;border:1px solid var(--line);border-radius:6px;padding:6px 7px;background:#fff;color:var(--text);width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid #9fd0e4;border-color:var(--accent)}
+textarea{resize:vertical;font-family:Consolas,"Courier New",monospace;font-size:12px}
+.check{display:flex;align-items:center;gap:6px;padding:6px 0}
+.check input{width:auto}
+.hint{color:var(--muted);font-size:11px;line-height:1.5}
+.rowbtns{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.col-head,.col-main{display:grid;grid-template-columns:22px minmax(110px,1.4fr) 104px 62px 62px 96px 52px 118px;gap:6px;align-items:center}
+.col-head{font-size:11px;color:var(--muted);font-weight:700;padding:0 8px 5px}
+.col-row{border:1px solid var(--line);border-radius:8px;padding:7px 8px;margin-bottom:7px;background:#fbfcfd}
+.col-row.dragging{opacity:.45}
+.col-row.dragover{border-color:var(--accent);box-shadow:0 -2px 0 var(--accent)}
+.drag{cursor:grab;text-align:center;color:var(--muted);font-size:16px;user-select:none}
+.pos{display:grid;grid-template-columns:1fr 8px 1fr;gap:2px;align-items:center;text-align:center}
+.col-btns{display:flex;gap:3px;justify-content:flex-end}
+.col-btns button{padding:4px 6px;font-size:12px}
+.col-detail{display:none;border-top:1px dashed var(--line);margin-top:8px;padding-top:9px}
+.col-detail.open{display:block}
+.detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.filler-badge{font-size:10px;background:#eceff2;border-radius:4px;padding:1px 4px;color:var(--muted)}
+#validation{display:none;background:var(--warnbg);border:1px solid #ecd28a;color:var(--warn);border-radius:8px;padding:9px 11px;margin-bottom:10px;line-height:1.6}
+#validation.show{display:block}
+#validation ul{margin:4px 0 0;padding-left:18px}
+pre.code{background:var(--codebg);color:var(--code);border-radius:8px;padding:12px;overflow:auto;font-family:Consolas,"Courier New",monospace;font-size:12.5px;line-height:1.55;max-height:560px;white-space:pre;margin:0}
+pre.code .kw{color:#7dd3fc;font-weight:700}
+pre.code .str{color:#fbbf24}
+pre.code .num{color:#a7f3d0}
+pre.code .com{color:#8fa3b3;font-style:italic}
+.cmd{background:#eef4f7;border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-family:Consolas,"Courier New",monospace;font-size:12px;word-break:break-all;line-height:1.6}
+.preview-col{position:sticky;top:12px}
+@media(max-width:1280px){.preview-col{position:static}}
+.import-wrap{padding:0 12px 14px}
+.import-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+table.preview{border-collapse:collapse;width:100%;font-size:12px;margin-top:8px}
+table.preview th,table.preview td{border:1px solid var(--line);padding:4px 6px;text-align:left;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table.preview th{background:var(--accent2)}
+.scroll-x{overflow-x:auto}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(10,25,35,.55);z-index:50;align-items:flex-start;justify-content:center;padding:36px 14px}
+.modal-bg.open{display:flex}
+.modal{background:#fff;border-radius:12px;max-width:680px;width:100%;max-height:86vh;overflow:auto;padding:18px}
+.modal h2{margin:0 0 12px;font-size:16px;display:flex;align-items:center}
+.modal h2 .spacer{flex:1}
+.modal h3{color:var(--accent);margin:16px 0 6px;font-size:13px}
+.modal p,.modal li{line-height:1.7}
+.modal ul{padding-left:20px;margin:6px 0}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#12303f;color:#fff;padding:9px 18px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:99}
+#toast.show{opacity:1}
+.tpl-list{display:flex;flex-direction:column;gap:5px;margin-top:8px}
+.tpl-item{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:7px;padding:6px 8px}
+.tpl-item .name{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tpl-item .meta{color:var(--muted);font-size:11px}
+</style>
+</head>
+<body>
+<header>
+  <h1>SQL*Loader ctlファイル作成ツール</h1>
+  <span class="sub">単一HTML・オフライン動作・入力は自動保存</span>
+  <span class="spacer"></span>
+  <button id="btnHelp" type="button">？ ヘルプ</button>
+  <button id="btnSettings" class="icon" type="button" title="設定" aria-label="設定">⚙</button>
+</header>
+
+<main>
+  <!-- 左：基本設定 -->
+  <div>
+    <section class="panel">
+      <h2>定義</h2>
+      <div class="field"><label for="defName">定義名（保存用）</label><input id="defName" data-bind="name" placeholder="例：社員マスタ取込"></div>
+      <div class="rowbtns">
+        <button id="btnSaveDef" class="primary" type="button">定義を保存</button>
+        <button id="btnNewDef" type="button">新規作成</button>
+      </div>
+      <h3>保存済み定義・サンプル</h3>
+      <div id="tplList" class="tpl-list"></div>
+      <p class="hint">サンプルは読み込み専用です。編集して「定義を保存」すると自分の定義として保存されます。</p>
+    </section>
+
+    <section class="panel">
+      <h2>基本設定</h2>
+      <div class="grid2">
+        <div class="field"><label for="fSchema">スキーマ</label><input id="fSchema" data-bind="schema" placeholder="例：HR"></div>
+        <div class="field"><label for="fTable">テーブル名 *</label><input id="fTable" data-bind="table" placeholder="例：EMPLOYEES"></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label for="fLoadMode">ロードモード</label>
+          <select id="fLoadMode" data-bind="loadMode">
+            <option value="INSERT">INSERT（空テーブル前提）</option>
+            <option value="APPEND">APPEND（追記）</option>
+            <option value="REPLACE">REPLACE（DELETE後投入）</option>
+            <option value="TRUNCATE">TRUNCATE（TRUNCATE後投入）</option>
+          </select></div>
+        <div class="field"><label for="fCharset">CHARACTERSET</label>
+          <select id="fCharset" data-bind="charset">
+            <option value="">（指定なし）</option>
+            <option value="AL32UTF8">AL32UTF8（UTF-8）</option>
+            <option value="UTF8">UTF8</option>
+            <option value="JA16SJIS">JA16SJIS（Shift_JIS）</option>
+            <option value="JA16SJISTILDE">JA16SJISTILDE</option>
+            <option value="JA16EUC">JA16EUC（EUC-JP）</option>
+            <option value="AL16UTF16">AL16UTF16</option>
+          </select></div>
+      </div>
+      <div class="field"><label for="fInfile">INFILE（データファイル名。「*」で ctl 内にデータ埋め込み）</label><input id="fInfile" data-bind="infile" placeholder="例：data.csv"></div>
+      <div class="field" id="inlineDataWrap" style="display:none"><label for="fInlineData">埋め込みデータ（BEGINDATA 以下に出力）</label>
+        <textarea id="fInlineData" data-bind="inlineData" rows="5" placeholder="1,山田太郎,2026/01/01"></textarea></div>
+      <div class="grid2">
+        <div class="field"><label for="fBadfile">BADFILE</label><input id="fBadfile" data-bind="badfile" placeholder="例：data.bad"></div>
+        <div class="field"><label for="fDiscardfile">DISCARDFILE</label><input id="fDiscardfile" data-bind="discardfile" placeholder="例：data.dsc"></div>
+      </div>
+      <div class="grid3">
+        <div class="field"><label for="fSkip">SKIP（先頭行数）</label><input id="fSkip" data-bind="skip" type="number" min="0" step="1"></div>
+        <div class="field"><label for="fErrors">ERRORS</label><input id="fErrors" data-bind="errors" type="number" min="0" step="1"></div>
+        <div class="field"><label for="fRows">ROWS</label><input id="fRows" data-bind="rows" type="number" min="0" step="1"></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label for="fBindsize">BINDSIZE</label><input id="fBindsize" data-bind="bindsize" type="number" min="0" step="1" placeholder="例：1048576"></div>
+        <div class="field"><label for="fReadsize">READSIZE</label><input id="fReadsize" data-bind="readsize" type="number" min="0" step="1" placeholder="例：1048576"></div>
+      </div>
+      <label class="check"><input type="checkbox" id="fDirect" data-bind="direct"> DIRECT パス・ロードを使う（DIRECT=TRUE）</label>
+      <p class="hint">DIRECT パスは高速ですが制約があります（ヘルプ参照）。通常は通常パス（未チェック）で十分です。</p>
+    </section>
+
+    <section class="panel">
+      <h2>データ形式</h2>
+      <div class="field"><label for="fFormatType">形式</label>
+        <select id="fFormatType" data-bind="formatType">
+          <option value="delimited">区切り文字形式（CSV/TSV等）</option>
+          <option value="fixed">固定長形式（POSITION）</option>
+        </select></div>
+      <div id="delimitedOpts">
+        <div class="grid2">
+          <div class="field"><label for="fTerminatedBy">FIELDS TERMINATED BY</label>
+            <input id="fTerminatedBy" data-bind="terminatedBy" list="termPresets" placeholder=",">
+            <datalist id="termPresets"><option value=","></option><option value="\t"></option><option value="|"></option><option value=";"></option><option value="WHITESPACE"></option></datalist></div>
+          <div class="field"><label for="fEnclosedBy">OPTIONALLY ENCLOSED BY</label>
+            <input id="fEnclosedBy" data-bind="enclosedBy" placeholder="&quot; （空欄でなし）"></div>
+        </div>
+        <p class="hint">タブ区切りは <code>\t</code> と入力してください（ctl には X'09' として出力されます）。</p>
+        <label class="check"><input type="checkbox" id="fTrailingNullcols" data-bind="trailingNullcols"> TRAILING NULLCOLS（末尾の欠けた列をNULL扱い）</label>
+      </div>
+      <div id="fixedOpts" style="display:none">
+        <p class="hint">各カラムの POSITION（開始:終了、1始まり・バイト位置）を指定してください。重なりがあると警告します。マルチバイト文字では文字コード上のバイト数で数えます。</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- 中央：カラム -->
+  <div>
+    <section class="panel">
+      <h2>カラム一覧 <span class="hint" id="colCount"></span><span class="spacer"></span>
+        <button id="btnAddCol" class="primary" type="button">＋ カラム追加</button></h2>
+      <div class="col-head"><span></span><span>カラム名</span><span>型</span><span>長さ</span><span>精度,位</span><span>POSITION</span><span>FILLER</span><span style="text-align:right">操作</span></div>
+      <div id="colList"></div>
+      <p class="hint">⠿ をドラッグして並び替え（↑↓ボタンでも可）。「詳細」で日付書式・NULLIF・式・定数などを設定できます。<br>
+      型はOracleの型名で入力し、ctl生成時にSQL*Loaderの型へ変換します（VARCHAR2→CHAR、NUMBER→DECIMAL EXTERNAL、INTEGER→INTEGER EXTERNAL など）。</p>
+    </section>
+  </div>
+
+  <!-- 右：プレビュー -->
+  <div class="preview-col">
+    <section class="panel">
+      <h2>ctlプレビュー<span class="spacer"></span>
+        <button id="btnCopyCtl" type="button">コピー</button>
+        <button id="btnDownloadCtl" class="primary" type="button">.ctl をダウンロード</button></h2>
+      <div id="validation"></div>
+      <pre class="code" id="ctlPreview"></pre>
+      <h3>実行コマンド例</h3>
+      <div class="cmd" id="cmdPreview"></div>
+      <div class="rowbtns" style="margin-top:8px"><button id="btnCopyCmd" type="button">コマンドをコピー</button></div>
+      <p class="hint">userid は環境に合わせて書き換えてください。パスワードをコマンドラインに書くと履歴等に残るため、対話入力やウォレットの利用も検討してください。</p>
+    </section>
+  </div>
+</main>
+
+<!-- インポート -->
+<div class="import-wrap">
+  <section class="panel" style="margin-bottom:0">
+    <h2>インポート支援</h2>
+    <div class="import-grid">
+      <div>
+        <h3>① サンプルCSV/TSVから推定</h3>
+        <textarea id="impSample" rows="7" placeholder="id,name,hire_date,salary&#10;1,山田太郎,2026/01/01,350000&#10;2,佐藤花子,2026/04/01,420000"></textarea>
+        <div class="rowbtns" style="margin-top:7px">
+          <button id="btnImpSample" class="primary" type="button">ヘッダからカラムを推定して置き換え</button>
+          <label class="hint">区切り <select id="impSampleDelim" style="width:auto"><option value="auto">自動判定</option><option value=",">カンマ</option><option value="tab">タブ</option><option value=";">セミコロン</option><option value="|">パイプ</option></select></label>
+        </div>
+        <div class="scroll-x" id="samplePreview"></div>
+        <p class="hint">1行目をヘッダとしてカラム名にし、2行目以降から型（数値/日付/文字列）を推定します。SKIP=1 も自動設定します。</p>
+      </div>
+      <div>
+        <h3>② カラム定義CSV</h3>
+        <textarea id="impCols" rows="7" placeholder="column_name,data_type,data_length,data_precision,data_scale&#10;ID,NUMBER,,10,0&#10;NAME,VARCHAR2,100,,"></textarea>
+        <div class="rowbtns" style="margin-top:7px"><button id="btnImpCols" class="primary" type="button">カラムを置き換え</button></div>
+        <p class="hint">USER_TAB_COLUMNS 等の出力（schema,table,column_name,data_type,...）や、単純な「名前,型,長さ」の3列形式に対応します。</p>
+      </div>
+      <div>
+        <h3>③ CREATE TABLE DDL</h3>
+        <textarea id="impDdl" rows="7" placeholder="CREATE TABLE HR.EMPLOYEES (&#10;  ID NUMBER(10) PRIMARY KEY,&#10;  NAME VARCHAR2(100) NOT NULL,&#10;  HIRE_DATE DATE&#10;);"></textarea>
+        <div class="rowbtns" style="margin-top:7px"><button id="btnImpDdl" class="primary" type="button">DDLからカラムを置き換え</button></div>
+        <p class="hint">テーブル名も取り込みます。制約行（PRIMARY KEY / CONSTRAINT 等）は読み飛ばします。複雑なDDLは概ねの解析のため、結果を確認してください。</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<datalist id="maskPresets">
+  <option value="YYYY/MM/DD"></option><option value="YYYY-MM-DD"></option><option value="YYYYMMDD"></option>
+  <option value="YYYY/MM/DD HH24:MI:SS"></option><option value="YYYY-MM-DD HH24:MI:SS"></option>
+  <option value="YYYY-MM-DD HH24:MI:SS.FF"></option><option value="DD-MON-YYYY"></option><option value="MM/DD/YYYY"></option>
+</datalist>
+
+<!-- 設定モーダル -->
+<div class="modal-bg" id="settingsModal">
+  <div class="modal">
+    <h2>設定<span class="spacer"></span><button class="icon" data-close type="button" aria-label="閉じる">×</button></h2>
+    <h3>定義のJSONエクスポート / インポート</h3>
+    <p class="hint">保存済み定義すべてと現在の定義をJSONで書き出します。別PCへの移行やバックアップに使えます。</p>
+    <div class="rowbtns">
+      <button id="btnExportJson" type="button">JSONをダウンロード</button>
+      <button id="btnCopyJson" type="button">JSONをコピー</button>
+    </div>
+    <div class="field" style="margin-top:10px"><label for="jsonText">JSON（貼り付けてインポート）</label>
+      <textarea id="jsonText" rows="8" placeholder="{ ... }"></textarea></div>
+    <div class="rowbtns">
+      <button id="btnImportJson" class="primary" type="button">JSONをインポート</button>
+      <label class="hint">ファイルから <input type="file" id="jsonFile" accept=".json,application/json" style="width:auto"></label>
+    </div>
+    <h3>リセット</h3>
+    <p class="hint">現在の定義と保存済み定義をすべて削除し、初期状態に戻します。</p>
+    <button id="btnReset" class="danger" type="button">すべてリセット</button>
+  </div>
+</div>
+
+<!-- ヘルプモーダル -->
+<div class="modal-bg" id="helpModal">
+  <div class="modal">
+    <h2>SQL*Loader ヘルプ<span class="spacer"></span><button class="icon" data-close type="button" aria-label="閉じる">×</button></h2>
+    <h3>実行方法</h3>
+    <ul>
+      <li>基本形は <code>sqlldr userid=ユーザー/パスワード@接続識別子 control=ファイル.ctl log=ファイル.log</code> です。</li>
+      <li>実行後はログファイルで「読み込まれた行数／拒否された行数」を必ず確認してください。拒否行は BADFILE、条件で除外された行は DISCARDFILE に出力されます。</li>
+      <li>ERRORS の上限に達すると処理が中断します。本番投入前に小さなデータで試すのが安全です。</li>
+    </ul>
+    <h3>APPEND と TRUNCATE / REPLACE の注意</h3>
+    <ul>
+      <li><b>INSERT</b> はテーブルが空でないとエラーになります。</li>
+      <li><b>APPEND</b> は既存データに追記します。再実行すると重複投入になる点に注意してください。</li>
+      <li><b>REPLACE</b> は DELETE してから投入します（トリガが発火し、ロールバック可能です）。</li>
+      <li><b>TRUNCATE</b> は TRUNCATE してから投入します。高速ですが元に戻せず、参照整合性制約があると実行できない場合があります。本番テーブルでは特に慎重に。</li>
+    </ul>
+    <h3>DIRECT パスの制約</h3>
+    <ul>
+      <li>DIRECT パスは高速ですが、投入中は対象テーブル（パーティション）に排他ロックがかかり、他の更新と競合します。</li>
+      <li>トリガは発火せず、参照整合性制約や一部のチェック制約は無効化されることがあります。索引は投入後に再構築されます。</li>
+      <li>LOB列・オブジェクト型など、DIRECT パスで扱えない列や、SQL式（関数・シーケンス）を使う列には制約があります。式を使う場合は通常パスを使ってください。</li>
+      <li>失敗時に途中まで投入された状態になることがあるため、再実行手順（TRUNCATE し直す等）を決めておくと安全です。</li>
+    </ul>
+    <h3>文字コードの注意</h3>
+    <ul>
+      <li>CHARACTERSET は<b>データファイルの</b>文字コードを指定します（DBの文字コードではありません）。</li>
+      <li>UTF-8 のファイルなら AL32UTF8、Shift_JIS なら JA16SJIS が目安です。波ダッシュや機種依存文字は JA16SJISTILDE の方が合う場合があります。</li>
+      <li>固定長形式の POSITION はバイト位置です。Shift_JIS の全角は2バイト、UTF-8 では3バイトになるため、文字コードで位置が変わります。</li>
+      <li>CHAR 型の長さはバイト長として扱われる場面があります。マルチバイト文字を含む列は十分な長さを確保してください。</li>
+    </ul>
+    <h3>その他</h3>
+    <ul>
+      <li>日付列は書式マスク（例：YYYY/MM/DD HH24:MI:SS）を必ず指定してください。未指定だとセッションの NLS 設定に依存します。</li>
+      <li>TRAILING NULLCOLS を付けると、末尾の列が欠けた行も NULL として取り込めます。</li>
+      <li>FILLER 列はデータファイルにはあるがテーブルには投入しない列（読み飛ばし）に使います。</li>
+      <li>NULLIF は「この値なら NULL にする」、DEFAULTIF は「この値なら DEFAULT 値を使う」条件です。例：NULLIF 列名=BLANKS。</li>
+    </ul>
+  </div>
+</div>
+
+<div id="toast"></div>
+<script>
+"use strict";
+/* ===== 純粋ロジック（Nodeテスト対象。DOMに触れない） ===== */
+var COLUMN_TYPES = ["CHAR","VARCHAR2","NVARCHAR2","NUMBER","DECIMAL","INTEGER","FLOAT","DATE","TIMESTAMP","CLOB","RAW","BLOB"];
+var RESERVED_WORDS = ["SELECT","FROM","WHERE","TABLE","USER","ORDER","GROUP","LEVEL","ROWNUM","DATE","NUMBER","CHAR","VARCHAR2","INDEX","VIEW","SEQUENCE","TRIGGER","SESSION","PUBLIC","GRANT","CHECK","CONSTRAINT","PRIMARY","KEY","UNIQUE","NULL","DEFAULT","VALUES","INTO","INSERT","UPDATE","DELETE","CREATE","DROP","ALTER","SIZE","COMMENT","AUDIT","MODE","RESOURCE","CONNECT","START","CONNECT_BY_ROOT","SYSDATE","UID","ROWID","SQL","ACCESS","ACCOUNT","ACTIVATE","ADD","ALL","AND","ANY","AS","ASC","BETWEEN","BY","CASE","CLUSTER","COLUMN","COMPRESS","CURRENT","CURSOR","DESC","DISTINCT","ELSE","EXCEPT","EXISTS","FILE","FOR","HAVING","IN","INTERSECT","IS","LIKE","LOCK","MINUS","NOT","NOWAIT","OF","ON","OR","PRIOR","PRIVILEGES","RAW","RENAME","REVOKE","SHARE","SYNONYM","THEN","TO","UNION","VALIDATE","WHEN","WHENEVER","WITH"];
+var _colSeq = 0;
+function makeColumn(p) {
+  p = p || {};
+  return {
+    id: p.id || ("c" + (++_colSeq) + "_" + Math.random().toString(36).slice(2, 7)),
+    name: p.name || "", type: (p.type || "VARCHAR2").toUpperCase(),
+    length: p.length != null ? p.length : "", precision: p.precision != null ? p.precision : "", scale: p.scale != null ? p.scale : "",
+    formatMask: p.formatMask || "", nullif: p.nullif || "", defaultif: p.defaultif || "",
+    expression: p.expression || "", constant: p.constant != null ? p.constant : "",
+    positionStart: p.positionStart != null ? p.positionStart : "", positionEnd: p.positionEnd != null ? p.positionEnd : "",
+    filler: !!p.filler, terminatedBy: p.terminatedBy || "", enclosedBy: p.enclosedBy || "",
+    preserveBlanks: !!p.preserveBlanks, lrtrim: !!p.lrtrim
+  };
+}
+function defaultDefinition() {
+  return {
+    name: "新規定義", schema: "", table: "EMPLOYEES", loadMode: "APPEND",
+    infile: "data.csv", badfile: "data.bad", discardfile: "", inlineData: "",
+    skip: 1, errors: 50, rows: "", bindsize: "", readsize: "", direct: false,
+    charset: "AL32UTF8", formatType: "delimited", terminatedBy: ",", enclosedBy: '"',
+    trailingNullcols: true,
+    columns: [
+      makeColumn({ name: "ID", type: "NUMBER", precision: 10, scale: 0 }),
+      makeColumn({ name: "NAME", type: "VARCHAR2", length: 100 }),
+      makeColumn({ name: "HIRE_DATE", type: "DATE", formatMask: "YYYY/MM/DD" })
+    ]
+  };
+}
+function escapeHtml(s) {
+  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function sqlQuote(s) { return "'" + String(s).replace(/'/g, "''") + "'"; }
+function numOrNull(v) { if (v === "" || v == null) return null; var n = Number(v); return isFinite(n) ? n : null; }
+
+/* 区切り文字のctl表記。\t や実タブは X'09'、WHITESPACE はそのまま */
+function delimiterLiteral(v) {
+  if (v == null || v === "") return null;
+  var s = String(v);
+  if (s === "\\t" || s === "\t") return "X'09'";
+  if (/^WHITESPACE$/i.test(s.trim())) return "WHITESPACE";
+  return sqlQuote(s);
+}
+function ctlDatatype(col) {
+  var t = (col.type || "CHAR").toUpperCase();
+  var len = numOrNull(col.length), prec = numOrNull(col.precision), scale = numOrNull(col.scale);
+  if (t === "CHAR" || t === "VARCHAR2" || t === "VARCHAR" || t === "NVARCHAR2" || t === "NCHAR") return "CHAR(" + (len || 255) + ")";
+  if (t === "CLOB") return "CHAR(" + (len || 4000) + ")";
+  if (t === "NUMBER" || t === "DECIMAL" || t === "NUMERIC") {
+    if (prec != null) return "DECIMAL EXTERNAL(" + prec + (scale != null ? "," + scale : "") + ")";
+    return "DECIMAL EXTERNAL";
+  }
+  if (t === "INTEGER" || t === "INT" || t === "SMALLINT") return "INTEGER EXTERNAL";
+  if (t === "FLOAT" || t === "BINARY_FLOAT" || t === "BINARY_DOUBLE" || t === "DOUBLE" || t === "REAL") return "FLOAT EXTERNAL";
+  if (t === "DATE") return "DATE" + (col.formatMask ? " " + sqlQuote(col.formatMask) : "");
+  if (t === "TIMESTAMP") return "TIMESTAMP" + (col.formatMask ? " " + sqlQuote(col.formatMask) : "");
+  if (t === "RAW" || t === "BLOB") return "RAW(" + (len || 2000) + ")";
+  return "CHAR(" + (len || 255) + ")";
+}
+/* NULLIF/DEFAULTIF 条件の正規化: "=BLANKS" → "列名=BLANKS" */
+function conditionSpec(keyword, colName, cond) {
+  var c = String(cond || "").trim();
+  if (!c) return null;
+  if (c.charAt(0) === "=") return keyword + " " + colName + c;
+  return keyword + " " + c;
+}
+function generateColumnSpec(col, def) {
+  var parts = [col.name || "COLUMN"];
+  var fixed = def && def.formatType === "fixed";
+  if (col.filler) parts.push("FILLER");
+  var ps = numOrNull(col.positionStart), pe = numOrNull(col.positionEnd);
+  if (fixed && ps != null && pe != null) parts.push("POSITION(" + ps + ":" + pe + ")");
+  var hasConstant = col.constant !== "" && col.constant != null;
+  var hasExpr = !!(col.expression && String(col.expression).trim());
+  if (hasConstant && !col.filler) {
+    parts.push("CONSTANT " + sqlQuote(col.constant));
+  } else {
+    if (!hasExpr || col.filler) parts.push(ctlDatatype(col));
+    if (!fixed && col.terminatedBy) { var d = delimiterLiteral(col.terminatedBy); if (d) parts.push("TERMINATED BY " + d); }
+    if (!fixed && col.enclosedBy) parts.push("OPTIONALLY ENCLOSED BY " + sqlQuote(col.enclosedBy));
+    if (col.preserveBlanks) parts.push("PRESERVE BLANKS");
+    if (col.lrtrim) parts.push("LRTRIM");
+    var n = conditionSpec("NULLIF", col.name, col.nullif); if (n) parts.push(n);
+    var df = conditionSpec("DEFAULTIF", col.name, col.defaultif); if (df) parts.push(df);
+    if (hasExpr && !col.filler) parts.push('"' + String(col.expression).trim().replace(/"/g, '""') + '"');
+  }
+  return parts.join(" ");
+}
+function generateCtl(def) {
+  var lines = [];
+  var opts = [];
+  var skip = numOrNull(def.skip), errors = numOrNull(def.errors), rows = numOrNull(def.rows);
+  var bind = numOrNull(def.bindsize), read = numOrNull(def.readsize);
+  if (skip != null && skip > 0) opts.push("SKIP=" + skip);
+  if (errors != null) opts.push("ERRORS=" + errors);
+  if (rows != null && rows > 0) opts.push("ROWS=" + rows);
+  if (bind != null && bind > 0) opts.push("BINDSIZE=" + bind);
+  if (read != null && read > 0) opts.push("READSIZE=" + read);
+  if (def.direct) opts.push("DIRECT=TRUE");
+  if (opts.length) lines.push("OPTIONS (" + opts.join(", ") + ")");
+  lines.push("LOAD DATA");
+  if (def.charset) lines.push("CHARACTERSET " + def.charset);
+  var infile = String(def.infile || "data.csv").trim();
+  lines.push("INFILE " + (infile === "*" ? "*" : sqlQuote(infile)));
+  if (def.badfile) lines.push("BADFILE " + sqlQuote(def.badfile));
+  if (def.discardfile) lines.push("DISCARDFILE " + sqlQuote(def.discardfile));
+  var table = (def.schema ? def.schema + "." : "") + (def.table || "TABLE_NAME");
+  lines.push((def.loadMode || "APPEND") + " INTO TABLE " + table);
+  if (def.formatType !== "fixed") {
+    var term = delimiterLiteral(def.terminatedBy) || "','";
+    var f = "FIELDS TERMINATED BY " + term;
+    if (def.enclosedBy) f += " OPTIONALLY ENCLOSED BY " + sqlQuote(def.enclosedBy);
+    lines.push(f);
+    if (def.trailingNullcols) lines.push("TRAILING NULLCOLS");
+  }
+  lines.push("(");
+  var cols = def.columns || [];
+  cols.forEach(function (col, i) {
+    lines.push("  " + generateColumnSpec(col, def) + (i < cols.length - 1 ? "," : ""));
+  });
+  lines.push(")");
+  if (infile === "*") {
+    lines.push("BEGINDATA");
+    if (def.inlineData) lines.push(String(def.inlineData).replace(/\r\n/g, "\n").replace(/\n$/, ""));
+  }
+  return lines.join("\n") + "\n";
+}
+function generateCommand(def) {
+  var base = String(def.table || "load").toLowerCase().replace(/[^a-z0-9_]/g, "_");
+  var cmd = "sqlldr userid=user/password@db control=" + base + ".ctl log=" + base + ".log";
+  if (def.badfile) cmd += " bad=" + def.badfile;
+  if (def.discardfile) cmd += " discard=" + def.discardfile;
+  if (def.direct) cmd += " direct=true";
+  return cmd;
+}
+function validateDefinition(def) {
+  var warnings = [];
+  if (!def.table || !String(def.table).trim()) warnings.push("テーブル名が未入力です。");
+  else if (!/^[A-Za-z][A-Za-z0-9_$#]*$/.test(String(def.table).trim())) warnings.push("テーブル名「" + def.table + "」は識別子として不正な可能性があります。");
+  if (def.schema && !/^[A-Za-z][A-Za-z0-9_$#]*$/.test(String(def.schema).trim())) warnings.push("スキーマ名「" + def.schema + "」は識別子として不正な可能性があります。");
+  var cols = def.columns || [];
+  if (!cols.length) warnings.push("カラムが1つもありません。");
+  var seen = {};
+  cols.forEach(function (col, i) {
+    var label = (i + 1) + "番目のカラム" + (col.name ? "「" + col.name + "」" : "");
+    if (!col.name || !String(col.name).trim()) { warnings.push(label + "：カラム名が未入力です。"); return; }
+    var key = String(col.name).toUpperCase();
+    if (seen[key]) warnings.push("カラム名「" + col.name + "」が重複しています。");
+    seen[key] = true;
+    if (!/^[A-Za-z][A-Za-z0-9_$#]*$/.test(String(col.name).trim())) warnings.push(label + "：識別子として不正な可能性があります（英字始まり・英数字と _ $ # のみ）。");
+    if (RESERVED_WORDS.indexOf(key) >= 0) warnings.push(label + "：Oracleの予約語の可能性があります。ダブルクォートで囲むか名前を変更してください。");
+    var t = (col.type || "").toUpperCase();
+    if ((t === "DATE" || t === "TIMESTAMP") && !col.formatMask && !col.expression)
+      warnings.push(label + "：" + t + " 型ですが書式マスクが未指定です（NLS設定に依存します）。");
+    if (col.constant !== "" && col.constant != null && col.expression)
+      warnings.push(label + "：CONSTANT と式の両方が指定されています（CONSTANT が優先されます）。");
+    if (def.formatType === "fixed") {
+      var ps = numOrNull(col.positionStart), pe = numOrNull(col.positionEnd);
+      if (ps == null || pe == null) warnings.push(label + "：固定長形式ですが POSITION が未指定です。");
+      else if (ps < 1 || pe < ps) warnings.push(label + "：POSITION(" + ps + ":" + pe + ") の範囲が不正です。");
+    }
+    if (def.direct && col.expression)
+      warnings.push(label + "：式（SQL関数・シーケンス等）は DIRECT パスでは使えない場合があります。通常パスを検討してください。");
+  });
+  if (def.formatType === "fixed") {
+    var ranges = cols.map(function (c) { return { name: c.name, s: numOrNull(c.positionStart), e: numOrNull(c.positionEnd) }; })
+      .filter(function (r) { return r.s != null && r.e != null && r.e >= r.s; })
+      .sort(function (a, b) { return a.s - b.s; });
+    for (var i = 1; i < ranges.length; i++) {
+      if (ranges[i].s <= ranges[i - 1].e)
+        warnings.push("POSITION が重なっています：「" + ranges[i - 1].name + "」(" + ranges[i - 1].s + ":" + ranges[i - 1].e + ") と「" + ranges[i].name + "」(" + ranges[i].s + ":" + ranges[i].e + ")。");
+    }
+  }
+  if (def.loadMode === "TRUNCATE") warnings.push("TRUNCATE モードです。既存データは元に戻せません。対象テーブルを確認してください。");
+  if (String(def.infile || "").trim() === "*" && !String(def.inlineData || "").trim())
+    warnings.push("INFILE *（埋め込み）ですが BEGINDATA のデータが空です。");
+  return warnings;
+}
+/* 簡易シンタックスハイライト（先にエスケープしてから span 化） */
+function highlightCtl(text) {
+  var esc = escapeHtml(text);
+  return esc.replace(/(&#39;[^&]*?&#39;|&quot;[^&]*?&quot;)|\b(OPTIONS|LOAD DATA|CHARACTERSET|INFILE|BADFILE|DISCARDFILE|INSERT|APPEND|REPLACE|TRUNCATE|INTO TABLE|FIELDS TERMINATED BY|OPTIONALLY ENCLOSED BY|TRAILING NULLCOLS|POSITION|FILLER|CONSTANT|NULLIF|DEFAULTIF|PRESERVE BLANKS|LRTRIM|BEGINDATA|CHAR|DECIMAL EXTERNAL|INTEGER EXTERNAL|FLOAT EXTERNAL|DATE|TIMESTAMP|RAW|BLANKS|WHITESPACE)\b|\b(\d+)\b/g,
+    function (m, str, kw, num) {
+      if (str) return '<span class="str">' + str + "</span>";
+      if (kw) return '<span class="kw">' + kw + "</span>";
+      if (num) return '<span class="num">' + num + "</span>";
+      return m;
+    });
+}
+
+/* ===== CSV/TSV パース・推定 ===== */
+function detectDelimiter(text) {
+  var first = String(text || "").split(/\r?\n/)[0] || "";
+  var counts = { ",": 0, "\t": 0, ";": 0, "|": 0 }, inQ = false;
+  for (var i = 0; i < first.length; i++) {
+    var ch = first[i];
+    if (ch === '"') inQ = !inQ;
+    else if (!inQ && counts.hasOwnProperty(ch)) counts[ch]++;
+  }
+  var best = ",", bestN = -1;
+  Object.keys(counts).forEach(function (k) { if (counts[k] > bestN) { bestN = counts[k]; best = k; } });
+  return best;
+}
+function parseDelimited(text, delimiter) {
+  var rows = [], row = [], cur = "", inQ = false, s = String(text || "");
+  for (var i = 0; i < s.length; i++) {
+    var ch = s[i];
+    if (inQ) {
+      if (ch === '"') { if (s[i + 1] === '"') { cur += '"'; i++; } else inQ = false; }
+      else cur += ch;
+    } else if (ch === '"' && cur === "") inQ = true;
+    else if (ch === delimiter) { row.push(cur); cur = ""; }
+    else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && s[i + 1] === "\n") i++;
+      row.push(cur); cur = ""; rows.push(row); row = [];
+    } else cur += ch;
+  }
+  if (cur !== "" || row.length) { row.push(cur); rows.push(row); }
+  return rows.filter(function (r) { return !(r.length === 1 && r[0].trim() === ""); });
+}
+var DATE_PATTERNS = [
+  { re: /^\d{4}\/\d{1,2}\/\d{1,2} \d{1,2}:\d{2}:\d{2}$/, mask: "YYYY/MM/DD HH24:MI:SS", type: "TIMESTAMP" },
+  { re: /^\d{4}-\d{1,2}-\d{1,2} \d{1,2}:\d{2}:\d{2}(\.\d+)?$/, mask: "YYYY-MM-DD HH24:MI:SS", type: "TIMESTAMP" },
+  { re: /^\d{4}\/\d{1,2}\/\d{1,2}$/, mask: "YYYY/MM/DD", type: "DATE" },
+  { re: /^\d{4}-\d{1,2}-\d{1,2}$/, mask: "YYYY-MM-DD", type: "DATE" },
+  { re: /^\d{8}$/, mask: "YYYYMMDD", type: "DATE" },
+  { re: /^\d{1,2}\/\d{1,2}\/\d{4}$/, mask: "MM/DD/YYYY", type: "DATE" }
+];
+function guessColumn(values) {
+  var vals = values.map(function (v) { return String(v == null ? "" : v).trim(); }).filter(function (v) { return v !== ""; });
+  if (!vals.length) return { type: "VARCHAR2", length: 100 };
+  if (vals.every(function (v) { return /^-?\d+$/.test(v) && !/^0\d+$/.test(v); })) {
+    var maxDigits = Math.max.apply(null, vals.map(function (v) { return v.replace("-", "").length; }));
+    if (vals.some(function (v) { return v.length === 8; }) && vals.every(function (v) { return /^(19|20)\d{6}$/.test(v); }))
+      return { type: "DATE", formatMask: "YYYYMMDD" };
+    return { type: "NUMBER", precision: Math.max(maxDigits, 1), scale: 0 };
+  }
+  if (vals.every(function (v) { return /^-?(\d+\.\d+|\d+)$/.test(v); })) {
+    var prec = 0, scale = 0;
+    vals.forEach(function (v) { var p = v.replace("-", "").split("."); prec = Math.max(prec, p[0].length + (p[1] ? p[1].length : 0)); scale = Math.max(scale, p[1] ? p[1].length : 0); });
+    return { type: "NUMBER", precision: prec, scale: scale };
+  }
+  for (var i = 0; i < DATE_PATTERNS.length; i++) {
+    var dp = DATE_PATTERNS[i];
+    if (vals.every(function (v) { return dp.re.test(v); })) return { type: dp.type, formatMask: dp.mask };
+  }
+  var maxLen = Math.max.apply(null, vals.map(function (v) { return v.length; }));
+  return { type: "VARCHAR2", length: Math.min(4000, Math.max(10, maxLen * 2)) };
+}
+function sanitizeColumnName(raw, idx) {
+  var s = String(raw || "").trim().replace(/^"|"$/g, "").toUpperCase()
+    .replace(/[^A-Z0-9_$#]+/g, "_").replace(/^_+|_+$/g, "");
+  if (!s) s = "COL" + (idx + 1);
+  if (/^\d/.test(s)) s = "C_" + s;
+  return s.slice(0, 128);
+}
+function inferFromSample(text, delimiterOpt) {
+  var delim = (!delimiterOpt || delimiterOpt === "auto") ? detectDelimiter(text)
+    : (delimiterOpt === "tab" ? "\t" : delimiterOpt);
+  var rows = parseDelimited(text, delim);
+  if (!rows.length) return { columns: [], rows: [], delimiter: delim, header: [] };
+  var header = rows[0], data = rows.slice(1);
+  var columns = header.map(function (h, i) {
+    var g = guessColumn(data.map(function (r) { return r[i]; }));
+    return makeColumn({ name: sanitizeColumnName(h, i), type: g.type, length: g.length || "",
+      precision: g.precision != null ? g.precision : "", scale: g.scale != null ? g.scale : "",
+      formatMask: g.formatMask || "" });
+  });
+  return { columns: columns, rows: data, delimiter: delim, header: header };
+}
+
+/* ===== カラム定義CSV ===== */
+function normalizeOracleType(rawType, length, precision, scale) {
+  var m = String(rawType || "").trim().toUpperCase().match(/^([A-Z][A-Z0-9_ ]*?)(?:\((\d+)(?:\s*,\s*(\d+))?\))?$/);
+  var t = m ? m[1].trim() : "VARCHAR2";
+  if (m && m[2] != null) {
+    if (t === "NUMBER" || t === "DECIMAL" || t === "NUMERIC") { precision = m[2]; if (m[3] != null) scale = m[3]; }
+    else if (length === "" || length == null) length = m[2];
+  }
+  var map = { "VARCHAR": "VARCHAR2", "INT": "INTEGER", "SMALLINT": "INTEGER", "NUMERIC": "NUMBER",
+    "DOUBLE PRECISION": "FLOAT", "BINARY_FLOAT": "FLOAT", "BINARY_DOUBLE": "FLOAT", "TIMESTAMP(6)": "TIMESTAMP" };
+  if (map[t]) t = map[t];
+  if (/^TIMESTAMP/.test(t)) t = "TIMESTAMP";
+  if (COLUMN_TYPES.indexOf(t) < 0) t = "VARCHAR2";
+  return { type: t, length: length == null ? "" : length, precision: precision == null ? "" : precision, scale: scale == null ? "" : scale };
+}
+function parseColumnsCsv(text) {
+  var delim = detectDelimiter(text);
+  var rows = parseDelimited(text, delim);
+  if (!rows.length) return { columns: [], schema: "", table: "" };
+  var head = rows[0].map(function (h) { return String(h).trim().toLowerCase(); });
+  var idx = function (names) { for (var i = 0; i < names.length; i++) { var j = head.indexOf(names[i]); if (j >= 0) return j; } return -1; };
+  var iName = idx(["column_name", "column", "name", "カラム名", "列名"]);
+  var iType = idx(["data_type", "type", "型", "データ型"]);
+  var hasHeader = iName >= 0 || iType >= 0;
+  var iLen = idx(["data_length", "char_length", "length", "長さ"]);
+  var iPrec = idx(["data_precision", "precision", "精度"]);
+  var iScale = idx(["data_scale", "scale", "位取り"]);
+  var iSchema = idx(["owner", "schema", "スキーマ"]);
+  var iTable = idx(["table_name", "table", "テーブル名"]);
+  var iId = idx(["column_id", "no", "id"]);
+  var data = hasHeader ? rows.slice(1) : rows;
+  if (!hasHeader) { iName = 0; iType = 1; iLen = 2; }
+  var items = data.filter(function (r) { return r[iName] && String(r[iName]).trim(); }).map(function (r, order) {
+    var nt = normalizeOracleType(iType >= 0 ? r[iType] : "VARCHAR2",
+      iLen >= 0 ? String(r[iLen] || "").trim() : "",
+      iPrec >= 0 ? String(r[iPrec] || "").trim() : "",
+      iScale >= 0 ? String(r[iScale] || "").trim() : "");
+    var col = makeColumn({ name: sanitizeColumnName(r[iName], order), type: nt.type,
+      length: nt.length, precision: nt.precision, scale: nt.scale,
+      formatMask: nt.type === "DATE" ? "YYYY/MM/DD" : (nt.type === "TIMESTAMP" ? "YYYY-MM-DD HH24:MI:SS" : "") });
+    return { col: col, order: iId >= 0 && /^\d+$/.test(String(r[iId] || "").trim()) ? Number(r[iId]) : order,
+      schema: iSchema >= 0 ? String(r[iSchema] || "").trim() : "", table: iTable >= 0 ? String(r[iTable] || "").trim() : "" };
+  });
+  items.sort(function (a, b) { return a.order - b.order; });
+  return { columns: items.map(function (x) { return x.col; }),
+    schema: items.length ? items[0].schema.toUpperCase() : "", table: items.length ? items[0].table.toUpperCase() : "" };
+}
+
+/* ===== CREATE TABLE DDL パース（概ね） ===== */
+function splitTopLevel(s) {
+  var parts = [], cur = "", depth = 0, inQ = false, inDQ = false;
+  for (var i = 0; i < s.length; i++) {
+    var ch = s[i];
+    if (inQ) { cur += ch; if (ch === "'") inQ = false; continue; }
+    if (inDQ) { cur += ch; if (ch === '"') inDQ = false; continue; }
+    if (ch === "'") { inQ = true; cur += ch; }
+    else if (ch === '"') { inDQ = true; cur += ch; }
+    else if (ch === "(") { depth++; cur += ch; }
+    else if (ch === ")") { depth--; cur += ch; }
+    else if (ch === "," && depth === 0) { parts.push(cur); cur = ""; }
+    else cur += ch;
+  }
+  if (cur.trim()) parts.push(cur);
+  return parts;
+}
+function parseCreateTable(ddl) {
+  var s = String(ddl || "").replace(/--.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
+  var m = s.match(/CREATE\s+(?:GLOBAL\s+TEMPORARY\s+)?TABLE\s+(?:"?([A-Za-z][\w$#]*)"?\s*\.\s*)?"?([A-Za-z][\w$#]*)"?/i);
+  var schema = m && m[1] ? m[1].toUpperCase() : "", table = m ? m[2].toUpperCase() : "";
+  var start = s.indexOf("("), end = s.lastIndexOf(")");
+  if (start < 0 || end <= start) return { schema: schema, table: table, columns: [] };
+  var body = s.slice(start + 1, end);
+  var columns = [];
+  splitTopLevel(body).forEach(function (part, i) {
+    var p = part.trim();
+    if (!p) return;
+    if (/^(CONSTRAINT|PRIMARY\s+KEY|UNIQUE|CHECK|FOREIGN\s+KEY|KEY|INDEX)\b/i.test(p)) return;
+    var cm = p.match(/^"?([A-Za-z][\w$#]*)"?\s+([A-Za-z][A-Za-z0-9]*(?:\s+(?:PRECISION|VARYING))?)\s*(?:\((\d+)(?:\s+(?:BYTE|CHAR))?(?:\s*,\s*(\d+))?\))?/i);
+    if (!cm) return;
+    var nt = normalizeOracleType(cm[2], "", "", "");
+    var type = nt.type, length = "", precision = "", scale = "";
+    if (cm[3] != null) {
+      if (type === "NUMBER" || type === "DECIMAL") { precision = cm[3]; scale = cm[4] != null ? cm[4] : "0"; }
+      else if (type !== "TIMESTAMP" && type !== "FLOAT") length = cm[3];
+    }
+    columns.push(makeColumn({ name: cm[1].toUpperCase(), type: type, length: length, precision: precision, scale: scale,
+      formatMask: type === "DATE" ? "YYYY/MM/DD" : (type === "TIMESTAMP" ? "YYYY-MM-DD HH24:MI:SS" : "") }));
+  });
+  return { schema: schema, table: table, columns: columns };
+}
+
+/* ===== サンプル定義 ===== */
+function sampleDefinitions() {
+  var csv = defaultDefinition();
+  csv.name = "サンプル：CSV区切り"; csv.schema = "HR"; csv.table = "EMPLOYEES";
+  csv.columns = [
+    makeColumn({ name: "EMP_ID", type: "NUMBER", precision: 10, scale: 0 }),
+    makeColumn({ name: "EMP_NAME", type: "VARCHAR2", length: 100 }),
+    makeColumn({ name: "HIRE_DATE", type: "DATE", formatMask: "YYYY/MM/DD" }),
+    makeColumn({ name: "SALARY", type: "NUMBER", precision: 12, scale: 2, nullif: "='NULL'" }),
+    makeColumn({ name: "CREATED_AT", type: "TIMESTAMP", formatMask: "YYYY/MM/DD HH24:MI:SS", expression: "SYSDATE" })
+  ];
+  var fixed = defaultDefinition();
+  fixed.name = "サンプル：固定長"; fixed.table = "FIXED_DATA"; fixed.formatType = "fixed";
+  fixed.infile = "fixed.dat"; fixed.badfile = "fixed.bad"; fixed.skip = 0; fixed.charset = "JA16SJIS";
+  fixed.columns = [
+    makeColumn({ name: "CODE", type: "CHAR", length: 6, positionStart: 1, positionEnd: 6 }),
+    makeColumn({ name: "NAME", type: "CHAR", length: 20, positionStart: 7, positionEnd: 26, preserveBlanks: false }),
+    makeColumn({ name: "AMOUNT", type: "NUMBER", precision: 10, scale: 0, positionStart: 27, positionEnd: 36 }),
+    makeColumn({ name: "UNUSED", type: "CHAR", length: 4, positionStart: 37, positionEnd: 40, filler: true })
+  ];
+  var dates = defaultDefinition();
+  dates.name = "サンプル：日付・シーケンス・定数"; dates.table = "EVENT_LOG"; dates.loadMode = "APPEND";
+  dates.infile = "events.tsv"; dates.terminatedBy = "\\t"; dates.enclosedBy = ""; dates.skip = 1;
+  dates.columns = [
+    makeColumn({ name: "EVENT_ID", type: "NUMBER", precision: 18, scale: 0, expression: "EVENT_SEQ.NEXTVAL" }),
+    makeColumn({ name: "EVENT_AT", type: "TIMESTAMP", formatMask: "YYYY-MM-DD HH24:MI:SS.FF" }),
+    makeColumn({ name: "EVENT_DATE", type: "DATE", formatMask: "YYYYMMDD", nullif: "=BLANKS" }),
+    makeColumn({ name: "SOURCE", type: "VARCHAR2", length: 20, constant: "BATCH" }),
+    makeColumn({ name: "MESSAGE_RAW", type: "VARCHAR2", length: 500, filler: true }),
+    makeColumn({ name: "MESSAGE", type: "VARCHAR2", length: 500, expression: "UPPER(:MESSAGE_RAW)" })
+  ];
+  return [csv, fixed, dates];
+}
+/* 定義の正規化（JSONインポート・localStorage復元用） */
+function normalizeDefinition(raw) {
+  var d = defaultDefinition();
+  if (!raw || typeof raw !== "object") return d;
+  Object.keys(d).forEach(function (k) { if (k !== "columns" && raw[k] !== undefined) d[k] = raw[k]; });
+  d.columns = Array.isArray(raw.columns) ? raw.columns.map(function (c) { return makeColumn(c); }) : d.columns;
+  return d;
+}
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { makeColumn: makeColumn, defaultDefinition: defaultDefinition, generateCtl: generateCtl,
+    generateColumnSpec: generateColumnSpec, generateCommand: generateCommand, validateDefinition: validateDefinition,
+    highlightCtl: highlightCtl, escapeHtml: escapeHtml, inferFromSample: inferFromSample,
+    parseColumnsCsv: parseColumnsCsv, parseCreateTable: parseCreateTable, parseDelimited: parseDelimited,
+    detectDelimiter: detectDelimiter, guessColumn: guessColumn, sampleDefinitions: sampleDefinitions,
+    normalizeDefinition: normalizeDefinition, delimiterLiteral: delimiterLiteral };
+}
+</script>
+<script>
+/* ===== ブラウザUI（Nodeでは実行されない） ===== */
+if (typeof document !== "undefined") {
+(function () {
+  "use strict";
+  var LS_CURRENT = "sqlldr-ctl-current-v1", LS_DEFS = "sqlldr-ctl-defs-v1";
+  var state = { def: defaultDefinition(), saved: {} };
+  function $(id) { return document.getElementById(id); }
+  function toast(msg) {
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    setTimeout(function () { t.classList.remove("show"); }, 2200);
+  }
+  function lsGet(key) { try { var v = localStorage.getItem(key); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+  function lsSet(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* 保存不可でも動作継続 */ } }
+  function autosave() { lsSet(LS_CURRENT, state.def); lsSet(LS_DEFS, state.saved); }
+
+  /* --- 基本設定フォーム --- */
+  function renderBasic() {
+    document.querySelectorAll("[data-bind]").forEach(function (el) {
+      var key = el.getAttribute("data-bind");
+      if (el.type === "checkbox") el.checked = !!state.def[key];
+      else el.value = state.def[key] == null ? "" : state.def[key];
+    });
+    $("inlineDataWrap").style.display = String(state.def.infile).trim() === "*" ? "" : "none";
+    $("delimitedOpts").style.display = state.def.formatType === "fixed" ? "none" : "";
+    $("fixedOpts").style.display = state.def.formatType === "fixed" ? "" : "none";
+  }
+  document.querySelectorAll("[data-bind]").forEach(function (el) {
+    el.addEventListener("input", function () {
+      var key = el.getAttribute("data-bind");
+      state.def[key] = el.type === "checkbox" ? el.checked : el.value;
+      if (key === "infile" || key === "formatType") renderBasic(), renderColumns();
+      refresh();
+    });
+    el.addEventListener("change", function () {
+      var key = el.getAttribute("data-bind");
+      state.def[key] = el.type === "checkbox" ? el.checked : el.value;
+      renderBasic(); refresh();
+    });
+  });
+
+  /* --- カラム一覧 --- */
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function textInput(value, placeholder, onInput, listId) {
+    var i = document.createElement("input");
+    i.value = value == null ? "" : value; i.placeholder = placeholder || "";
+    if (listId) i.setAttribute("list", listId);
+    i.addEventListener("input", function () { onInput(i.value); refresh(); });
+    return i;
+  }
+  function field(labelText, control) {
+    var d = el("div", "field"); d.appendChild(el("label", null, labelText)); d.appendChild(control); return d;
+  }
+  var dragId = null;
+  function renderColumns() {
+    var list = $("colList"); list.innerHTML = "";
+    $("colCount").textContent = "（" + state.def.columns.length + "列）";
+    state.def.columns.forEach(function (col, idx) {
+      var row = el("div", "col-row"); row.dataset.id = col.id;
+      var main = el("div", "col-main");
+      var handle = el("span", "drag", "⠿"); handle.title = "ドラッグで並び替え"; handle.draggable = true;
+      handle.addEventListener("dragstart", function (e) {
+        dragId = col.id; row.classList.add("dragging");
+        e.dataTransfer.effectAllowed = "move";
+        try { e.dataTransfer.setData("text/plain", col.id); } catch (err) {}
+      });
+      handle.addEventListener("dragend", function () { row.classList.remove("dragging"); dragId = null; });
+      row.addEventListener("dragover", function (e) { e.preventDefault(); row.classList.add("dragover"); });
+      row.addEventListener("dragleave", function () { row.classList.remove("dragover"); });
+      row.addEventListener("drop", function (e) {
+        e.preventDefault(); row.classList.remove("dragover");
+        if (!dragId || dragId === col.id) return;
+        var cols = state.def.columns;
+        var from = cols.findIndex(function (c) { return c.id === dragId; });
+        var to = cols.findIndex(function (c) { return c.id === col.id; });
+        if (from < 0 || to < 0) return;
+        var moved = cols.splice(from, 1)[0]; cols.splice(to, 0, moved);
+        renderColumns(); refresh();
+      });
+      main.appendChild(handle);
+      main.appendChild(textInput(col.name, "カラム名", function (v) { col.name = v; }));
+      var typeSel = document.createElement("select");
+      COLUMN_TYPES.forEach(function (t) {
+        var o = document.createElement("option"); o.value = t; o.textContent = t;
+        if (t === col.type) o.selected = true; typeSel.appendChild(o);
+      });
+      typeSel.addEventListener("change", function () {
+        col.type = typeSel.value;
+        if (col.type === "DATE" && !col.formatMask) col.formatMask = "YYYY/MM/DD";
+        if (col.type === "TIMESTAMP" && !col.formatMask) col.formatMask = "YYYY-MM-DD HH24:MI:SS";
+        renderColumns(); refresh();
+      });
+      main.appendChild(typeSel);
+      main.appendChild(textInput(col.length, "長さ", function (v) { col.length = v; }));
+      var precWrap = el("div", "pos");
+      precWrap.appendChild(textInput(col.precision, "精度", function (v) { col.precision = v; }));
+      precWrap.appendChild(el("span", null, ","));
+      precWrap.appendChild(textInput(col.scale, "位", function (v) { col.scale = v; }));
+      main.appendChild(precWrap);
+      var posWrap = el("div", "pos");
+      posWrap.appendChild(textInput(col.positionStart, "開始", function (v) { col.positionStart = v; }));
+      posWrap.appendChild(el("span", null, ":"));
+      posWrap.appendChild(textInput(col.positionEnd, "終了", function (v) { col.positionEnd = v; }));
+      main.appendChild(posWrap);
+      var fillerWrap = el("label", "check");
+      var fillerCb = document.createElement("input"); fillerCb.type = "checkbox"; fillerCb.checked = !!col.filler;
+      fillerCb.addEventListener("change", function () { col.filler = fillerCb.checked; refresh(); });
+      fillerWrap.appendChild(fillerCb);
+      main.appendChild(fillerWrap);
+      var btns = el("div", "col-btns");
+      function btn(label, title, fn, cls) {
+        var b = el("button", cls || null, label); b.type = "button"; b.title = title;
+        b.addEventListener("click", fn); return b;
+      }
+      btns.appendChild(btn("↑", "上へ", function () { moveCol(idx, -1); }));
+      btns.appendChild(btn("↓", "下へ", function () { moveCol(idx, 1); }));
+      btns.appendChild(btn("詳細", "詳細設定", function () { detail.classList.toggle("open"); }));
+      btns.appendChild(btn("複製", "複製", function () {
+        var copy = makeColumn(JSON.parse(JSON.stringify(col))); copy.id = makeColumn({}).id;
+        copy.name = (col.name || "COL") + "_COPY";
+        state.def.columns.splice(idx + 1, 0, copy); renderColumns(); refresh();
+      }));
+      btns.appendChild(btn("×", "削除", function () {
+        if (!confirm("カラム「" + (col.name || "(無名)") + "」を削除しますか？")) return;
+        state.def.columns.splice(idx, 1); renderColumns(); refresh();
+      }, "danger"));
+      main.appendChild(btns);
+      row.appendChild(main);
+
+      var detail = el("div", "col-detail");
+      var grid = el("div", "detail-grid");
+      grid.appendChild(field("日付/時刻 書式マスク", textInput(col.formatMask, "YYYY/MM/DD HH24:MI:SS", function (v) { col.formatMask = v; }, "maskPresets")));
+      grid.appendChild(field("NULLIF 条件（例 =BLANKS / ='NULL'）", textInput(col.nullif, "=BLANKS", function (v) { col.nullif = v; })));
+      grid.appendChild(field("DEFAULTIF 条件", textInput(col.defaultif, "=BLANKS", function (v) { col.defaultif = v; })));
+      grid.appendChild(field("式 / SQL関数（例 SYSDATE, SEQ.NEXTVAL）", textInput(col.expression, "SYSDATE", function (v) { col.expression = v; })));
+      grid.appendChild(field("CONSTANT 定数値", textInput(col.constant, "BATCH", function (v) { col.constant = v; })));
+      grid.appendChild(field("TERMINATED BY 上書き", textInput(col.terminatedBy, "（全体設定）", function (v) { col.terminatedBy = v; })));
+      grid.appendChild(field("ENCLOSED BY 上書き", textInput(col.enclosedBy, "（全体設定）", function (v) { col.enclosedBy = v; })));
+      var checks = el("div", "field");
+      checks.appendChild(el("label", null, "空白の扱い"));
+      var pb = el("label", "check"); var pbCb = document.createElement("input");
+      pbCb.type = "checkbox"; pbCb.checked = !!col.preserveBlanks;
+      pbCb.addEventListener("change", function () { col.preserveBlanks = pbCb.checked; refresh(); });
+      pb.appendChild(pbCb); pb.appendChild(document.createTextNode("PRESERVE BLANKS"));
+      var lt = el("label", "check"); var ltCb = document.createElement("input");
+      ltCb.type = "checkbox"; ltCb.checked = !!col.lrtrim;
+      ltCb.addEventListener("change", function () { col.lrtrim = ltCb.checked; refresh(); });
+      lt.appendChild(ltCb); lt.appendChild(document.createTextNode("LRTRIM"));
+      checks.appendChild(pb); checks.appendChild(lt);
+      grid.appendChild(checks);
+      detail.appendChild(grid);
+      row.appendChild(detail);
+      list.appendChild(row);
+    });
+  }
+  function moveCol(idx, delta) {
+    var to = idx + delta, cols = state.def.columns;
+    if (to < 0 || to >= cols.length) return;
+    var tmp = cols[idx]; cols[idx] = cols[to]; cols[to] = tmp;
+    renderColumns(); refresh();
+  }
+  $("btnAddCol").addEventListener("click", function () {
+    state.def.columns.push(makeColumn({ name: "COL" + (state.def.columns.length + 1), type: "VARCHAR2", length: 100 }));
+    renderColumns(); refresh();
+  });
+
+  /* --- プレビュー・検証 --- */
+  function refresh() {
+    var ctl = generateCtl(state.def);
+    $("ctlPreview").innerHTML = highlightCtl(ctl);
+    $("cmdPreview").textContent = generateCommand(state.def);
+    var warnings = validateDefinition(state.def);
+    var box = $("validation");
+    box.innerHTML = "";
+    if (warnings.length) {
+      box.classList.add("show");
+      box.appendChild(el("strong", null, "⚠ 確認事項（" + warnings.length + "件）"));
+      var ul = document.createElement("ul");
+      warnings.forEach(function (w) { ul.appendChild(el("li", null, w)); });
+      box.appendChild(ul);
+    } else box.classList.remove("show");
+    autosave();
+  }
+  function copyText(text, msg) {
+    function done() { toast(msg || "コピーしました"); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+    } else fallback();
+    function fallback() {
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); } catch (e) { toast("コピーできませんでした。手動で選択してください"); }
+      document.body.removeChild(ta);
+    }
+  }
+  function download(filename, text, mime) {
+    var blob = new Blob([text], { type: mime || "text/plain;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); document.body.removeChild(a); }, 300);
+  }
+  $("btnCopyCtl").addEventListener("click", function () { copyText(generateCtl(state.def), "ctlをコピーしました"); });
+  $("btnCopyCmd").addEventListener("click", function () { copyText(generateCommand(state.def), "コマンドをコピーしました"); });
+  $("btnDownloadCtl").addEventListener("click", function () {
+    var base = String(state.def.table || "load").toLowerCase().replace(/[^a-z0-9_]/g, "_");
+    download(base + ".ctl", generateCtl(state.def));
+    toast(base + ".ctl をダウンロードしました");
+  });
+
+  /* --- 定義の保存・テンプレート --- */
+  function renderTemplates() {
+    var list = $("tplList"); list.innerHTML = "";
+    sampleDefinitions().forEach(function (sample) {
+      var item = el("div", "tpl-item");
+      item.appendChild(el("span", "name", sample.name));
+      item.appendChild(el("span", "meta", "サンプル"));
+      var b = el("button", null, "読込"); b.type = "button";
+      b.addEventListener("click", function () {
+        if (!confirm("現在の定義をサンプル「" + sample.name + "」で置き換えますか？（未保存の変更は失われます）")) return;
+        state.def = normalizeDefinition(JSON.parse(JSON.stringify(sample)));
+        renderBasic(); renderColumns(); refresh(); toast("サンプルを読み込みました");
+      });
+      item.appendChild(b); list.appendChild(item);
+    });
+    Object.keys(state.saved).sort().forEach(function (name) {
+      var item = el("div", "tpl-item");
+      item.appendChild(el("span", "name", name));
+      var load = el("button", null, "読込"); load.type = "button";
+      load.addEventListener("click", function () {
+        if (!confirm("現在の定義を「" + name + "」で置き換えますか？（未保存の変更は失われます）")) return;
+        state.def = normalizeDefinition(JSON.parse(JSON.stringify(state.saved[name])));
+        renderBasic(); renderColumns(); refresh(); toast("「" + name + "」を読み込みました");
+      });
+      var del = el("button", "danger", "削除"); del.type = "button";
+      del.addEventListener("click", function () {
+        if (!confirm("保存済み定義「" + name + "」を削除しますか？")) return;
+        delete state.saved[name]; renderTemplates(); autosave(); toast("削除しました");
+      });
+      item.appendChild(load); item.appendChild(del); list.appendChild(item);
+    });
+    if (!Object.keys(state.saved).length)
+      list.appendChild(el("p", "hint", "保存済み定義はまだありません。"));
+  }
+  $("btnSaveDef").addEventListener("click", function () {
+    var name = String(state.def.name || "").trim();
+    if (!name) { toast("定義名を入力してください"); $("defName").focus(); return; }
+    if (state.saved[name] && !confirm("定義「" + name + "」は既にあります。上書きしますか？")) return;
+    state.saved[name] = JSON.parse(JSON.stringify(state.def));
+    renderTemplates(); autosave(); toast("定義「" + name + "」を保存しました");
+  });
+  $("btnNewDef").addEventListener("click", function () {
+    if (!confirm("新規作成しますか？現在の定義の未保存の変更は失われます。")) return;
+    state.def = defaultDefinition();
+    renderBasic(); renderColumns(); refresh();
+  });
+
+  /* --- インポート --- */
+  function replaceColumns(cols, msg) {
+    if (!cols.length) { toast("カラムを読み取れませんでした。入力を確認してください"); return false; }
+    if (!confirm("現在のカラム一覧（" + state.def.columns.length + "列）を " + cols.length + " 列で置き換えますか？")) return false;
+    state.def.columns = cols;
+    renderBasic(); renderColumns(); refresh(); toast(msg);
+    return true;
+  }
+  $("btnImpSample").addEventListener("click", function () {
+    var text = $("impSample").value;
+    if (!text.trim()) { toast("サンプルCSV/TSVを貼り付けてください"); return; }
+    var result = inferFromSample(text, $("impSampleDelim").value);
+    if (!result.columns.length) { toast("ヘッダを読み取れませんでした"); return; }
+    /* プレビュー表（XSS安全に textContent で構築） */
+    var wrap = $("samplePreview"); wrap.innerHTML = "";
+    var table = el("table", "preview");
+    var thead = document.createElement("thead"), htr = document.createElement("tr");
+    result.columns.forEach(function (c) {
+      htr.appendChild(el("th", null, c.name + "（" + c.type + (c.formatMask ? " " + c.formatMask : "") + "）"));
+    });
+    thead.appendChild(htr); table.appendChild(thead);
+    var tbody = document.createElement("tbody");
+    result.rows.slice(0, 5).forEach(function (r) {
+      var tr = document.createElement("tr");
+      result.columns.forEach(function (_, i) { tr.appendChild(el("td", null, r[i] == null ? "" : r[i])); });
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody); wrap.appendChild(table);
+    wrap.appendChild(el("p", "hint", "データ " + result.rows.length + " 行（先頭5行を表示）。区切り文字: " +
+      (result.delimiter === "\t" ? "タブ" : result.delimiter)));
+    if (replaceColumns(result.columns, "サンプルから " + result.columns.length + " 列を推定しました")) {
+      state.def.skip = 1;
+      state.def.formatType = "delimited";
+      state.def.terminatedBy = result.delimiter === "\t" ? "\\t" : result.delimiter;
+      renderBasic(); refresh();
+    }
+  });
+  $("btnImpCols").addEventListener("click", function () {
+    var text = $("impCols").value;
+    if (!text.trim()) { toast("カラム定義CSVを貼り付けてください"); return; }
+    var result = parseColumnsCsv(text);
+    if (replaceColumns(result.columns, result.columns.length + " 列を取り込みました")) {
+      if (result.table) state.def.table = result.table;
+      if (result.schema) state.def.schema = result.schema;
+      renderBasic(); refresh();
+    }
+  });
+  $("btnImpDdl").addEventListener("click", function () {
+    var text = $("impDdl").value;
+    if (!text.trim()) { toast("CREATE TABLE 文を貼り付けてください"); return; }
+    var result = parseCreateTable(text);
+    if (replaceColumns(result.columns, "DDLから " + result.columns.length + " 列を取り込みました")) {
+      if (result.table) state.def.table = result.table;
+      state.def.schema = result.schema || state.def.schema;
+      renderBasic(); refresh();
+    }
+  });
+
+  /* --- モーダル・設定 --- */
+  function openModal(id) { $(id).classList.add("open"); }
+  function closeModals() { document.querySelectorAll(".modal-bg").forEach(function (m) { m.classList.remove("open"); }); }
+  $("btnSettings").addEventListener("click", function () { openModal("settingsModal"); });
+  $("btnHelp").addEventListener("click", function () { openModal("helpModal"); });
+  document.querySelectorAll("[data-close]").forEach(function (b) { b.addEventListener("click", closeModals); });
+  document.querySelectorAll(".modal-bg").forEach(function (m) {
+    m.addEventListener("click", function (e) { if (e.target === m) closeModals(); });
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeModals(); });
+  function exportJsonText() {
+    return JSON.stringify({ app: "sqlldr-ctl", version: 1, current: state.def, definitions: state.saved }, null, 2);
+  }
+  $("btnExportJson").addEventListener("click", function () { download("sqlldr-ctl-definitions.json", exportJsonText(), "application/json"); });
+  $("btnCopyJson").addEventListener("click", function () { copyText(exportJsonText(), "JSONをコピーしました"); });
+  function importJsonText(text) {
+    var data;
+    try { data = JSON.parse(text); } catch (e) { toast("JSONとして読み取れませんでした"); return; }
+    if (!data || typeof data !== "object" || (!data.current && !data.definitions)) {
+      toast("このツールのJSON形式ではありません"); return;
+    }
+    if (!confirm("JSONをインポートしますか？現在の定義と保存済み定義は置き換わります。")) return;
+    if (data.current) state.def = normalizeDefinition(data.current);
+    state.saved = {};
+    if (data.definitions && typeof data.definitions === "object") {
+      Object.keys(data.definitions).forEach(function (k) { state.saved[k] = normalizeDefinition(data.definitions[k]); });
+    }
+    renderBasic(); renderColumns(); renderTemplates(); refresh();
+    closeModals(); toast("JSONをインポートしました");
+  }
+  $("btnImportJson").addEventListener("click", function () { importJsonText($("jsonText").value); });
+  $("jsonFile").addEventListener("change", function () {
+    var f = $("jsonFile").files[0]; if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function () { $("jsonText").value = String(reader.result || ""); importJsonText($("jsonText").value); };
+    reader.readAsText(f);
+  });
+  $("btnReset").addEventListener("click", function () {
+    if (!confirm("現在の定義と保存済み定義をすべて削除して初期状態に戻しますか？")) return;
+    try { localStorage.removeItem(LS_CURRENT); localStorage.removeItem(LS_DEFS); } catch (e) {}
+    state.def = defaultDefinition(); state.saved = {};
+    renderBasic(); renderColumns(); renderTemplates(); refresh();
+    closeModals(); toast("リセットしました");
+  });
+
+  /* --- 初期化 --- */
+  var savedCurrent = lsGet(LS_CURRENT), savedDefs = lsGet(LS_DEFS);
+  if (savedCurrent) state.def = normalizeDefinition(savedCurrent);
+  if (savedDefs && typeof savedDefs === "object") {
+    Object.keys(savedDefs).forEach(function (k) { state.saved[k] = normalizeDefinition(savedDefs[k]); });
+  }
+  renderBasic(); renderColumns(); renderTemplates(); refresh();
+})();
+}
+</script>
+</body>
+</html>
