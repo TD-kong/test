@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>単一HTMLツール一覧</title>
+<style>
+  :root{--bg:#f6f7f9;--card:#fff;--ink:#1c2430;--sub:#5b6675;--line:#e2e6ec;--accent:#2563eb;--chip:#eef2f7}
+  @media (prefers-color-scheme:dark){:root{--bg:#14181f;--card:#1d232e;--ink:#e8ecf2;--sub:#9aa6b5;--line:#2c3442;--accent:#6ea8fe;--chip:#262e3b}}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;background:var(--bg);color:var(--ink)}
+  header{max-width:1080px;margin:0 auto;padding:32px 20px 8px}
+  h1{font-size:26px;margin:0 0 6px}
+  .lead{color:var(--sub);margin:0 0 20px;font-size:14px;line-height:1.7}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+  input[type=search]{flex:1 1 240px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:15px}
+  .tab{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer}
+  .tab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  main{max-width:1080px;margin:0 auto;padding:8px 20px 48px}
+  h2{font-size:16px;margin:28px 0 12px;color:var(--sub)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+  .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;text-decoration:none;color:var(--ink);transition:border-color .15s,transform .15s}
+  .card:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .card .name{font-size:17px;font-weight:700;margin:0 0 6px}
+  .card .desc{font-size:13.5px;color:var(--sub);line-height:1.7;margin:0 0 12px}
+  .path{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:var(--chip);border-radius:6px;padding:3px 8px;color:var(--sub);word-break:break-all}
+  .empty{color:var(--sub);padding:40px 0;text-align:center;display:none}
+  footer{max-width:1080px;margin:0 auto;padding:0 20px 40px;color:var(--sub);font-size:12.5px;line-height:1.8}
+</style>
+</head>
+<body>
+<header>
+  <h1>単一HTMLツール一覧</h1>
+  <p class="lead">外部ライブラリなし・オフラインで開ける単一HTMLツール集です。各カードをタップするとツールが開きます。データは各ツールがブラウザ内（localStorage）に自動保存します。</p>
+  <div class="bar">
+    <input type="search" id="q" placeholder="ツール名・キーワードで検索（例：Oracle、WBS、チート）" aria-label="検索">
+  </div>
+  <div class="bar" id="tabs"></div>
+</header>
+<main id="main"></main>
+<p class="empty" id="empty">該当するツールがありません。</p>
+<footer>
+  このページはリポジトリの <span class="path">html/index.html</span> に置く想定で、リンクは相対パスです。フォルダごと手元に置けば、そのままオフラインのランチャーとして使えます。
+</footer>
+<script>
+const TOOLS = [
+  {cat:"計画・管理", name:"WBSガントチャート（常用版）", desc:"階層タスク、ドラッグ&ドロップ並び替え、タグ・案件パス管理、CSV/JSON入出力付きの常用WBS。", href:"wbs-gantt/wbs-gantt.html", kw:"wbs ガント 案件 タグ パス"},
+  {cat:"計画・管理", name:"カンバン", desc:"カードをドラッグして進捗を管理するカンバンボード。", href:"kanban/kanban.html", kw:"kanban タスク ボード"},
+  {cat:"計画・管理", name:"工数要員管理ツール", desc:"メンバーをプロジェクトへ月単位で割り当てる工数・要員管理。", href:"kosu-yoin/kosu-yoin.html", kw:"工数 要員 人月 割当"},
+  {cat:"計画・管理", name:"本番作業・監視業務タイムスケジュール", desc:"縦軸=担当者、横軸=日付×1時間グリッド。○担当／△待機／×関係なし、同一時間の競合はブロック。", href:"ops-schedule/ops-schedule.html", kw:"本番 監視 スケジュール 担当 待機"},
+  {cat:"開発・解析", name:"機能ID・アセット対応マップ", desc:"機能IDとPGM・Oracleオブジェクト・ファイル・JP1ジョブ等を多対多で紐づけ、正引き・逆引き・タグ管理。", href:"function-asset-map/function-asset-map.html", kw:"機能id アセット jp1 oracle 逆引き"},
+  {cat:"開発・解析", name:"Oracleオブジェクト定義ビューア", desc:"CSVインポート前提。テーブル・カラム・インデックス・制約・ビュー等を横断検索、抽出SQLとテンプレート付き。", href:"oracle-objects/oracle-objects.html", kw:"oracle テーブル カラム インデックス csv"},
+  {cat:"開発・解析", name:"SQL*Loader ctlファイル作成ツール", desc:"区切り／固定長、カラム型変換、日付書式・NULLIF・式などを編集しながらctlを生成。", href:"sqlldr-ctl/sqlldr-ctl.html", kw:"sqlloader ctl ロード csv"},
+  {cat:"開発・解析", name:"Javaソース設計書ビューア", desc:"Javaソースを読み込み、パッケージ階層・依存グラフ・メソッドフロー図つき設計書を表示しダウンロード。", href:"java-design-doc/java-design-doc.html", kw:"java 設計書 フロー 依存"},
+  {cat:"開発・解析", name:"HTML静的解析ツール", desc:"外部ライブラリ抽出、タグ集計、JavaScript/CSS/フォーム解析、品質チェックとレポート出力。", href:"html-analyzer/html-analyzer.html", kw:"html 解析 ライブラリ タグ javascript"},
+  {cat:"チートシート", name:"AIXコマンド チートシート", desc:"90コマンド／10カテゴリ。オプション説明・例文・危険操作の注意付き、現場に合わせて自由に編集可能。", href:"aix-cheatsheet/aix-cheatsheet.html", kw:"aix コマンド lvm errpt"},
+  {cat:"チートシート", name:"IT用語チートシート", desc:"131語。読み・正式名称／由来・解説・現場での使い方・関連用語つき、暗記モードあり。", href:"it-glossary/it-glossary.html", kw:"it 用語 略語 暗記 基本情報"},
+  {cat:"その他", name:"ブックマーク管理", desc:"ブラウザ書き出しHTMLのインポート、複数タグ管理、AND/OR絞り込み、一括操作、再エクスポート。", href:"bookmarks/bookmarks.html", kw:"ブックマーク タグ インポート"},
+];
+const cats = ["すべて", ...new Set(TOOLS.map(t => t.cat))];
+let activeCat = "すべて";
+const tabsEl = document.getElementById("tabs");
+const mainEl = document.getElementById("main");
+const emptyEl = document.getElementById("empty");
+const qEl = document.getElementById("q");
+
+function renderTabs(){
+  tabsEl.innerHTML = "";
+  for (const c of cats){
+    const n = c === "すべて" ? TOOLS.length : TOOLS.filter(t => t.cat === c).length;
+    const b = document.createElement("button");
+    b.className = "tab" + (c === activeCat ? " on" : "");
+    b.textContent = c + "（" + n + "）";
+    b.onclick = () => { activeCat = c; renderTabs(); render(); };
+    tabsEl.appendChild(b);
+  }
+}
+function render(){
+  const q = qEl.value.trim().toLowerCase();
+  mainEl.innerHTML = "";
+  let shown = 0;
+  for (const c of cats.slice(1)){
+    if (activeCat !== "すべて" && activeCat !== c) continue;
+    const items = TOOLS.filter(t => t.cat === c &&
+      (!q || (t.name + " " + t.desc + " " + t.kw).toLowerCase().includes(q)));
+    if (!items.length) continue;
+    const h = document.createElement("h2");
+    h.textContent = c;
+    mainEl.appendChild(h);
+    const grid = document.createElement("div");
+    grid.className = "grid";
+    for (const t of items){
+      shown++;
+      const a = document.createElement("a");
+      a.className = "card";
+      a.href = t.href;
+      const name = document.createElement("p"); name.className = "name"; name.textContent = t.name;
+      const desc = document.createElement("p"); desc.className = "desc"; desc.textContent = t.desc;
+      const path = document.createElement("span"); path.className = "path"; path.textContent = "html/" + t.href;
+      a.append(name, desc, path);
+      grid.appendChild(a);
+    }
+    mainEl.appendChild(grid);
+  }
+  emptyEl.style.display = shown ? "none" : "block";
+}
+qEl.addEventListener("input", render);
+renderTabs();
+render();
+</script>
+</body>
+</html>
