@@ -1,0 +1,1348 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HTML静的解析ツール</title>
+<style>
+:root{--bg:#f4f6f9;--panel:#fff;--ink:#1c2733;--muted:#5d6b7a;--line:#d7dee7;--accent:#1769c2;--accent2:#0b4f92;--ok:#16794c;--warn:#a86a00;--bad:#b42318;--chip:#e8f0fa;--code:#0f1c2b}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic UI",Meiryo,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.55}
+header{background:#12365e;color:#fff;padding:12px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{font-size:19px;margin:0;letter-spacing:.02em}
+header .sub{color:#c7dcf5;font-size:12px}
+header .spacer{flex:1}
+button,.btn{background:var(--accent);color:#fff;border:1px solid var(--accent);border-radius:6px;padding:6px 12px;cursor:pointer;font-size:13px;font-family:inherit}
+button:hover{background:var(--accent2)}
+button.ghost{background:#fff;color:var(--accent)}
+button.ghost:hover{background:var(--chip)}
+button.danger{background:#fff;color:var(--bad);border-color:#e3a49e}
+button.danger:hover{background:#fdecea}
+button.icon{background:transparent;border-color:rgba(255,255,255,.45);font-size:17px;padding:4px 11px}
+main{max-width:1280px;margin:0 auto;padding:14px 16px 60px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.panel h2{font-size:16px;margin:0 0 10px;padding-bottom:7px;border-bottom:2px solid var(--chip)}
+.panel h3{font-size:14px;margin:16px 0 7px}
+.muted{color:var(--muted);font-size:12.5px}
+.drop{border:2px dashed #9db9d6;border-radius:10px;padding:18px;text-align:center;background:#f7fbff;color:var(--accent2)}
+.drop.over{background:#e2efff;border-color:var(--accent)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{margin:2px 0}
+textarea,input[type=text],input[type=search],select{font-family:inherit;font-size:13px;border:1px solid var(--line);border-radius:6px;padding:7px 9px;background:#fff;color:var(--ink)}
+textarea{width:100%;min-height:110px;font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+textarea.notes{min-height:56px;font-family:inherit}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button{background:#fff;color:var(--accent2);border-color:var(--line)}
+.tabs button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.tabs .x{margin-left:7px;opacity:.75;font-weight:bold}
+nav.sections{display:flex;gap:5px;flex-wrap:wrap;margin:0 0 14px}
+nav.sections a{color:var(--accent2);text-decoration:none;background:#fff;border:1px solid var(--line);padding:4px 10px;border-radius:999px;font-size:12.5px}
+nav.sections a:hover{background:var(--chip)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.card{border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:#fbfdff}
+.card .k{font-size:11.5px;color:var(--muted)}
+.card .v{font-size:19px;font-weight:700;word-break:break-all}
+.card .v.small{font-size:14px}
+.score{font-size:34px;font-weight:800}
+.grade{display:inline-block;background:var(--chip);color:var(--accent2);border-radius:6px;padding:1px 9px;font-weight:700}
+table{border-collapse:collapse;width:100%;margin:8px 0;font-size:12.8px}
+th,td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top;word-break:break-all}
+th{background:#eef3f9;white-space:nowrap}
+tr:nth-child(even) td{background:#fafcfe}
+.scroll{overflow:auto;max-height:520px}
+.chip{display:inline-block;background:var(--chip);color:var(--accent2);border-radius:999px;padding:1px 8px;margin:1px 2px;font-size:12px}
+.chip.bad{background:#fdecea;color:var(--bad)}
+.chip.warn{background:#fff3d6;color:var(--warn)}
+.chip.ok{background:#e2f4ea;color:var(--ok)}
+.sev-high{color:var(--bad);font-weight:700}.sev-mid{color:var(--warn);font-weight:700}.sev-low{color:var(--muted);font-weight:700}
+.bar-row{display:grid;grid-template-columns:130px 1fr 56px;gap:8px;align-items:center;margin:3px 0;font-size:12.8px}
+.bar-track{background:#e7edf4;border-radius:4px;height:15px;overflow:hidden}
+.bar-fill{background:linear-gradient(90deg,#2b83d6,#63a9e4);height:100%;min-width:2px}
+code,.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.3px}
+pre.source{background:var(--code);color:#dce9f7;border-radius:9px;padding:12px;overflow:auto;max-height:600px;font-size:12.3px;line-height:1.5;white-space:pre}
+pre.source mark{background:#ffd54d;color:#222}
+.lineno{color:#7d97b5;user-select:none}
+details{margin-left:16px}
+details>summary{cursor:pointer;font-family:ui-monospace,Consolas,monospace;font-size:12.8px;padding:1px 0}
+.tree-root{margin-left:0}
+.modal-back{position:fixed;inset:0;background:rgba(10,25,45,.5);display:none;align-items:center;justify-content:center;z-index:50}
+.modal-back.open{display:flex}
+.modal{background:#fff;border-radius:12px;padding:20px 22px;width:min(480px,92vw);max-height:88vh;overflow:auto}
+.modal h2{margin:0 0 12px;font-size:17px}
+.modal label{display:block;margin:10px 0}
+.kv{display:grid;grid-template-columns:190px 1fr;gap:4px 12px;font-size:13px}
+.kv dt{color:var(--muted)}.kv dd{margin:0;word-break:break-all}
+.empty{color:var(--muted);padding:10px 0}
+@media(max-width:640px){.kv{grid-template-columns:1fr}.bar-row{grid-template-columns:90px 1fr 44px}}
+@media print{header .no-print,nav.sections,#inputPanel,.tabs,button{display:none!important}body{background:#fff}main{max-width:none}.panel{break-inside:avoid;border:none}.scroll,pre.source{max-height:none;overflow:visible}pre.source{background:#fff;color:#000;border:1px solid #999}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>HTML静的解析ツール</h1><div class="sub">外部ライブラリ抽出 / タグ / JavaScript / CSS / アクセシビリティ品質チェック（完全ローカル・解析対象は実行しません）</div></div>
+  <div class="spacer"></div>
+  <div class="row no-print">
+    <button type="button" class="ghost" id="btnSampleTop">サンプル読込</button>
+    <button type="button" class="ghost" id="btnReportHtml">HTMLレポート</button>
+    <button type="button" class="ghost" id="btnReportMd">Markdown</button>
+    <button type="button" class="ghost" id="btnReportJson">JSON</button>
+    <button type="button" class="ghost" id="btnReportCsv">CSV</button>
+    <button type="button" class="ghost" id="btnPrint">印刷</button>
+    <button type="button" class="icon" id="btnSettings" title="設定" aria-label="設定">⚙</button>
+  </div>
+</header>
+<main>
+  <section class="panel" id="inputPanel">
+    <h2>入力</h2>
+    <div class="drop" id="dropZone">ここに .html / .htm ファイルをドラッグ＆ドロップ（複数可）<br>
+      <span class="muted">UTF-8 / Shift_JIS 自動判定。ファイルはブラウザ内でのみ解析され、外部送信されません。</span></div>
+    <div class="row" style="margin-top:10px">
+      <label class="btn" for="fileInput" style="cursor:pointer">ファイルを選択</label>
+      <input type="file" id="fileInput" accept=".html,.htm,text/html" multiple hidden>
+      <input type="text" id="pasteName" value="貼り付け.html" size="18" aria-label="貼り付け名">
+      <button type="button" id="btnPaste">貼り付けソースを解析</button>
+      <button type="button" class="ghost" id="btnSample">サンプルを読み込む</button>
+      <button type="button" class="danger" id="btnClearAll">全てクリア</button>
+    </div>
+    <textarea id="pasteArea" placeholder="HTMLソースをここに貼り付け…" aria-label="HTMLソース貼り付け欄"></textarea>
+    <div class="muted" id="inputStatus"></div>
+  </section>
+
+  <div class="tabs" id="fileTabs"></div>
+  <nav class="sections" id="sectionNav">
+    <a href="#secOverview">概要</a><a href="#secResources">外部ライブラリ/リソース</a><a href="#secTags">タグ</a>
+    <a href="#secJs">JavaScript</a><a href="#secCss">CSS</a><a href="#secForms">フォーム/リンク/メディア</a>
+    <a href="#secIssues">品質チェック</a><a href="#secTree">構造ツリー</a><a href="#secSource">ソース</a><a href="#secCompare">複数ファイル比較</a>
+  </nav>
+  <div id="resultArea"></div>
+
+  <section class="panel" id="secCompare"><h2>複数ファイル比較</h2><div id="compareArea"><div class="empty">2ファイル以上読み込むと、ライブラリのバージョン競合・タグ合計・課題数・スコアを比較します。</div></div></section>
+</main>
+
+<div class="modal-back" id="settingsBack">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <h2 id="settingsTitle">⚙ 設定</h2>
+    <label><input type="checkbox" id="optIncludeSource"> レポート（HTML/Markdown/JSON）にソースを含める <span class="muted">※秘密情報らしき値はマスクされます</span></label>
+    <label><input type="checkbox" id="optIncludeNotes" checked> レポートに備考を含める</label>
+    <label><input type="checkbox" id="optCsvBom" checked> CSVにBOMを付ける（Excel向け）</label>
+    <label><input type="checkbox" id="optAutoSample" checked> 起動時にサンプルを読み込む</label>
+    <h3>操作</h3>
+    <div class="row">
+      <button type="button" class="ghost" id="btnModalSample">サンプル再読込</button>
+      <button type="button" class="ghost" id="btnResetSettings">設定を初期化</button>
+      <button type="button" class="danger" id="btnModalClear">全データをクリア</button>
+    </div>
+    <p class="muted">設定と備考のみ localStorage に保存します（ソースは保存しません）。</p>
+    <div class="row" style="justify-content:flex-end"><button type="button" id="btnSettingsClose">閉じる</button></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   HTML静的解析ツール
+   - 解析対象ソースは実行しない。DOMParser の不活性ドキュメントと
+     正規表現ベースの純粋関数でのみ解析する。
+   - 出力はすべて escapeHtml / textContent 経由。
+   - 純粋関数は Node からもテストできるよう module.exports する。
+   ============================================================ */
+
+/* ---------- 基本ユーティリティ ---------- */
+function escapeHtml(s){
+  return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+function escapeRegExp(s){return String(s).replace(/[.*+?^${}()|[\]\\]/g,"\\$&");}
+function countMatches(text,re){var m=String(text||"").match(re);return m?m.length:0;}
+function byteLength(s){
+  if(typeof TextEncoder!=="undefined")return new TextEncoder().encode(s).length;
+  return unescape(encodeURIComponent(s)).length;
+}
+function fmtBytes(n){
+  if(n<1024)return n+" B";
+  if(n<1024*1024)return (n/1024).toFixed(1)+" KB";
+  return (n/1024/1024).toFixed(2)+" MB";
+}
+function findLine(source,needle){
+  if(!needle)return null;
+  var idx=String(source).indexOf(needle);
+  if(idx<0)return null;
+  return String(source).slice(0,idx).split("\n").length;
+}
+function maskSecretValue(v){
+  v=String(v||"");
+  if(v.length<=4)return "****";
+  return v.slice(0,2)+"****"+v.slice(-2)+"（"+v.length+"文字）";
+}
+var SECRET_RE=/\b(api[_-]?key|apikey|secret|password|passwd|access[_-]?token|auth[_-]?token|private[_-]?key)\b\s*[:=]\s*(["'])([^"']{4,})\2/gi;
+function maskSecretsInText(text){
+  return String(text||"").replace(SECRET_RE,function(m,key,q,val){
+    return key+" = "+q+maskSecretValue(val)+q;
+  });
+}
+function detectSecrets(code){
+  var out=[],m;SECRET_RE.lastIndex=0;
+  while((m=SECRET_RE.exec(String(code||"")))!==null){
+    out.push({key:m[1],masked:maskSecretValue(m[3])});
+    if(out.length>=20)break;
+  }
+  return out;
+}
+
+/* ---------- サンプル（URLは不活性な文字列。読み込まれない） ---------- */
+var SAMPLE_HTML=[
+"<!DOCTYPE html>",
+'<html>',
+"<head>",
+'<meta charset="UTF-8">',
+"<title>サンプルページ</title>",
+'<meta name="description" content="解析サンプルです">',
+'<meta property="og:title" content="サンプルOGP">',
+'<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">',
+'<link rel="stylesheet" href="http://example.com/old-style.css">',
+'<link rel="icon" href="/favicon.ico">',
+'<script src="https://code.jquery.com/jquery-3.7.1.min.js"><\/script>',
+'<script src="https://cdn.jsdelivr.net/npm/vue@3.4.21/dist/vue.global.js"><\/script>',
+'<script src="//cdnjs.cloudflare.com/ajax/libs/lodash.js/4.17.21/lodash.min.js" defer><\/script>',
+"<style>",
+":root{--main:#1769c2;--pad:12px}",
+"body{color:var(--main);margin:0}",
+".unused-class{color:red !important}",
+"@media (max-width:600px){body{padding:var(--pad)}}",
+"@keyframes fade{from{opacity:0}to{opacity:1}}",
+"</style>",
+"</head>",
+"<body>",
+"<!-- TODO: あとで直す -->",
+'<header class="container hero"><h1 id="title">見出し</h1><h3>飛んだ見出し</h3></header>',
+'<main class="container">',
+'<p id="title" class="lead" style="color:#333" onclick="alert(\'hi\')">重複idとインラインイベント</p>',
+'<font color="red">非推奨タグ</font><center>中央</center>',
+'<my-widget data-x="1"></my-widget>',
+'<img src="photo.jpg">',
+'<img src="data:image/png;base64,iVBORw0KGgo=" alt="" loading="lazy" width="10" height="10">',
+'<a href="https://example.org/page" target="_blank">外部リンク</a>',
+'<a href="#">空リンク</a> <a href="mailto:a@example.com">メール</a> <a href="#sec">アンカー</a>',
+'<form action="/submit" method="post">',
+'  <label>名前 <input type="text" name="user_name" required autocomplete="name"></label>',
+'  <input type="email" id="mail">',
+'  <button>送信</button>',
+"</form>",
+'<iframe src="https://example.com/embed"></iframe>',
+'<div tabindex="3">tabindex</div>',
+"</main>",
+'<script src="https://code.jquery.com/jquery-2.2.4.min.js"><\/script>',
+"<script>",
+"const api_key = \"sk-sample1234567890abcdef\";",
+"function greet(name){ return \"hello \" + name; }",
+"const add = (a,b) => a + b;",
+"class Counter { constructor(){ this.n = 0; } }",
+"document.getElementById('title').innerHTML = greet('world');",
+"document.querySelectorAll('.lead').forEach(el => el.addEventListener('click', () => console.log('clicked')));",
+"fetch('/api/data').then(r => r.json());",
+"$.ajax({ url: '/api/legacy' });",
+"localStorage.setItem('k','v'); document.cookie = 'a=1';",
+"eval('1+1'); document.write('<p>old</p>');",
+"setTimeout(\"greet('x')\", 1000);",
+"const app = Vue.createApp({});",
+"// FIXME: 要修正",
+"<\/script>",
+"</body>",
+"</html>"
+].join("\n");
+
+/* ---------- 属性・タグ抽出（正規表現ベース） ---------- */
+function parseAttrs(attrStr){
+  var attrs={},re=/([^\s=\/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g,m;
+  while((m=re.exec(String(attrStr||"")))!==null){
+    var name=m[1].toLowerCase();
+    attrs[name]=(m[2]!==undefined?m[2]:(m[3]!==undefined?m[3]:(m[4]!==undefined?m[4]:"")));
+  }
+  return attrs;
+}
+/* script/style の中身・コメントを除去（タグ自体は残す）。誤検出防止用 */
+function stripNonMarkup(source){
+  var s=String(source||"");
+  s=s.replace(/<!--[\s\S]*?-->/g,"");
+  s=s.replace(/(<script\b[^>]*>)[\s\S]*?(<\/script\s*>)/gi,"$1$2");
+  s=s.replace(/(<style\b[^>]*>)[\s\S]*?(<\/style\s*>)/gi,"$1$2");
+  return s;
+}
+function extractTagOccurrences(source){
+  var clean=stripNonMarkup(source),out=[];
+  var re=/<([a-zA-Z][\w:-]*)((?:[^>"']|"[^"]*"|'[^']*')*?)(\/?)>/g,m;
+  while((m=re.exec(clean))!==null){
+    out.push({tag:m[1].toLowerCase(),attrs:parseAttrs(m[2]),attrRaw:m[2]||"",index:m.index,selfClosing:m[3]==="/"});
+  }
+  return out;
+}
+function extractBlocks(source,tag){
+  var out=[],re=new RegExp("<"+tag+"\\b([^>]*)>([\\s\\S]*?)<\\/"+tag+"\\s*>","gi"),m;
+  while((m=re.exec(String(source||"")))!==null){
+    out.push({attrs:parseAttrs(m[1]),content:m[2],index:m.index});
+  }
+  return out;
+}
+
+/* ---------- ライブラリ検出 ---------- */
+var KNOWN_LIBS=[
+  ["jquery","jQuery"],["bootstrap","Bootstrap"],["vue","Vue.js"],["react-dom","ReactDOM"],
+  ["react","React"],["angular","Angular"],["lodash","Lodash"],["axios","Axios"],
+  ["tailwind","Tailwind CSS"],["fontawesome","Font Awesome"],["font-awesome","Font Awesome"],
+  ["three","Three.js"],["chart.js","Chart.js"],["chartjs","Chart.js"],["datatables","DataTables"],
+  ["dataTables","DataTables"],["moment","Moment.js"],["gsap","GSAP"],["sweetalert2","SweetAlert2"],
+  ["sweetalert","SweetAlert"],["select2","Select2"],["slick","Slick"],["swiper","Swiper"],
+  ["highlight","highlight.js"],["marked","Marked"],["popper","Popper"],["alpine","Alpine.js"],
+  ["backbone","Backbone.js"],["ember","Ember.js"],["d3","D3.js"],["leaflet","Leaflet"],
+  ["fullcalendar","FullCalendar"],["tinymce","TinyMCE"],["ckeditor","CKEditor"]
+];
+var CDN_HOSTS=["cdn.jsdelivr.net","unpkg.com","cdnjs.cloudflare.com","code.jquery.com",
+  "ajax.googleapis.com","maxcdn.bootstrapcdn.com","stackpath.bootstrapcdn.com","cdn.bootcdn.net",
+  "cdn.tailwindcss.com","use.fontawesome.com","kit.fontawesome.com","fonts.googleapis.com",
+  "fonts.gstatic.com","cdn.datatables.net","cdn.jsdelivr.net","esm.sh","cdn.skypack.dev"];
+function extractVersionFromUrl(url){
+  var u=String(url||""),m;
+  m=u.match(/@(\d+\.\d+(?:\.\d+)?(?:[-+][\w.]+)?)/); if(m)return m[1];
+  m=u.match(/\/(\d+\.\d+(?:\.\d+)?)\//); if(m)return m[1];
+  m=u.match(/[-.](\d+\.\d+(?:\.\d+)?)(?:\.min)?\.(?:js|css)/i); if(m)return m[1];
+  m=u.match(/[-_](\d+\.\d+(?:\.\d+)?)(?:\/|$)/); if(m)return m[1];
+  return null;
+}
+function detectLibrary(url){
+  var u=String(url||""),lower=u.toLowerCase(),i;
+  var version=extractVersionFromUrl(u);
+  for(i=0;i<KNOWN_LIBS.length;i++){
+    var key=KNOWN_LIBS[i][0].toLowerCase();
+    /* 単語境界っぽく区切り文字で挟まれた出現を優先 */
+    var re=new RegExp("(^|[^a-z0-9])"+escapeRegExp(key)+"([^a-z0-9]|$)");
+    if(re.test(lower))return {name:KNOWN_LIBS[i][1],version:version,known:true};
+  }
+  /* 汎用: name@x.y.z / name-x.y.z.min.js / ajax/libs/name/x.y.z/ */
+  var m=lower.match(/\/ajax\/libs\/([a-z0-9._-]+)\/(\d+\.\d+(?:\.\d+)?)\//);
+  if(m)return {name:m[1],version:m[2],known:false};
+  m=lower.match(/\/([a-z][a-z0-9._-]*?)@(\d+\.\d+(?:\.\d+)?)/);
+  if(m)return {name:m[1],version:m[2],known:false};
+  m=lower.match(/\/([a-z][a-z0-9._-]*?)[-.]((?:\d+\.){1,2}\d+)(?:\.min)?\.(?:js|css)(?:[?#]|$)/);
+  if(m)return {name:m[1],version:m[2],known:false};
+  return null;
+}
+function classifyUrl(url){
+  var u=String(url||"").trim();
+  if(!u)return {kind:"empty",host:null,isCdn:false};
+  if(/^data:/i.test(u))return {kind:"data",host:null,isCdn:false};
+  if(/^\/\//.test(u)){
+    var h1=u.slice(2).split("/")[0].toLowerCase();
+    return {kind:"protocol-relative",host:h1,isCdn:CDN_HOSTS.indexOf(h1)>=0};
+  }
+  var m=u.match(/^(https?):\/\/([^\/:?#]+)/i);
+  if(m){
+    var h=m[2].toLowerCase();
+    return {kind:m[1].toLowerCase(),host:h,isCdn:CDN_HOSTS.indexOf(h)>=0};
+  }
+  if(/^(mailto|tel|sms|javascript):/i.test(u))return {kind:u.split(":")[0].toLowerCase(),host:null,isCdn:false};
+  if(/^#/.test(u))return {kind:"anchor",host:null,isCdn:false};
+  return {kind:"relative",host:null,isCdn:false};
+}
+function resourceType(tag,attrs,url){
+  var u=String(url||"").toLowerCase().split(/[?#]/)[0];
+  if(tag==="script")return "JS";
+  if(tag==="link"){
+    var rel=(attrs.rel||"").toLowerCase();
+    if(rel.indexOf("stylesheet")>=0||/\.css$/.test(u))return "CSS";
+    if(rel.indexOf("icon")>=0)return "アイコン";
+    if(rel.indexOf("preload")>=0)return "preload("+(attrs.as||"?")+")";
+    if(/\.(woff2?|ttf|otf|eot)$/.test(u))return "フォント";
+    return "link("+ (rel||"-") +")";
+  }
+  if(tag==="img"||tag==="source"&&/\.(png|jpe?g|gif|svg|webp|avif)$/.test(u))return "画像";
+  if(tag==="video"||/\.(mp4|webm|mov)$/.test(u))return "動画";
+  if(tag==="audio"||/\.(mp3|wav|ogg)$/.test(u))return "音声";
+  if(tag==="iframe")return "iframe";
+  if(tag==="form")return "フォーム送信先";
+  if(/\.(woff2?|ttf|otf|eot)$/.test(u))return "フォント";
+  if(/\.css$/.test(u))return "CSS";
+  if(/\.m?js$/.test(u))return "JS";
+  return "その他";
+}
+function extractResources(source){
+  var occ=extractTagOccurrences(source);
+  var headEnd=String(source).toLowerCase().indexOf("</head>");
+  var out=[],linkDomains={};
+  var urlAttr={script:"src",link:"href",img:"src",iframe:"src",video:"src",audio:"src",source:"src",form:"action",a:"href",embed:"src",track:"src"};
+  occ.forEach(function(o){
+    var attr=urlAttr[o.tag]; if(!attr)return;
+    var url=o.attrs[attr];
+    if(url===undefined)return;
+    if(o.tag==="a"){
+      var c0=classifyUrl(url);
+      if(c0.host)linkDomains[c0.host]=(linkDomains[c0.host]||0)+1;
+      return; /* a はリンク集計側で扱う */
+    }
+    var c=classifyUrl(url);
+    var lib=(o.tag==="script"||o.tag==="link")?detectLibrary(url):null;
+    out.push({
+      tag:o.tag,url:url,type:resourceType(o.tag,o.attrs,url),
+      kind:c.kind,host:c.host,isCdn:c.isCdn,
+      library:lib?lib.name:null,version:lib?lib.version:null,knownLib:lib?lib.known:false,
+      integrity:!!o.attrs.integrity,async:"async" in o.attrs,defer:"defer" in o.attrs,
+      rel:o.attrs.rel||"",inHead:headEnd>=0&&o.index<headEnd,
+      renderBlocking:o.tag==="script"&&headEnd>=0&&o.index<headEnd&&!("async" in o.attrs)&&!("defer" in o.attrs),
+      mixedContent:c.kind==="http",protocolRelative:c.kind==="protocol-relative",
+      line:findLine(source,url)
+    });
+  });
+  /* 重複・バージョン競合 */
+  var urlCount={},libVersions={};
+  out.forEach(function(r){
+    if(r.url)urlCount[r.url]=(urlCount[r.url]||0)+1;
+    if(r.library&&r.version){
+      libVersions[r.library]=libVersions[r.library]||{};
+      libVersions[r.library][r.version]=true;
+    }
+  });
+  out.forEach(function(r){r.duplicate=urlCount[r.url]>1;});
+  var conflicts=Object.keys(libVersions).filter(function(k){return Object.keys(libVersions[k]).length>1;})
+    .map(function(k){return {library:k,versions:Object.keys(libVersions[k]).sort()};});
+  var duplicates=Object.keys(urlCount).filter(function(k){return urlCount[k]>1;})
+    .map(function(k){return {url:k,count:urlCount[k]};});
+  return {resources:out,linkDomains:linkDomains,conflicts:conflicts,duplicates:duplicates};
+}
+
+/* ---------- タグ解析 ---------- */
+var SEMANTIC_TAGS=["header","nav","main","article","section","aside","footer","figure","figcaption","time","mark","details","summary","dialog","address","hgroup","search"];
+var DEPRECATED_TAGS=["font","center","marquee","frame","frameset","applet","basefont","strike","tt","big","acronym","dir","isindex","noframes","s","u","blink","spacer","listing","xmp","plaintext","keygen","menuitem"];
+function analyzeTags(source,cssClasses){
+  var occ=extractTagOccurrences(source);
+  var counts={},ids={},classes={},handlers=[],inlineStyle=0,custom={},deprecated={},semantic={};
+  occ.forEach(function(o){
+    counts[o.tag]=(counts[o.tag]||0)+1;
+    if(SEMANTIC_TAGS.indexOf(o.tag)>=0)semantic[o.tag]=(semantic[o.tag]||0)+1;
+    if(DEPRECATED_TAGS.indexOf(o.tag)>=0)deprecated[o.tag]=(deprecated[o.tag]||0)+1;
+    if(o.tag.indexOf("-")>=0)custom[o.tag]=(custom[o.tag]||0)+1;
+    if(o.attrs.id)ids[o.attrs.id]=(ids[o.attrs.id]||0)+1;
+    if(o.attrs.class)o.attrs.class.split(/\s+/).filter(Boolean).forEach(function(c){classes[c]=(classes[c]||0)+1;});
+    if(o.attrs.style!==undefined)inlineStyle++;
+    Object.keys(o.attrs).forEach(function(a){
+      if(/^on[a-z]+$/.test(a))handlers.push({tag:o.tag,attr:a,value:String(o.attrs[a]).slice(0,80),line:findLine(source,a+"=")});
+    });
+  });
+  var duplicateIds=Object.keys(ids).filter(function(k){return ids[k]>1;})
+    .map(function(k){return {id:k,count:ids[k]};});
+  cssClasses=cssClasses||{};
+  var unusedCss=Object.keys(cssClasses).filter(function(c){return !classes[c];});
+  var undefinedClasses=Object.keys(classes).filter(function(c){return !cssClasses[c];});
+  return {counts:counts,total:occ.length,unique:Object.keys(counts).length,
+    semantic:semantic,deprecated:deprecated,custom:custom,
+    ids:ids,duplicateIds:duplicateIds,classes:classes,
+    unusedCssClasses:unusedCss,undefinedClasses:undefinedClasses,
+    inlineStyleCount:inlineStyle,handlers:handlers,occurrences:occ};
+}
+function sortedEntries(obj){
+  return Object.keys(obj||{}).map(function(k){return [k,obj[k]];})
+    .sort(function(a,b){return b[1]-a[1]||String(a[0]).localeCompare(String(b[0]));});
+}
+
+/* ---------- JavaScript解析 ---------- */
+function analyzeJs(source,resources){
+  var blocks=extractBlocks(source,"script");
+  var inline=blocks.filter(function(b){return !b.attrs.src;});
+  var jsInline=inline.filter(function(b){
+    var t=(b.attrs.type||"").toLowerCase();
+    return !t||/javascript|ecmascript|module/.test(t);
+  });
+  var code=jsInline.map(function(b){return b.content;}).join("\n");
+  var lines=code?code.split("\n").length:0;
+  function names(re){
+    var out=[],m;re.lastIndex=0;
+    while((m=re.exec(code))!==null)out.push(m[1]);
+    return out;
+  }
+  var events=[],m2,evRe=/addEventListener\s*\(\s*["']([\w-]+)["']/g;
+  while((m2=evRe.exec(code))!==null)events.push(m2[1]);
+  var eventCounts={};events.forEach(function(e){eventCounts[e]=(eventCounts[e]||0)+1;});
+  var apis=[
+    ["querySelector",/querySelector\s*\(/g],["querySelectorAll",/querySelectorAll\s*\(/g],
+    ["getElementById",/getElementById\s*\(/g],["getElementsByClassName",/getElementsByClassName\s*\(/g],
+    ["innerHTML",/\.innerHTML\b/g],["outerHTML",/\.outerHTML\b/g],
+    ["document.write",/document\.write\s*\(/g],["eval",/\beval\s*\(/g],
+    ["new Function",/new\s+Function\s*\(/g],["insertAdjacentHTML",/insertAdjacentHTML\s*\(/g],
+    ["fetch",/\bfetch\s*\(/g],["XMLHttpRequest",/XMLHttpRequest/g],["WebSocket",/WebSocket\s*\(/g],
+    ["localStorage",/localStorage\b/g],["sessionStorage",/sessionStorage\b/g],
+    ["document.cookie",/document\.cookie\b/g],["console.*",/console\.\w+\s*\(/g],
+    ["alert",/\balert\s*\(/g],["confirm",/\bconfirm\s*\(/g],["prompt",/\bprompt\s*\(/g],
+    ["setTimeout(文字列)",/setTimeout\s*\(\s*["']/g],["setInterval(文字列)",/setInterval\s*\(\s*["']/g],
+    ["setTimeout",/setTimeout\s*\(/g],["setInterval",/setInterval\s*\(/g]
+  ].map(function(p){return {name:p[0],count:countMatches(code,p[1])};})
+   .filter(function(x){return x.count>0;});
+  var jqueryCount=countMatches(code,/\$\s*\(/g)+countMatches(code,/\$\.\w+\s*\(/g)+countMatches(code,/\bjQuery\s*\(/g);
+  var jqueryApis=names(/\$\.(\w+)\s*\(/g);
+  var hints=[];
+  if(/\bnew\s+Vue\s*\(|Vue\.createApp|createApp\s*\(/.test(code))hints.push("Vue.js");
+  if(/ReactDOM|React\.createElement|useState\s*\(|useEffect\s*\(/.test(code))hints.push("React");
+  if(/\bng-app\b|angular\.module|@Component/.test(code)||/\bng-[a-z]/.test(source))hints.push("Angular");
+  if(/\$\s*\(|\$\.\w+\s*\(|\bjQuery\b/.test(code))hints.push("jQuery");
+  if(/Alpine\.|x-data/.test(code)||/\bx-data\b/.test(source))hints.push("Alpine.js");
+  var todos=[];
+  var todoRe=/\b(TODO|FIXME|XXX|HACK)\b[:\s]*([^\n\r<]{0,80})/g,tm;
+  var todoSource=code+"\n"+(String(source).match(/<!--[\s\S]*?-->/g)||[]).join("\n");
+  while((tm=todoRe.exec(todoSource))!==null&&todos.length<30)todos.push(tm[1]+": "+tm[2].trim());
+  var codeLines=code.split("\n").filter(function(l){return l.trim().length>0;});
+  var avgLen=codeLines.length?codeLines.reduce(function(a,l){return a+l.length;},0)/codeLines.length:0;
+  var longLines=codeLines.filter(function(l){return l.length>300;}).length;
+  return {
+    inlineBlocks:inline.length,jsBlocks:jsInline.length,
+    inlineLines:lines,inlineBytes:byteLength(code),
+    external:(resources||[]).filter(function(r){return r.tag==="script";}),
+    functions:names(/function\s+([A-Za-z_$][\w$]*)\s*\(/g),
+    arrowCount:countMatches(code,/=>/g),
+    classes:names(/class\s+([A-Za-z_$][\w$]*)/g),
+    addEventListenerCount:countMatches(code,/addEventListener\s*\(/g),
+    events:eventCounts,apis:apis,
+    jqueryCount:jqueryCount,jqueryApis:jqueryApis,
+    frameworkHints:hints,todos:todos,secrets:detectSecrets(code),
+    minifiedLikely:avgLen>200||(codeLines.length>0&&longLines/codeLines.length>0.3),
+    avgLineLength:Math.round(avgLen),code:code
+  };
+}
+
+/* ---------- CSS解析 ---------- */
+function analyzeCss(source){
+  var blocks=extractBlocks(source,"style");
+  var css=blocks.map(function(b){return b.content;}).join("\n");
+  var noComments=css.replace(/\/\*[\s\S]*?\*\//g,"");
+  var selectors=[];
+  var ruleRe=/([^{}@]+)\{[^{}]*\}/g,m;
+  while((m=ruleRe.exec(noComments))!==null){
+    m[1].split(",").forEach(function(s){s=s.trim();if(s)selectors.push(s);});
+  }
+  var classes={};
+  selectors.forEach(function(sel){
+    var cm,cre=/\.(-?[A-Za-z_][\w-]*)/g;
+    while((cm=cre.exec(sel))!==null)classes[cm[1]]=(classes[cm[1]]||0)+1;
+  });
+  var varDefs={},varUses={};
+  var vm,vre=/(--[\w-]+)\s*:/g;
+  while((vm=vre.exec(noComments))!==null)varDefs[vm[1]]=(varDefs[vm[1]]||0)+1;
+  var ure=/var\(\s*(--[\w-]+)/g;
+  while((vm=ure.exec(noComments))!==null)varUses[vm[1]]=(varUses[vm[1]]||0)+1;
+  return {
+    blocks:blocks.length,bytes:byteLength(css),lines:css?css.split("\n").length:0,
+    rulesApprox:countMatches(noComments,/\{/g),selectors:selectors.length,
+    media:countMatches(noComments,/@media\b/g),imports:countMatches(noComments,/@import\b/g),
+    fontFace:countMatches(noComments,/@font-face\b/g),keyframes:countMatches(noComments,/@keyframes\b/g),
+    important:countMatches(noComments,/!important/g),
+    varDefs:varDefs,varUses:varUses,classes:classes,
+    importUrls:(css.match(/@import\s+(?:url\()?["']([^"']+)["']/g)||[])
+  };
+}
+
+/* ---------- フォーム / リンク / メディア ---------- */
+function analyzeFormsLinksMedia(source,occ){
+  occ=occ||extractTagOccurrences(source);
+  var clean=stripNonMarkup(source);
+  var forms=[];
+  var formRe=/<form\b([^>]*)>([\s\S]*?)<\/form\s*>/gi,fm;
+  while((fm=formRe.exec(clean))!==null){
+    var fa=parseAttrs(fm[1]),inner=fm[2],inputs=[];
+    var inRe=/<(input|select|textarea|button)\b((?:[^>"']|"[^"]*"|'[^']*')*?)>/gi,im;
+    while((im=inRe.exec(inner))!==null){
+      var ia=parseAttrs(im[2]);
+      inputs.push({tag:im[1].toLowerCase(),type:(ia.type||(im[1]==="input"?"text":"")).toLowerCase(),
+        name:ia.name||"",id:ia.id||"",required:"required" in ia,autocomplete:ia.autocomplete||"",
+        ariaLabel:ia["aria-label"]||""});
+    }
+    forms.push({action:fa.action||"",method:(fa.method||"get").toLowerCase(),inputs:inputs,
+      buttonsWithoutType:inputs.filter(function(i){return i.tag==="button"&&!i.type;}).length});
+  }
+  var links={total:0,internal:0,external:0,mailto:0,tel:0,anchor:0,emptyOrHash:0,blankNoNoopener:0,javascript:0};
+  var images=[],iframes=[],labelsFor={},headings=[],tabindexPositive=0,allInputs=[];
+  occ.forEach(function(o){
+    if(o.tag==="label"&&o.attrs.for)labelsFor[o.attrs.for]=true;
+    if(/^h[1-6]$/.test(o.tag))headings.push(parseInt(o.tag[1],10));
+    if(o.attrs.tabindex!==undefined&&parseInt(o.attrs.tabindex,10)>0)tabindexPositive++;
+    if(o.tag==="a"){
+      links.total++;
+      var href=o.attrs.href||"",c=classifyUrl(href);
+      if(!href||href==="#")links.emptyOrHash++;
+      else if(c.kind==="anchor")links.anchor++;
+      else if(c.kind==="mailto")links.mailto++;
+      else if(c.kind==="tel")links.tel++;
+      else if(c.kind==="javascript")links.javascript++;
+      else if(c.host)links.external++;
+      else links.internal++;
+      if((o.attrs.target||"").toLowerCase()==="_blank"&&!/noopener|noreferrer/.test((o.attrs.rel||"").toLowerCase()))
+        links.blankNoNoopener++;
+    }
+    if(o.tag==="img")images.push({src:o.attrs.src||"",alt:("alt" in o.attrs?o.attrs.alt:null),
+      loading:o.attrs.loading||"",width:o.attrs.width||"",height:o.attrs.height||""});
+    if(o.tag==="iframe")iframes.push({src:o.attrs.src||"",title:o.attrs.title||"",sandbox:("sandbox" in o.attrs)});
+    if(o.tag==="input"||o.tag==="select"||o.tag==="textarea"){
+      allInputs.push({tag:o.tag,type:(o.attrs.type||"text").toLowerCase(),name:o.attrs.name||"",
+        id:o.attrs.id||"",ariaLabel:o.attrs["aria-label"]||"",placeholder:o.attrs.placeholder||""});
+    }
+  });
+  /* <label>…<input>…</label> の包み込み形式も関連付けありとみなす */
+  var wrappedKeys={},labelRe=/<label\b[^>]*>([\s\S]*?)<\/label\s*>/gi,lm;
+  while((lm=labelRe.exec(clean))!==null){
+    var innerRe=/<(?:input|select|textarea)\b((?:[^>"']|"[^"]*"|'[^']*')*?)>/gi,im2;
+    while((im2=innerRe.exec(lm[1]))!==null){
+      var la=parseAttrs(im2[1]);
+      if(la.id)wrappedKeys["id:"+la.id]=true;
+      if(la.name)wrappedKeys["name:"+la.name]=true;
+    }
+  }
+  var inputsNoLabel=allInputs.filter(function(i){
+    if(["hidden","submit","button","reset","image"].indexOf(i.type)>=0)return false;
+    if(i.id&&labelsFor[i.id])return false;
+    if(i.id&&wrappedKeys["id:"+i.id])return false;
+    if(i.name&&wrappedKeys["name:"+i.name])return false;
+    return !i.ariaLabel;
+  });
+  var inputsNoName=allInputs.filter(function(i){
+    return ["submit","button","reset"].indexOf(i.type)<0&&!i.name;
+  });
+  return {forms:forms,links:links,images:images,iframes:iframes,headings:headings,
+    tabindexPositive:tabindexPositive,inputsNoLabel:inputsNoLabel,inputsNoName:inputsNoName,allInputs:allInputs};
+}
+
+/* ---------- 概要 ---------- */
+function analyzeOverview(source){
+  var s=String(source||"");
+  var doctype=(s.match(/<!DOCTYPE\s+([^>]+)>/i)||[])[1]||null;
+  var htmlTag=s.match(/<html\b([^>]*)>/i);
+  var htmlAttrs=htmlTag?parseAttrs(htmlTag[1]):{};
+  var charsetM=s.match(/<meta[^>]+charset\s*=\s*["']?([\w-]+)/i);
+  var charsetIdx=s.toLowerCase().indexOf("charset");
+  var titleM=s.match(/<title[^>]*>([\s\S]*?)<\/title\s*>/i);
+  function metaContent(re){var m=s.match(re);return m?m[1]:null;}
+  var og={};
+  var ogRe=/<meta[^>]+property\s*=\s*["'](og:[^"']+)["'][^>]*content\s*=\s*["']([^"']*)["']/gi,om;
+  while((om=ogRe.exec(s))!==null)og[om[1]]=om[2];
+  var ogRe2=/<meta[^>]+content\s*=\s*["']([^"']*)["'][^>]*property\s*=\s*["'](og:[^"']+)["']/gi;
+  while((om=ogRe2.exec(s))!==null)og[om[2]]=om[1];
+  return {
+    bytes:byteLength(s),lines:s?s.split("\n").length:0,
+    doctype:doctype,charset:charsetM?charsetM[1]:null,charsetLate:charsetIdx>1024,
+    lang:htmlAttrs.lang||null,title:titleM?titleM[1].trim():null,
+    viewport:metaContent(/<meta[^>]+name\s*=\s*["']viewport["'][^>]*content\s*=\s*["']([^"']*)["']/i),
+    description:metaContent(/<meta[^>]+name\s*=\s*["']description["'][^>]*content\s*=\s*["']([^"']*)["']/i),
+    og:og,comments:countMatches(s,/<!--/g),
+    nodeCount:null,maxDepth:null
+  };
+}
+/* ブラウザ: DOMParser不活性ドキュメントでノード数/深さ/ツリー取得 */
+function domStats(source){
+  if(typeof DOMParser==="undefined")return null;
+  try{
+    var doc=new DOMParser().parseFromString(String(source||""),"text/html");
+    var count=0,maxDepth=0;
+    function walk(node,depth){
+      count++;if(depth>maxDepth)maxDepth=depth;
+      for(var i=0;i<node.childNodes.length;i++)walk(node.childNodes[i],depth+1);
+    }
+    walk(doc,0);
+    function tree(node,depth){
+      if(node.nodeType!==1)return null;
+      var label=node.tagName.toLowerCase();
+      if(node.id)label+="#"+node.id;
+      if(node.className&&typeof node.className==="string"&&node.className.trim())
+        label+="."+node.className.trim().split(/\s+/).join(".");
+      var children=[];
+      if(depth<30){
+        for(var i=0;i<node.children.length&&children.length<500;i++){
+          var t=tree(node.children[i],depth+1);if(t)children.push(t);
+        }
+      }
+      return {label:label,children:children};
+    }
+    return {nodeCount:count,maxDepth:maxDepth,tree:doc.documentElement?tree(doc.documentElement,0):null};
+  }catch(e){return null;}
+}
+var VOID_TAGS={area:1,base:1,br:1,col:1,embed:1,hr:1,img:1,input:1,link:1,meta:1,param:1,source:1,track:1,wbr:1};
+function fallbackTree(source){
+  var occ=extractTagOccurrences(source);
+  var root={label:"(root)",children:[]},stack=[root],maxDepth=0;
+  occ.forEach(function(o){
+    var label=o.tag+(o.attrs.id?"#"+o.attrs.id:"")+(o.attrs.class?"."+o.attrs.class.trim().split(/\s+/).join("."):"");
+    var node={label:label,children:[]};
+    stack[stack.length-1].children.push(node);
+    if(!VOID_TAGS[o.tag]&&!o.selfClosing){stack.push(node);if(stack.length>maxDepth)maxDepth=stack.length;}
+  });
+  return {tree:root.children[0]||root,maxDepth:maxDepth,nodeCount:occ.length};
+}
+
+/* ---------- 品質チェック ---------- */
+function detectIssues(ctx){
+  var issues=[];
+  function add(sev,cat,title,detail,fix,loc){
+    issues.push({severity:sev,category:cat,title:title,detail:detail||"",fix:fix||"",location:loc||""});
+  }
+  var ov=ctx.overview,src=ctx.source;
+  if(!ov.lang)add("高","アクセシビリティ","html要素にlang属性がない","スクリーンリーダーが言語を判定できません。",'<html lang="ja"> を付ける',"html");
+  if(!ov.title)add("高","SEO/品質","titleがない、または空","タブ・検索結果に表示されません。","内容を表すtitleを付ける","title");
+  if(!ov.charset)add("中","品質","charset宣言がない","文字化けの原因になります。",'<meta charset="UTF-8"> をhead先頭に置く',"head");
+  else if(ov.charsetLate)add("低","品質","charset宣言が遅い（先頭1024バイト以降）","ブラウザが再解析する場合があります。","headの先頭付近へ移動する","meta charset");
+  if(!ov.viewport)add("中","モバイル","meta viewportがない","スマホで縮小表示になります。",'<meta name="viewport" content="width=device-width, initial-scale=1">',"head");
+  if(!ov.description)add("低","SEO","meta descriptionがない","","検索結果向けに概要を書く","head");
+  if(!ov.doctype)add("中","品質","DOCTYPE宣言がない","互換モードで描画される恐れがあります。","<!DOCTYPE html> を先頭に置く","1行目");
+  ctx.tags.duplicateIds.forEach(function(d){
+    add("高","品質","idの重複: "+d.id,d.count+"回使用されています。getElementByIdやlabel関連付けが壊れます。",
+      "idを一意にする","id=\""+d.id+"\" 約"+(findLine(src,'id="'+d.id+'"')||"?")+"行目");
+  });
+  var altMissing=ctx.flm.images.filter(function(i){return i.alt===null;});
+  if(altMissing.length)add("高","アクセシビリティ","alt属性のないimgが"+altMissing.length+"件",
+    altMissing.slice(0,3).map(function(i){return i.src;}).join(", "),"代替テキストを付ける（装飾画像は alt=\"\"）","img");
+  var altEmpty=ctx.flm.images.filter(function(i){return i.alt==="";});
+  if(altEmpty.length)add("低","アクセシビリティ","alt=\"\"（空）のimgが"+altEmpty.length+"件","装飾画像なら問題ありません。","","img");
+  if(ctx.flm.inputsNoLabel.length)add("中","アクセシビリティ","labelと関連付いていない入力欄が"+ctx.flm.inputsNoLabel.length+"件",
+    ctx.flm.inputsNoLabel.slice(0,5).map(function(i){return i.tag+"["+i.type+"]"+(i.id?"#"+i.id:"");}).join(", "),
+    "<label for=\"id\"> または aria-label を付ける","input");
+  var h=ctx.flm.headings,h1=h.filter(function(x){return x===1;}).length;
+  if(h1===0)add("中","アクセシビリティ","h1がない","","ページ主題のh1を1つ置く","見出し");
+  if(h1>1)add("低","アクセシビリティ","h1が"+h1+"個ある","","原則1つに絞る","見出し");
+  for(var i=1;i<h.length;i++){
+    if(h[i]>h[i-1]+1){add("中","アクセシビリティ","見出しレベルの飛び（h"+h[i-1]+"→h"+h[i]+"）","","レベルを順に下げる","見出し");break;}
+  }
+  ctx.flm.forms.forEach(function(f,idx){
+    if(f.buttonsWithoutType)add("低","フォーム","form内のtypeなしbuttonが"+f.buttonsWithoutType+"件（フォーム#"+(idx+1)+"）",
+      "デフォルトでsubmitになります。",'type="button" か type="submit" を明示する',"form");
+  });
+  if(ctx.flm.inputsNoName.length)add("中","フォーム","name属性のない入力欄が"+ctx.flm.inputsNoName.length+"件",
+    "送信データに含まれません。","nameを付ける","input");
+  if(ctx.flm.links.emptyOrHash)add("低","リンク","空または「#」のリンクが"+ctx.flm.links.emptyOrHash+"件","","実URLにするかbutton化する","a");
+  if(ctx.flm.links.javascript)add("中","リンク","javascript: リンクが"+ctx.flm.links.javascript+"件","","イベントリスナーに置き換える","a");
+  if(ctx.flm.links.blankNoNoopener)add("中","セキュリティ","target=_blankでrel=noopenerなしが"+ctx.flm.links.blankNoNoopener+"件",
+    "遷移先からwindow.openerを操作される恐れ。",'rel="noopener noreferrer" を付ける',"a");
+  if(ctx.flm.tabindexPositive)add("中","アクセシビリティ","正のtabindexが"+ctx.flm.tabindexPositive+"件","タブ順序が崩れます。","tabindex=\"0\" かDOM順で調整する","tabindex");
+  ctx.flm.iframes.forEach(function(f){
+    if(!f.title)add("中","アクセシビリティ","titleのないiframe","スクリーンリーダーで内容が分かりません。","title属性を付ける","iframe "+f.src);
+  });
+  var dep=Object.keys(ctx.tags.deprecated);
+  if(dep.length)add("中","品質","非推奨タグの使用: "+dep.map(function(t){return t+"×"+ctx.tags.deprecated[t];}).join(", "),
+    "","CSSや意味的タグに置き換える",dep[0]);
+  if(ctx.tags.handlers.length)add("中","保守性","インラインイベントハンドラが"+ctx.tags.handlers.length+"件",
+    ctx.tags.handlers.slice(0,5).map(function(x){return x.tag+" "+x.attr;}).join(", "),
+    "addEventListenerへ移す（CSP対応にも有効）","on*属性");
+  if(ctx.tags.inlineStyleCount>=10)add("低","保守性","インラインstyleが"+ctx.tags.inlineStyleCount+"件","","CSSクラスへ切り出す","style属性");
+  var apiMap={};ctx.js.apis.forEach(function(a){apiMap[a.name]=a.count;});
+  if(apiMap["document.write"])add("高","JavaScript","document.writeの使用（"+apiMap["document.write"]+"件）",
+    "描画ブロック・XSSの温床。","DOM操作に置き換える","document.write 約"+(findLine(src,"document.write")||"?")+"行目");
+  if(apiMap["eval"])add("高","セキュリティ","evalの使用（"+apiMap["eval"]+"件）","任意コード実行の危険。","JSON.parse等に置き換える","eval 約"+(findLine(src,"eval(")||"?")+"行目");
+  if(apiMap["new Function"])add("高","セキュリティ","new Functionの使用（"+apiMap["new Function"]+"件）","","通常の関数定義に置き換える","new Function");
+  if(apiMap["innerHTML"])add("中","セキュリティ","innerHTMLへの代入（"+apiMap["innerHTML"]+"件）",
+    "未エスケープ入力だとXSSになります。","textContentかエスケープ済み文字列を使う","innerHTML");
+  if(apiMap["setTimeout(文字列)"])add("中","JavaScript","文字列を渡すsetTimeout（"+apiMap["setTimeout(文字列)"]+"件）","eval相当です。","関数を渡す","setTimeout");
+  if(ctx.js.secrets.length)add("高","セキュリティ","秘密情報らしきリテラルが"+ctx.js.secrets.length+"件（値はマスク表示）",
+    ctx.js.secrets.map(function(s){return s.key+"="+s.masked;}).join(", "),
+    "クライアント側に秘密を置かない。サーバー側へ移し、漏れた値は失効させる","インラインscript");
+  ctx.resources.resources.forEach(function(r){
+    if(r.mixedContent)add("高","セキュリティ","混合コンテンツ（http://）: "+r.url,
+      "HTTPSページではブロックされます。","https:// に変更する",r.tag+" 約"+(r.line||"?")+"行目");
+    if(r.protocolRelative)add("低","品質","プロトコル相対URL: "+r.url,"","https:// を明示する",r.tag);
+    if((r.tag==="script"||(r.tag==="link"&&r.type==="CSS"))&&(r.kind==="https"||r.kind==="http"||r.protocolRelative)&&!r.integrity)
+      add("中","セキュリティ","SRI（integrity）なしの外部"+r.type+": "+(r.library||r.url),
+        "CDN改ざん時に検知できません。",'integrity="sha384-…" と crossorigin を付ける',r.tag+" 約"+(r.line||"?")+"行目");
+    if(r.renderBlocking&&r.url)add("中","パフォーマンス","描画ブロックするhead内script: "+(r.library||r.url),
+      "","async/deferを付けるかbody末尾へ移す","script 約"+(r.line||"?")+"行目");
+  });
+  ctx.resources.duplicates.forEach(function(d){
+    add("中","パフォーマンス","同一リソースの重複読込: "+d.url,d.count+"回読み込まれています。","1回にまとめる","resource");
+  });
+  ctx.resources.conflicts.forEach(function(c){
+    add("高","ライブラリ","バージョン競合: "+c.library+" ("+c.versions.join(" / ")+")",
+      "後から読み込んだ版が上書きし、プラグインが壊れる恐れ。","1バージョンに統一する","script/link");
+  });
+  var order={"高":0,"中":1,"低":2};
+  issues.sort(function(a,b){return order[a.severity]-order[b.severity];});
+  return issues;
+}
+function scoreIssues(issues){
+  var penalty=0,counts={"高":0,"中":0,"低":0};
+  issues.forEach(function(i){
+    counts[i.severity]=(counts[i.severity]||0)+1;
+    penalty+=i.severity==="高"?5:(i.severity==="中"?2:0.5);
+  });
+  var score=Math.max(0,Math.round(100-penalty));
+  var grade=score>=90?"S":score>=80?"A":score>=65?"B":score>=50?"C":"D";
+  return {score:score,grade:grade,counts:counts};
+}
+
+/* ---------- 総合解析 ---------- */
+function analyzeSource(name,source){
+  source=String(source||"");
+  var overview=analyzeOverview(source);
+  var css=analyzeCss(source);
+  var tags=analyzeTags(source,css.classes);
+  var resources=extractResources(source);
+  var js=analyzeJs(source,resources.resources);
+  var flm=analyzeFormsLinksMedia(source,tags.occurrences);
+  var ds=domStats(source);
+  var treeData,maxDepth,nodeCount;
+  if(ds){treeData=ds.tree;maxDepth=ds.maxDepth;nodeCount=ds.nodeCount;}
+  else{var fb=fallbackTree(source);treeData=fb.tree;maxDepth=fb.maxDepth;nodeCount=fb.nodeCount;}
+  overview.nodeCount=nodeCount;overview.maxDepth=maxDepth;
+  var ctx={source:source,overview:overview,css:css,tags:tags,resources:resources,js:js,flm:flm};
+  var issues=detectIssues(ctx);
+  var sc=scoreIssues(issues);
+  /* occurrences / code は重いので保持するがエクスポート時に除外 */
+  return {name:name,overview:overview,css:css,tags:tags,resources:resources,js:js,flm:flm,
+    issues:issues,score:sc.score,grade:sc.grade,issueCounts:sc.counts,tree:treeData};
+}
+function aggregateFiles(files){
+  var libMap={},tagTotals={},rows=[];
+  files.forEach(function(f){
+    var a=f.analysis;
+    rows.push({name:f.name,score:a.score,grade:a.grade,issues:a.issues.length,
+      high:a.issueCounts["高"]||0,mid:a.issueCounts["中"]||0,low:a.issueCounts["低"]||0,
+      bytes:a.overview.bytes,tags:a.tags.total,
+      libraries:a.resources.resources.filter(function(r){return r.library;}).length});
+    Object.keys(a.tags.counts).forEach(function(t){tagTotals[t]=(tagTotals[t]||0)+a.tags.counts[t];});
+    a.resources.resources.forEach(function(r){
+      if(!r.library)return;
+      libMap[r.library]=libMap[r.library]||{};
+      var v=r.version||"(不明)";
+      libMap[r.library][v]=libMap[r.library][v]||[];
+      if(libMap[r.library][v].indexOf(f.name)<0)libMap[r.library][v].push(f.name);
+    });
+  });
+  var libRows=Object.keys(libMap).sort().map(function(lib){
+    var versions=Object.keys(libMap[lib]).sort();
+    return {library:lib,versions:versions,
+      detail:versions.map(function(v){return v+"（"+libMap[lib][v].join(", ")+"）";}).join(" / "),
+      conflict:versions.filter(function(v){return v!=="(不明)";}).length>1};
+  });
+  return {rows:rows,tagTotals:tagTotals,libraries:libRows,
+    conflicts:libRows.filter(function(r){return r.conflict;})};
+}
+
+/* ---------- エクスポート生成（純粋関数） ---------- */
+function csvCell(v){
+  var s=String(v==null?"":v);
+  if(/[",\n\r]/.test(s))s='"'+s.replace(/"/g,'""')+'"';
+  return s;
+}
+function generateCsv(files){
+  var lines=[];
+  lines.push("# ライブラリ/リソース");
+  lines.push(["ファイル","タグ","種別","ライブラリ","バージョン","URL","区分","CDN","SRI","async","defer","描画ブロック","混合コンテンツ","重複"].map(csvCell).join(","));
+  files.forEach(function(f){
+    f.analysis.resources.resources.forEach(function(r){
+      lines.push([f.name,r.tag,r.type,r.library||"",r.version||"",r.url,r.kind,r.isCdn?"はい":"",r.integrity?"あり":"なし",
+        r.async?"async":"",r.defer?"defer":"",r.renderBlocking?"はい":"",r.mixedContent?"はい":"",r.duplicate?"はい":""].map(csvCell).join(","));
+    });
+  });
+  lines.push("");
+  lines.push("# タグ使用数");
+  lines.push(["ファイル","タグ","回数"].map(csvCell).join(","));
+  files.forEach(function(f){
+    sortedEntries(f.analysis.tags.counts).forEach(function(e){
+      lines.push([f.name,e[0],e[1]].map(csvCell).join(","));
+    });
+  });
+  lines.push("");
+  lines.push("# 品質課題");
+  lines.push(["ファイル","重要度","分類","課題","詳細","修正案","場所"].map(csvCell).join(","));
+  files.forEach(function(f){
+    f.analysis.issues.forEach(function(i){
+      lines.push([f.name,i.severity,i.category,i.title,i.detail,i.fix,i.location].map(csvCell).join(","));
+    });
+  });
+  lines.push("");
+  lines.push("# 概要");
+  lines.push(["ファイル","スコア","グレード","サイズ(byte)","行数","課題数","備考"].map(csvCell).join(","));
+  files.forEach(function(f){
+    lines.push([f.name,f.analysis.score,f.analysis.grade,f.analysis.overview.bytes,
+      f.analysis.overview.lines,f.analysis.issues.length,f.notes||""].map(csvCell).join(","));
+  });
+  return lines.join("\r\n")+"\r\n";
+}
+function mdCell(v){return String(v==null?"":v).replace(/\|/g,"\\|").replace(/\n/g," ");}
+function generateMarkdown(files,opts){
+  opts=opts||{};
+  var out=["# HTML静的解析レポート","", "生成日時: "+new Date().toLocaleString("ja-JP"),""];
+  files.forEach(function(f){
+    var a=f.analysis,ov=a.overview;
+    out.push("## "+f.name,"");
+    out.push("- スコア: **"+a.score+" / 100（"+a.grade+"）** 課題 "+a.issues.length+"件（高"+(a.issueCounts["高"]||0)+"・中"+(a.issueCounts["中"]||0)+"・低"+(a.issueCounts["低"]||0)+"）");
+    out.push("- サイズ: "+fmtBytes(ov.bytes)+" / "+ov.lines+"行 / DOMノード "+ov.nodeCount+" / 最大深さ "+ov.maxDepth);
+    out.push("- title: "+(ov.title||"(なし)")+" / lang: "+(ov.lang||"(なし)")+" / charset: "+(ov.charset||"(なし)"));
+    if(opts.includeNotes&&f.notes)out.push("- 備考: "+f.notes);
+    out.push("","### 外部ライブラリ/リソース","");
+    out.push("| 種別 | ライブラリ | バージョン | URL | SRI | 備考 |","|---|---|---|---|---|---|");
+    a.resources.resources.forEach(function(r){
+      var note=[r.isCdn?"CDN":"",r.renderBlocking?"描画ブロック":"",r.mixedContent?"混合コンテンツ":"",r.duplicate?"重複":""].filter(Boolean).join(" ");
+      out.push("| "+[r.type,r.library||"-",r.version||"-",mdCell(r.url),r.integrity?"あり":"なし",note].join(" | ")+" |");
+    });
+    out.push("","### タグ使用数（上位20）","");
+    out.push(sortedEntries(a.tags.counts).slice(0,20).map(function(e){return e[0]+"×"+e[1];}).join(", ")||"(なし)");
+    out.push("","### JavaScript","");
+    out.push("- インラインscript: "+a.js.jsBlocks+"ブロック / "+a.js.inlineLines+"行 / 外部script: "+a.js.external.length+"件");
+    out.push("- 関数: "+(a.js.functions.join(", ")||"(なし)")+" / アロー関数: "+a.js.arrowCount+" / class: "+(a.js.classes.join(", ")||"(なし)"));
+    out.push("- API: "+(a.js.apis.map(function(x){return x.name+"×"+x.count;}).join(", ")||"(なし)"));
+    out.push("- フレームワーク兆候: "+(a.js.frameworkHints.join(", ")||"(なし)"));
+    out.push("","### 品質課題","");
+    out.push("| 重要度 | 分類 | 課題 | 修正案 | 場所 |","|---|---|---|---|---|");
+    a.issues.forEach(function(i){
+      out.push("| "+[i.severity,i.category,mdCell(i.title),mdCell(i.fix),mdCell(i.location)].join(" | ")+" |");
+    });
+    if(opts.includeSource){
+      out.push("","### ソース（秘密情報はマスク済み）","","```html",maskSecretsInText(f.source),"```");
+    }
+    out.push("");
+  });
+  if(files.length>1){
+    var agg=aggregateFiles(files);
+    out.push("## 複数ファイル比較","","| ファイル | スコア | 課題 | サイズ |","|---|---|---|---|");
+    agg.rows.forEach(function(r){out.push("| "+[mdCell(r.name),r.score+" ("+r.grade+")",r.issues,fmtBytes(r.bytes)].join(" | ")+" |");});
+    out.push("","### ライブラリ横断","");
+    agg.libraries.forEach(function(l){out.push("- "+l.library+": "+l.detail+(l.conflict?" ⚠バージョン競合":""));});
+  }
+  return out.join("\n")+"\n";
+}
+function generateHtmlReport(files,opts){
+  opts=opts||{};
+  var body=["<h1>HTML静的解析レポート</h1>","<p>生成日時: "+escapeHtml(new Date().toLocaleString("ja-JP"))+"</p>"];
+  files.forEach(function(f){
+    var a=f.analysis,ov=a.overview;
+    body.push("<h2>"+escapeHtml(f.name)+"</h2>");
+    body.push("<p>スコア <strong>"+a.score+" / 100（"+escapeHtml(a.grade)+"）</strong> 課題"+a.issues.length+"件 / "+
+      escapeHtml(fmtBytes(ov.bytes))+" / "+ov.lines+"行 / title: "+escapeHtml(ov.title||"(なし)")+"</p>");
+    if(opts.includeNotes&&f.notes)body.push("<p>備考: "+escapeHtml(f.notes)+"</p>");
+    body.push("<h3>外部ライブラリ/リソース</h3><table><tr><th>種別</th><th>ライブラリ</th><th>バージョン</th><th>URL</th><th>SRI</th></tr>");
+    a.resources.resources.forEach(function(r){
+      body.push("<tr><td>"+escapeHtml(r.type)+"</td><td>"+escapeHtml(r.library||"-")+"</td><td>"+
+        escapeHtml(r.version||"-")+"</td><td>"+escapeHtml(r.url)+"</td><td>"+(r.integrity?"あり":"なし")+"</td></tr>");
+    });
+    body.push("</table><h3>タグ使用数（上位20）</h3><p>"+
+      escapeHtml(sortedEntries(a.tags.counts).slice(0,20).map(function(e){return e[0]+"×"+e[1];}).join(", "))+"</p>");
+    body.push("<h3>品質課題</h3><table><tr><th>重要度</th><th>分類</th><th>課題</th><th>詳細</th><th>修正案</th><th>場所</th></tr>");
+    a.issues.forEach(function(i){
+      body.push("<tr><td>"+escapeHtml(i.severity)+"</td><td>"+escapeHtml(i.category)+"</td><td>"+escapeHtml(i.title)+
+        "</td><td>"+escapeHtml(i.detail)+"</td><td>"+escapeHtml(i.fix)+"</td><td>"+escapeHtml(i.location)+"</td></tr>");
+    });
+    body.push("</table>");
+    if(opts.includeSource)body.push("<h3>ソース（秘密情報はマスク済み）</h3><pre>"+escapeHtml(maskSecretsInText(f.source))+"</pre>");
+  });
+  if(files.length>1){
+    var agg=aggregateFiles(files);
+    body.push("<h2>複数ファイル比較</h2><table><tr><th>ファイル</th><th>スコア</th><th>課題</th></tr>");
+    agg.rows.forEach(function(r){body.push("<tr><td>"+escapeHtml(r.name)+"</td><td>"+r.score+" ("+escapeHtml(r.grade)+")</td><td>"+r.issues+"</td></tr>");});
+    body.push("</table><h3>ライブラリ横断</h3><ul>");
+    agg.libraries.forEach(function(l){body.push("<li>"+escapeHtml(l.library)+": "+escapeHtml(l.detail)+(l.conflict?" ⚠バージョン競合":"")+"</li>");});
+    body.push("</ul>");
+  }
+  return "<!DOCTYPE html>\n<html lang=\"ja\"><head><meta charset=\"UTF-8\">"+
+    "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"+
+    "<title>HTML静的解析レポート</title><style>body{font-family:sans-serif;margin:24px;color:#1c2733;line-height:1.6}"+
+    "table{border-collapse:collapse;width:100%;margin:8px 0}th,td{border:1px solid #ccd;padding:5px 8px;text-align:left;word-break:break-all}"+
+    "th{background:#eef3f9}pre{background:#0f1c2b;color:#dce9f7;padding:12px;overflow:auto}@media print{body{margin:8px}}</style></head><body>"+
+    body.join("\n")+"</body></html>\n";
+}
+function sanitizeForJson(f,opts){
+  var a=f.analysis;
+  var copy=JSON.parse(JSON.stringify({
+    name:f.name,notes:(opts&&opts.includeNotes)?(f.notes||""):"",
+    overview:a.overview,score:a.score,grade:a.grade,issueCounts:a.issueCounts,
+    resources:a.resources,
+    tags:{counts:a.tags.counts,total:a.tags.total,unique:a.tags.unique,semantic:a.tags.semantic,
+      deprecated:a.tags.deprecated,custom:a.tags.custom,ids:a.tags.ids,duplicateIds:a.tags.duplicateIds,
+      classes:a.tags.classes,unusedCssClasses:a.tags.unusedCssClasses,undefinedClasses:a.tags.undefinedClasses,
+      inlineStyleCount:a.tags.inlineStyleCount,handlers:a.tags.handlers},
+    js:{inlineBlocks:a.js.inlineBlocks,jsBlocks:a.js.jsBlocks,inlineLines:a.js.inlineLines,inlineBytes:a.js.inlineBytes,
+      functions:a.js.functions,arrowCount:a.js.arrowCount,classes:a.js.classes,
+      addEventListenerCount:a.js.addEventListenerCount,events:a.js.events,apis:a.js.apis,
+      jqueryCount:a.js.jqueryCount,jqueryApis:a.js.jqueryApis,frameworkHints:a.js.frameworkHints,
+      todos:a.js.todos,secrets:a.js.secrets,minifiedLikely:a.js.minifiedLikely},
+    css:a.css,formsLinksMedia:a.flm,issues:a.issues
+  }));
+  if(opts&&opts.includeSource)copy.source=maskSecretsInText(f.source);
+  return copy;
+}
+function generateJson(files,opts){
+  return JSON.stringify({generatedAt:new Date().toISOString(),
+    files:files.map(function(f){return sanitizeForJson(f,opts);}),
+    aggregate:files.length>1?aggregateFiles(files):null},null,2);
+}
+/* UTF-8で厳密デコードし、失敗したらShift_JIS */
+function decodeBuffer(buffer){
+  try{return {text:new TextDecoder("utf-8",{fatal:true}).decode(buffer),encoding:"UTF-8"};}
+  catch(e){
+    try{return {text:new TextDecoder("shift_jis").decode(buffer),encoding:"Shift_JIS"};}
+    catch(e2){return {text:new TextDecoder("utf-8").decode(buffer),encoding:"UTF-8(置換あり)"};}
+  }
+}
+function datedFilename(base,ext){
+  var d=new Date(),p=function(n){return String(n).padStart(2,"0");};
+  return base+"_"+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"_"+p(d.getHours())+p(d.getMinutes())+"."+ext;
+}
+
+/* ---------- ブラウザUI ---------- */
+var state={files:[],activeId:null,settings:{includeSource:false,includeNotes:true,csvBom:true,autoSample:true},notesByName:{}};
+var SETTINGS_KEY="htmlAnalyzerSettingsV1",NOTES_KEY="htmlAnalyzerNotesV1";
+function $(id){return document.getElementById(id);}
+function loadPersisted(){
+  try{
+    var s=JSON.parse(localStorage.getItem(SETTINGS_KEY)||"null");
+    if(s)Object.assign(state.settings,s);
+    state.notesByName=JSON.parse(localStorage.getItem(NOTES_KEY)||"{}")||{};
+  }catch(e){/* localStorage不可でも続行 */}
+}
+function persist(){
+  try{
+    localStorage.setItem(SETTINGS_KEY,JSON.stringify(state.settings));
+    localStorage.setItem(NOTES_KEY,JSON.stringify(state.notesByName));
+  }catch(e){setStatus("localStorageへの保存に失敗しました（容量超過の可能性）。解析自体は続行できます。");}
+}
+function setStatus(msg){var el=$("inputStatus");if(el)el.textContent=msg;}
+function addFile(name,source,encoding){
+  var id="f"+Date.now()+"_"+Math.random().toString(36).slice(2,8);
+  var f={id:id,name:name,source:source,encoding:encoding||"UTF-8",
+    notes:state.notesByName[name]||"",analysis:analyzeSource(name,source)};
+  state.files.push(f);state.activeId=id;
+  renderAll();
+  return f;
+}
+function activeFile(){
+  return state.files.filter(function(f){return f.id===state.activeId;})[0]||state.files[0]||null;
+}
+function tableHtml(headers,rows){
+  if(!rows.length)return '<div class="empty">（なし）</div>';
+  var h="<div class=\"scroll\"><table><thead><tr>"+headers.map(function(x){return "<th>"+escapeHtml(x)+"</th>";}).join("")+"</tr></thead><tbody>";
+  rows.forEach(function(r){
+    h+="<tr>"+r.map(function(c){
+      if(c&&typeof c==="object"&&c.html!==undefined)return "<td>"+c.html+"</td>";
+      return "<td>"+escapeHtml(c)+"</td>";
+    }).join("")+"</tr>";
+  });
+  return h+"</tbody></table></div>";
+}
+function chips(list,cls){
+  if(!list||!list.length)return '<span class="muted">（なし）</span>';
+  return list.map(function(x){return '<span class="chip '+(cls||"")+'">'+escapeHtml(x)+"</span>";}).join("");
+}
+function card(k,v,small){return '<div class="card"><div class="k">'+escapeHtml(k)+'</div><div class="v'+(small?" small":"")+'">'+escapeHtml(v)+"</div></div>";}
+function treeHtml(node,depth){
+  if(!node)return '<div class="empty">（なし）</div>';
+  var label=escapeHtml(node.label);
+  if(!node.children||!node.children.length)
+    return '<details class="'+(depth===0?"tree-root":"")+'"><summary>'+label+"</summary></details>";
+  return '<details class="'+(depth===0?"tree-root":"")+'"'+(depth<3?" open":"")+'><summary>'+label+
+    ' <span class="muted">('+node.children.length+')</span></summary>'+
+    node.children.map(function(c){return treeHtml(c,depth+1);}).join("")+"</details>";
+}
+function sourceHtml(source,query){
+  var lines=String(source).split("\n");
+  var q=query?escapeHtml(query):"";
+  return lines.map(function(line,i){
+    var esc=escapeHtml(line);
+    if(q){
+      esc=esc.replace(new RegExp(escapeRegExp(q),"gi"),function(m){return "<mark>"+m+"</mark>";});
+    }
+    return '<span class="lineno">'+String(i+1).padStart(4," ")+"</span>  "+esc;
+  }).join("\n");
+}
+function renderTabs(){
+  var el=$("fileTabs");
+  el.innerHTML=state.files.map(function(f){
+    return '<button type="button" data-file-id="'+escapeHtml(f.id)+'" class="'+(f.id===state.activeId?"active":"")+'">'+
+      escapeHtml(f.name)+' <span class="muted">'+f.analysis.score+"点</span>"+
+      '<span class="x" data-close-id="'+escapeHtml(f.id)+'" title="閉じる">×</span></button>';
+  }).join("");
+  Array.prototype.forEach.call(el.querySelectorAll("button[data-file-id]"),function(btn){
+    btn.addEventListener("click",function(ev){
+      var closeId=ev.target.getAttribute&&ev.target.getAttribute("data-close-id");
+      if(closeId){
+        ev.stopPropagation();
+        var f=state.files.filter(function(x){return x.id===closeId;})[0];
+        if(f&&confirm("「"+f.name+"」を閉じますか？")){
+          state.files=state.files.filter(function(x){return x.id!==closeId;});
+          if(state.activeId===closeId)state.activeId=state.files.length?state.files[0].id:null;
+          renderAll();
+        }
+        return;
+      }
+      state.activeId=btn.getAttribute("data-file-id");renderAll();
+    });
+  });
+}
+function renderCompare(){
+  var el=$("compareArea");
+  if(state.files.length<2){
+    el.innerHTML='<div class="empty">2ファイル以上読み込むと、ライブラリのバージョン競合・タグ合計・課題数・スコアを比較します。</div>';
+    return;
+  }
+  var agg=aggregateFiles(state.files);
+  var h="<h3>ファイル別サマリ</h3>"+tableHtml(["ファイル","スコア","課題(高/中/低)","サイズ","タグ総数","ライブラリ数"],
+    agg.rows.map(function(r){return [r.name,r.score+" ("+r.grade+")",r.issues+" ("+r.high+"/"+r.mid+"/"+r.low+")",fmtBytes(r.bytes),r.tags,r.libraries];}));
+  h+="<h3>ライブラリ横断（ファイル間のバージョン競合）</h3>"+tableHtml(["ライブラリ","バージョン / ファイル","競合"],
+    agg.libraries.map(function(l){return [l.library,l.detail,l.conflict?{html:'<span class="chip bad">競合あり</span>'}:"-"];}));
+  h+="<h3>タグ合計（上位30）</h3><p>"+chips(sortedEntries(agg.tagTotals).slice(0,30).map(function(e){return e[0]+"×"+e[1];}))+"</p>";
+  el.innerHTML=h;
+}
+function renderAll(){
+  renderTabs();renderCompare();
+  var area=$("resultArea"),f=activeFile();
+  if(!f){area.innerHTML='<section class="panel"><div class="empty">ファイルを選択するか、ソースを貼り付けてください。</div></section>';return;}
+  var a=f.analysis,ov=a.overview,res=a.resources,tags=a.tags,js=a.js,css=a.css,flm=a.flm;
+  var h="";
+  /* 概要 */
+  h+='<section class="panel" id="secOverview"><h2>概要: '+escapeHtml(f.name)+
+    ' <span class="muted">('+escapeHtml(f.encoding)+')</span></h2>';
+  h+='<div class="cards">'+
+    '<div class="card"><div class="k">品質スコア</div><div class="score">'+a.score+'<span style="font-size:15px"> /100</span> <span class="grade">'+escapeHtml(a.grade)+'</span></div>'+
+    '<div class="muted">課題 '+a.issues.length+'件（高'+(a.issueCounts["高"]||0)+'・中'+(a.issueCounts["中"]||0)+'・低'+(a.issueCounts["低"]||0)+'）</div></div>'+
+    card("ファイルサイズ",fmtBytes(ov.bytes))+card("行数",ov.lines)+
+    card("DOMノード数",ov.nodeCount)+card("最大深さ",ov.maxDepth)+
+    card("タグ総数 / 種類",tags.total+" / "+tags.unique)+card("コメント数",ov.comments)+
+    card("外部リソース",res.resources.length)+card("検出ライブラリ",res.resources.filter(function(r){return r.library;}).length)+
+    "</div>";
+  var ogText=Object.keys(ov.og).map(function(k){return k+"="+ov.og[k];}).join(" / ");
+  h+='<dl class="kv" style="margin-top:12px">'+
+    "<dt>DOCTYPE</dt><dd>"+escapeHtml(ov.doctype||"(なし)")+"</dd>"+
+    "<dt>charset</dt><dd>"+escapeHtml(ov.charset||"(なし)")+(ov.charsetLate?' <span class="chip warn">宣言が遅い</span>':"")+"</dd>"+
+    "<dt>lang</dt><dd>"+escapeHtml(ov.lang||"(なし)")+"</dd>"+
+    "<dt>title</dt><dd>"+escapeHtml(ov.title||"(なし)")+"</dd>"+
+    "<dt>meta viewport</dt><dd>"+escapeHtml(ov.viewport||"(なし)")+"</dd>"+
+    "<dt>meta description</dt><dd>"+escapeHtml(ov.description||"(なし)")+"</dd>"+
+    "<dt>OGP</dt><dd>"+escapeHtml(ogText||"(なし)")+"</dd></dl>";
+  h+='<h3>備考（このファイル）</h3><textarea class="notes" id="notesArea" placeholder="備考を入力（レポートに含まれます）"></textarea></section>';
+  /* リソース */
+  h+='<section class="panel" id="secResources"><h2>外部ライブラリ / リソース抽出</h2>';
+  if(res.conflicts.length)h+='<p>'+res.conflicts.map(function(c){
+    return '<span class="chip bad">バージョン競合: '+escapeHtml(c.library)+" "+escapeHtml(c.versions.join(" / "))+"</span>";}).join("")+"</p>";
+  if(res.duplicates.length)h+='<p>'+res.duplicates.map(function(d){
+    return '<span class="chip warn">重複読込×'+d.count+": "+escapeHtml(d.url)+"</span>";}).join("")+"</p>";
+  h+=tableHtml(["タグ","種別","ライブラリ","Ver","URL","区分","SRI","async/defer","警告"],
+    res.resources.map(function(r){
+      var warn=[];
+      if(r.isCdn)warn.push("CDN");
+      if(r.renderBlocking)warn.push("描画ブロック");
+      if(r.mixedContent)warn.push("混合コンテンツ");
+      if(r.protocolRelative)warn.push("プロトコル相対");
+      if(r.duplicate)warn.push("重複");
+      return [r.tag,r.type,r.library||"-",r.version||"-",r.url,
+        r.kind+(r.host?" ("+r.host+")":""),r.integrity?"あり":"なし",
+        [r.async?"async":"",r.defer?"defer":""].filter(Boolean).join(" ")||"-",
+        warn.length?{html:warn.map(function(w){return '<span class="chip '+(w==="CDN"?"ok":"warn")+'">'+escapeHtml(w)+"</span>";}).join("")}:"-"];
+    }));
+  h+="<h3>リンク先ドメイン（a要素）</h3><p>"+chips(sortedEntries(res.linkDomains).map(function(e){return e[0]+"×"+e[1];}))+"</p></section>";
+  /* タグ */
+  var tagEntries=sortedEntries(tags.counts),maxTag=tagEntries.length?tagEntries[0][1]:1;
+  h+='<section class="panel" id="secTags"><h2>タグ使用状況</h2>';
+  h+=tagEntries.slice(0,30).map(function(e){
+    return '<div class="bar-row"><span class="mono">&lt;'+escapeHtml(e[0])+"&gt;</span>"+
+      '<span class="bar-track"><span class="bar-fill" style="display:block;width:'+Math.max(2,Math.round(e[1]/maxTag*100))+'%"></span></span>'+
+      "<span>"+e[1]+"</span></div>";
+  }).join("");
+  h+="<h3>全タグ数</h3>"+tableHtml(["タグ","回数"],tagEntries.map(function(e){return [e[0],e[1]];}));
+  h+="<h3>意味的（セマンティック）タグ</h3><p>"+chips(sortedEntries(tags.semantic).map(function(e){return e[0]+"×"+e[1];}),"ok")+"</p>";
+  h+="<h3>非推奨タグ</h3><p>"+chips(sortedEntries(tags.deprecated).map(function(e){return e[0]+"×"+e[1];}),"bad")+"</p>";
+  h+="<h3>カスタム要素（ハイフン入りタグ）</h3><p>"+chips(sortedEntries(tags.custom).map(function(e){return e[0]+"×"+e[1];}))+"</p>";
+  h+="<h3>重複id</h3>"+tableHtml(["id","回数"],tags.duplicateIds.map(function(d){return [d.id,d.count];}));
+  h+="<h3>id一覧（"+Object.keys(tags.ids).length+"件）</h3><p>"+chips(sortedEntries(tags.ids).map(function(e){return "#"+e[0]+(e[1]>1?"×"+e[1]:"");}))+"</p>";
+  h+="<h3>class一覧（"+Object.keys(tags.classes).length+"件）</h3><p>"+chips(sortedEntries(tags.classes).map(function(e){return "."+e[0]+"×"+e[1];}))+"</p>";
+  h+="<h3>CSS定義あり・HTML未使用のclass（未使用の可能性）</h3><p>"+chips(tags.unusedCssClasses.map(function(c){return "."+c;}),"warn")+"</p>";
+  h+="<h3>HTML使用・CSS未定義のclass（フレームワーク由来の可能性）</h3><p>"+chips(tags.undefinedClasses.map(function(c){return "."+c;}))+"</p>";
+  h+="<p>インラインstyle: <strong>"+tags.inlineStyleCount+"件</strong> / インラインイベントハンドラ: <strong>"+tags.handlers.length+"件</strong></p>";
+  h+=tableHtml(["タグ","属性","値（先頭80文字）","行(目安)"],
+    tags.handlers.map(function(x){return [x.tag,x.attr,x.value,x.line||"-"];}));
+  h+="</section>";
+  /* JS */
+  h+='<section class="panel" id="secJs"><h2>JavaScript解析</h2><div class="cards">'+
+    card("インラインscript",js.jsBlocks+"ブロック")+card("インライン行数",js.inlineLines)+
+    card("インラインサイズ",fmtBytes(js.inlineBytes))+card("外部script",js.external.length)+
+    card("アロー関数",js.arrowCount)+card("addEventListener",js.addEventListenerCount)+
+    card("jQuery $() 等",js.jqueryCount)+card("圧縮(minify)可能性",js.minifiedLikely?"あり":"なし",true)+"</div>";
+  h+="<h3>外部script</h3>"+tableHtml(["ライブラリ","Ver","URL","SRI","async/defer"],
+    js.external.map(function(r){return [r.library||"-",r.version||"-",r.url,r.integrity?"あり":"なし",
+      [r.async?"async":"",r.defer?"defer":""].filter(Boolean).join(" ")||"-"];}));
+  h+="<h3>関数宣言</h3><p>"+chips(js.functions)+"</p>";
+  h+="<h3>class宣言</h3><p>"+chips(js.classes)+"</p>";
+  h+="<h3>イベント種別</h3><p>"+chips(sortedEntries(js.events).map(function(e){return e[0]+"×"+e[1];}))+"</p>";
+  h+="<h3>DOM / ブラウザAPI使用</h3>"+tableHtml(["API","回数"],js.apis.map(function(x){return [x.name,x.count];}));
+  h+="<h3>jQuery API（$.xxx）</h3><p>"+chips(js.jqueryApis)+"</p>";
+  h+="<h3>フレームワーク兆候</h3><p>"+chips(js.frameworkHints,"ok")+"</p>";
+  h+="<h3>TODO / FIXME</h3>"+(js.todos.length?"<ul>"+js.todos.map(function(t){return "<li>"+escapeHtml(t)+"</li>";}).join("")+"</ul>":'<div class="empty">（なし）</div>');
+  if(js.secrets.length)h+='<h3>⚠ 秘密情報らしきリテラル（マスク表示）</h3><p>'+
+    js.secrets.map(function(s){return '<span class="chip bad">'+escapeHtml(s.key)+" = "+escapeHtml(s.masked)+"</span>";}).join("")+"</p>";
+  h+="</section>";
+  /* CSS */
+  h+='<section class="panel" id="secCss"><h2>CSS解析</h2><div class="cards">'+
+    card("styleブロック",css.blocks)+card("CSSサイズ",fmtBytes(css.bytes))+
+    card("ルール数(概算)",css.rulesApprox)+card("セレクタ数",css.selectors)+
+    card("@media",css.media)+card("@import",css.imports)+card("@font-face",css.fontFace)+
+    card("@keyframes",css.keyframes)+card("!important",css.important)+
+    card("インラインstyle",tags.inlineStyleCount)+"</div>";
+  h+="<h3>CSS変数（定義）</h3><p>"+chips(sortedEntries(css.varDefs).map(function(e){return e[0]+"×"+e[1];}))+"</p>";
+  h+="<h3>CSS変数（使用 var()）</h3><p>"+chips(sortedEntries(css.varUses).map(function(e){return e[0]+"×"+e[1];}))+"</p>";
+  h+="<h3>定義済みclass（"+Object.keys(css.classes).length+"件）</h3><p>"+
+    chips(sortedEntries(css.classes).map(function(e){return "."+e[0];}))+"</p></section>";
+  /* フォーム等 */
+  h+='<section class="panel" id="secForms"><h2>フォーム / リンク / メディア</h2>';
+  h+="<h3>フォーム（"+flm.forms.length+"件）</h3>";
+  flm.forms.forEach(function(form,idx){
+    h+="<p><strong>#"+(idx+1)+"</strong> action=<span class=\"mono\">"+escapeHtml(form.action||"(なし)")+
+      "</span> method="+escapeHtml(form.method)+"</p>";
+    h+=tableHtml(["要素","type","name","id","required","autocomplete"],
+      form.inputs.map(function(i){return [i.tag,i.type||"-",i.name||"-",i.id||"-",i.required?"必須":"-",i.autocomplete||"-"];}));
+  });
+  if(!flm.forms.length)h+='<div class="empty">（フォームなし）</div>';
+  var L=flm.links;
+  h+="<h3>リンク集計</h3><div class=\"cards\">"+card("総数",L.total)+card("内部",L.internal)+
+    card("外部",L.external)+card("mailto",L.mailto)+card("tel",L.tel)+card("アンカー",L.anchor)+
+    card("空/#",L.emptyOrHash)+card("_blank noopenerなし",L.blankNoNoopener)+"</div>";
+  h+="<h3>画像（"+flm.images.length+"件）</h3>"+tableHtml(["src","alt","loading","width×height"],
+    flm.images.map(function(i){return [i.src,i.alt===null?"（なし）":(i.alt===""?"（空）":i.alt),i.loading||"-",
+      (i.width||"?")+"×"+(i.height||"?")];}));
+  h+="<h3>iframe（"+flm.iframes.length+"件）</h3>"+tableHtml(["src","title","sandbox"],
+    flm.iframes.map(function(i){return [i.src,i.title||"（なし）",i.sandbox?"あり":"なし"];}));
+  h+="</section>";
+  /* 課題 */
+  h+='<section class="panel" id="secIssues"><h2>アクセシビリティ / 品質チェック（'+a.issues.length+'件）</h2>';
+  h+=tableHtml(["重要度","分類","課題","詳細","修正案","場所(目安)"],
+    a.issues.map(function(i){
+      var cls=i.severity==="高"?"sev-high":(i.severity==="中"?"sev-mid":"sev-low");
+      return [{html:'<span class="'+cls+'">'+escapeHtml(i.severity)+"</span>"},i.category,i.title,i.detail,i.fix,i.location];
+    }));
+  h+="</section>";
+  /* ツリー */
+  h+='<section class="panel" id="secTree"><h2>構造ツリー</h2><p class="muted">DOMノード '+ov.nodeCount+
+    " / 最大深さ "+ov.maxDepth+"（クリックで開閉）</p>"+treeHtml(a.tree,0)+"</section>";
+  /* ソース */
+  h+='<section class="panel" id="secSource"><h2>ソース表示</h2>'+
+    '<div class="row"><input type="search" id="sourceSearch" placeholder="ソース内検索…" size="32">'+
+    '<span class="muted" id="sourceHit"></span></div>'+
+    '<pre class="source" id="sourcePre"></pre></section>';
+  area.innerHTML=h;
+  var notes=$("notesArea");
+  notes.value=f.notes||"";
+  notes.addEventListener("input",function(){
+    f.notes=notes.value;state.notesByName[f.name]=notes.value;persist();
+  });
+  var pre=$("sourcePre");pre.innerHTML=sourceHtml(f.source,"");
+  $("sourceSearch").addEventListener("input",function(ev){
+    var q=ev.target.value;
+    pre.innerHTML=sourceHtml(f.source,q);
+    $("sourceHit").textContent=q?(f.source.split(q).length-1)+"件ヒット":"";
+  });
+}
+
+function downloadText(filename,text,mime){
+  var blob=new Blob([text],{type:mime||"text/plain;charset=utf-8"});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement("a");
+  a.href=url;a.download=filename;document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(url);a.remove();},500);
+}
+function exportOpts(){
+  return {includeSource:state.settings.includeSource,includeNotes:state.settings.includeNotes};
+}
+function requireFiles(){
+  if(!state.files.length){alert("先にHTMLを読み込んでください。");return false;}
+  return true;
+}
+function readFiles(fileList){
+  var files=Array.prototype.slice.call(fileList||[]);
+  if(!files.length)return;
+  var done=0;
+  files.forEach(function(file){
+    file.arrayBuffer().then(function(buf){
+      var dec=decodeBuffer(buf);
+      addFile(file.name,dec.text,dec.encoding);
+      done++;
+      setStatus(files.length+"ファイル中 "+done+"件を読み込みました（"+file.name+": "+dec.encoding+"）");
+    }).catch(function(err){
+      setStatus("読み込み失敗: "+file.name+" ("+err.message+")");
+    });
+  });
+}
+function clearAll(){
+  if(!state.files.length)return;
+  if(!confirm("読み込んだ全ファイルと解析結果をクリアしますか？（備考・設定は残ります）"))return;
+  state.files=[];state.activeId=null;$("pasteArea").value="";renderAll();setStatus("クリアしました。");
+}
+function loadSample(){
+  addFile("サンプル.html",SAMPLE_HTML,"UTF-8");
+  setStatus("サンプルを読み込みました。意図的に問題（altなし・重複id・混合コンテンツ等）を含んでいます。");
+}
+function syncSettingsUi(){
+  $("optIncludeSource").checked=!!state.settings.includeSource;
+  $("optIncludeNotes").checked=!!state.settings.includeNotes;
+  $("optCsvBom").checked=!!state.settings.csvBom;
+  $("optAutoSample").checked=!!state.settings.autoSample;
+}
+function init(){
+  loadPersisted();syncSettingsUi();
+  $("fileInput").addEventListener("change",function(ev){readFiles(ev.target.files);ev.target.value="";});
+  var dz=$("dropZone");
+  ["dragenter","dragover"].forEach(function(ev){
+    dz.addEventListener(ev,function(e){e.preventDefault();dz.classList.add("over");});
+  });
+  ["dragleave","drop"].forEach(function(ev){
+    dz.addEventListener(ev,function(e){e.preventDefault();dz.classList.remove("over");});
+  });
+  dz.addEventListener("drop",function(e){readFiles(e.dataTransfer.files);});
+  document.addEventListener("dragover",function(e){e.preventDefault();});
+  document.addEventListener("drop",function(e){e.preventDefault();});
+  $("btnPaste").addEventListener("click",function(){
+    var src=$("pasteArea").value;
+    if(!src.trim()){alert("HTMLソースを貼り付けてください。");return;}
+    addFile($("pasteName").value.trim()||"貼り付け.html",src,"UTF-8(貼り付け)");
+    setStatus("貼り付けソースを解析しました。");
+  });
+  $("btnSample").addEventListener("click",loadSample);
+  $("btnSampleTop").addEventListener("click",loadSample);
+  $("btnClearAll").addEventListener("click",clearAll);
+  $("btnModalClear").addEventListener("click",function(){clearAll();});
+  $("btnModalSample").addEventListener("click",function(){loadSample();$("settingsBack").classList.remove("open");});
+  $("btnSettings").addEventListener("click",function(){syncSettingsUi();$("settingsBack").classList.add("open");});
+  $("btnSettingsClose").addEventListener("click",function(){$("settingsBack").classList.remove("open");});
+  $("settingsBack").addEventListener("click",function(e){
+    if(e.target===$("settingsBack"))$("settingsBack").classList.remove("open");
+  });
+  [["optIncludeSource","includeSource"],["optIncludeNotes","includeNotes"],
+   ["optCsvBom","csvBom"],["optAutoSample","autoSample"]].forEach(function(pair){
+    $(pair[0]).addEventListener("change",function(ev){
+      state.settings[pair[1]]=ev.target.checked;persist();
+    });
+  });
+  $("btnResetSettings").addEventListener("click",function(){
+    if(!confirm("設定を初期値に戻しますか？"))return;
+    state.settings={includeSource:false,includeNotes:true,csvBom:true,autoSample:true};
+    syncSettingsUi();persist();setStatus("設定を初期化しました。");
+  });
+  $("btnReportHtml").addEventListener("click",function(){
+    if(requireFiles())downloadText(datedFilename("html解析レポート","html"),
+      generateHtmlReport(state.files,exportOpts()),"text/html;charset=utf-8");
+  });
+  $("btnReportMd").addEventListener("click",function(){
+    if(requireFiles())downloadText(datedFilename("html解析レポート","md"),
+      generateMarkdown(state.files,exportOpts()),"text/markdown;charset=utf-8");
+  });
+  $("btnReportJson").addEventListener("click",function(){
+    if(requireFiles())downloadText(datedFilename("html解析","json"),
+      generateJson(state.files,exportOpts()),"application/json;charset=utf-8");
+  });
+  $("btnReportCsv").addEventListener("click",function(){
+    if(requireFiles())downloadText(datedFilename("html解析","csv"),
+      (state.settings.csvBom?"\uFEFF":"")+generateCsv(state.files),"text/csv;charset=utf-8");
+  });
+  $("btnPrint").addEventListener("click",function(){window.print();});
+  if(state.settings.autoSample)loadSample();else renderAll();
+}
+if(typeof document!=="undefined"){
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);
+  else init();
+}
+if(typeof module!=="undefined"&&module.exports){
+  module.exports={escapeHtml:escapeHtml,maskSecretValue:maskSecretValue,maskSecretsInText:maskSecretsInText,
+    detectSecrets:detectSecrets,detectLibrary:detectLibrary,classifyUrl:classifyUrl,
+    extractResources:extractResources,analyzeTags:analyzeTags,analyzeJs:analyzeJs,analyzeCss:analyzeCss,
+    analyzeOverview:analyzeOverview,analyzeFormsLinksMedia:analyzeFormsLinksMedia,
+    analyzeSource:analyzeSource,aggregateFiles:aggregateFiles,generateCsv:generateCsv,
+    generateMarkdown:generateMarkdown,generateHtmlReport:generateHtmlReport,generateJson:generateJson,
+    decodeBuffer:decodeBuffer,SAMPLE_HTML:SAMPLE_HTML,scoreIssues:scoreIssues,findLine:findLine};
+}
+</script>
+</body>
+</html>
