@@ -1,0 +1,67 @@
+* { box-sizing: border-box; }
+body {
+  font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+  margin: 0; background: #f4f6f8; color: #222;
+}
+header {
+  background: #1f4e79; color: #fff; padding: 20px 16px;
+}
+header h1 { margin: 0; font-size: 24px; }
+header .sub { margin: 4px 0 0; opacity: .85; font-size: 13px; }
+header .counts { margin: 8px 0 0; font-size: 14px; font-weight: bold; }
+main { max-width: 860px; margin: 16px auto; padding: 0 12px; }
+.card {
+  background: #fff; border: 1px solid #d9e1e8; border-radius: 8px;
+  padding: 16px; margin-bottom: 16px;
+}
+.card h2 { margin: 0 0 12px; font-size: 17px; }
+label { display: block; font-size: 13px; margin-bottom: 10px; }
+input, select, textarea {
+  width: 100%; padding: 8px; margin-top: 4px; font-size: 14px;
+  border: 1px solid #b9c4ce; border-radius: 4px; background: #fff;
+}
+.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.req { color: #c00000; font-size: 11px; }
+.actions button, .filters button {
+  padding: 8px 16px; font-size: 14px; border: 0; border-radius: 4px;
+  background: #1f4e79; color: #fff; cursor: pointer;
+}
+.actions button:hover, .filters button:hover { background: #2a639a; }
+#cancelBtn { background: #6b7a86; }
+.error { color: #c00000; min-height: 1em; font-size: 13px; }
+.filters {
+  display: grid; grid-template-columns: 1fr auto auto auto; gap: 8px; margin-bottom: 12px;
+}
+.filters input, .filters select { margin-top: 0; width: auto; }
+.task-list { list-style: none; margin: 0; padding: 0; }
+.task {
+  display: flex; gap: 10px; align-items: flex-start;
+  border-top: 1px solid #e3e9ee; padding: 12px 4px;
+}
+.task:first-child { border-top: 0; }
+.task input[type="checkbox"] { width: 20px; height: 20px; margin-top: 2px; flex: none; }
+.task .body { flex: 1; min-width: 0; }
+.task .title { font-weight: bold; word-break: break-word; }
+.task.done .title { text-decoration: line-through; color: #888; }
+.task .desc { font-size: 13px; color: #555; white-space: pre-wrap; word-break: break-word; }
+.task .meta { font-size: 12px; color: #666; margin-top: 4px; }
+.badge {
+  display: inline-block; padding: 1px 8px; border-radius: 10px;
+  font-size: 11px; color: #fff; margin-right: 6px;
+}
+.badge.高 { background: #c00000; }
+.badge.中 { background: #e08a00; }
+.badge.低 { background: #5b8c5a; }
+.badge.status { background: #6b7a86; }
+.overdue { color: #c00000; font-weight: bold; }
+.task .ops { flex: none; display: flex; gap: 6px; }
+.task .ops button {
+  padding: 6px 10px; font-size: 12px; border: 1px solid #b9c4ce;
+  border-radius: 4px; background: #fff; cursor: pointer;
+}
+.task .ops button:hover { background: #eef3f7; }
+.empty { color: #777; text-align: center; padding: 16px 0; }
+footer { text-align: center; color: #777; font-size: 12px; padding: 8px 0 24px; }
+@media (max-width: 640px) {
+  .filters { grid-template-columns: 1fr 1fr; }
+}
