@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>本番作業・監視業務タイムスケジュール</title>
+<style>
+:root{--cell-w:38px;--border:#c9d2dd;--ink:#1c2733;--muted:#68778a;--accent:#2563eb;--bg:#f3f6fa;--panel:#fff;--warn:#b45309;--warn-bg:#fff7e6;--danger:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",sans-serif;font-size:13px;color:var(--ink);background:var(--bg)}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;border:1px solid var(--border);background:#fff;border-radius:5px;padding:4px 10px;line-height:1.4}
+button:hover{background:#eef4ff}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.danger{color:var(--danger);border-color:#e5b4b4}
+button.active{background:var(--accent);border-color:var(--accent);color:#fff}
+input[type=text],input[type=date],input[type=datetime-local],select,textarea{border:1px solid var(--border);border-radius:5px;padding:4px 6px;background:#fff}
+header{background:#16324f;color:#fff;padding:8px 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header h1{font-size:16px;margin:0;font-weight:700}
+header .sub{color:#bcd2e8;font-size:11px}
+#btnSettings{margin-left:auto;font-size:17px;line-height:1;padding:5px 9px;background:transparent;color:#fff;border-color:#4a6a8a}
+#btnSettings:hover{background:#23486e}
+.toolbar{background:var(--panel);border-bottom:1px solid var(--border);padding:6px 12px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.toolbar .grp{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.toolbar label{color:var(--muted);font-size:12px}
+.brushbar{background:#eaf1fb;border-bottom:1px solid var(--border);padding:6px 12px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.case-chip{display:inline-flex;align-items:center;gap:5px;border:2px solid transparent;border-radius:14px;padding:2px 10px 2px 5px;background:#fff}
+.case-chip .sw{width:14px;height:14px;border-radius:4px;display:inline-block;border:1px solid rgba(0,0,0,.2)}
+.case-chip.active{border-color:var(--accent);font-weight:700}
+.role-btn.active{background:#16324f;border-color:#16324f;color:#fff}
+#status{padding:4px 12px;min-height:22px;color:var(--warn);font-weight:600}
+#status:empty{padding:0;min-height:0}
+main{display:flex;gap:10px;padding:10px 12px;align-items:flex-start}
+.grid-wrap{flex:1;min-width:0;background:var(--panel);border:1px solid var(--border);border-radius:8px;overflow:auto;max-height:calc(100vh - 210px)}
+aside{width:330px;flex:none;display:flex;flex-direction:column;gap:10px}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:10px 12px}
+.panel h2{font-size:13px;margin:0 0 8px;border-bottom:2px solid #dbe6f3;padding-bottom:4px}
+.panel table{width:100%;border-collapse:collapse;font-size:12px}
+.panel th,.panel td{border-bottom:1px solid #e6edf5;padding:3px 4px;text-align:right}
+.panel th:first-child,.panel td:first-child{text-align:left}
+.warn-item{background:var(--warn-bg);border:1px solid #f0d9a8;border-radius:5px;padding:4px 7px;margin:4px 0;font-size:12px}
+.ok-note{color:#2e7d32;font-size:12px}
+.legend-item{display:inline-flex;align-items:center;gap:4px;margin:2px 8px 2px 0}
+.legend .sw{width:13px;height:13px;border-radius:3px;display:inline-block;border:1px solid rgba(0,0,0,.2);vertical-align:-2px}
+table.grid{border-collapse:separate;border-spacing:0;table-layout:fixed}
+table.grid th,table.grid td{border-right:1px solid var(--border);border-bottom:1px solid var(--border);padding:0;text-align:center;vertical-align:middle}
+table.grid thead th{position:sticky;background:#e8eff7;z-index:3;font-weight:600}
+table.grid thead tr.date-row th{top:0;height:26px;font-size:12px}
+table.grid thead tr.hour-row th{top:26px;height:20px;font-size:10px;color:var(--muted);width:var(--cell-w);min-width:var(--cell-w)}
+table.grid th.member-col,table.grid td.member-col{position:sticky;left:0;z-index:2;background:#f7fafd;width:150px;min-width:150px;text-align:left;padding:3px 8px}
+table.grid thead th.member-col{z-index:4;background:#dbe6f3}
+.member-name{font-weight:700;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.member-role{color:var(--muted);font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+th.weekend{background:#fde8e8!important}
+th.sat{background:#e3ecfd!important}
+th.night-h{background:#d9def2!important}
+td.cell{width:var(--cell-w);min-width:var(--cell-w);height:34px;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none;background:#fff}
+td.cell.night{background:#eef0fa}
+td.cell.weekend{background:#fdf2f2}
+td.cell.sat{background:#f2f6fd}
+td.cell:hover{outline:2px solid var(--accent);outline-offset:-2px}
+td.cell.now-cell{box-shadow:inset 2px 0 0 #e11d48,inset -2px 0 0 #e11d48}
+th.now-h{background:#ffe4e6!important;color:#be123c}
+td.cell.dim{opacity:.28;filter:grayscale(.8)}
+.cell-in{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;height:100%;overflow:hidden}
+.cell-in .sym{font-size:14px;font-weight:700}
+.cell-in .short{font-size:8.5px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 1px}
+.cell-in .cross{color:#c3ccd8;font-size:12px}
+details.fillbox{margin:0 12px;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:6px 12px}
+details.fillbox summary{cursor:pointer;font-weight:700}
+.fill-form{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start;padding:8px 0 4px}
+.fill-form .fld{display:flex;flex-direction:column;gap:3px}
+.fill-form label{color:var(--muted);font-size:12px}
+.member-checks{display:flex;gap:4px 10px;flex-wrap:wrap;max-width:420px}
+.member-checks label{color:var(--ink);font-size:12px}
+.modal-overlay{position:fixed;inset:0;background:rgba(20,35,55,.45);display:none;align-items:flex-start;justify-content:center;z-index:50;overflow:auto;padding:24px 10px}
+.modal-overlay.open{display:flex}
+.modal{background:#fff;border-radius:10px;width:640px;max-width:96vw;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.modal h2{margin:0 0 12px;font-size:15px}
+.modal .close-row{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.form-grid{display:grid;grid-template-columns:110px 1fr;gap:8px 10px;align-items:center}
+.form-grid label{color:var(--muted)}
+.list-row{display:flex;gap:6px;align-items:center;border:1px solid #e6edf5;border-radius:6px;padding:5px 8px;margin:5px 0;flex-wrap:wrap}
+.list-row .grow{flex:1;min-width:120px}
+.list-row .sw{width:15px;height:15px;border-radius:4px;border:1px solid rgba(0,0,0,.2)}
+.small{font-size:11px;color:var(--muted)}
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.settings-grid button{padding:9px}
+@media(max-width:900px){main{flex-direction:column}aside{width:100%}.grid-wrap{max-height:none;width:100%}}
+@media print{
+  header .sub,.toolbar,.brushbar,details.fillbox,#status,.no-print{display:none!important}
+  body{background:#fff;font-size:11px}
+  main{padding:0;display:block}
+  .grid-wrap{overflow:visible;max-height:none;border:none}
+  aside{width:100%;margin-top:10px}
+  table.grid th,table.grid td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  @page{size:landscape;margin:8mm}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>本番作業・監視業務タイムスケジュール</h1>
+  <span class="sub">縦軸：担当者 ／ 横軸：日付・時刻（1時間単位）　○ 担当　△ 待機　× 関係なし</span>
+  <button id="btnSettings" title="設定（入出力・印刷など）" aria-label="設定">⚙</button>
+</header>
+
+<div class="toolbar">
+  <span class="grp">
+    <label for="rangeStart">期間</label>
+    <input type="date" id="rangeStart"> 〜 <input type="date" id="rangeEnd">
+    <button data-quick="today">今日</button>
+    <button data-quick="tomorrow">明日</button>
+    <button data-quick="3">3日間</button>
+    <button data-quick="7">7日間</button>
+  </span>
+  <span class="grp">
+    <label for="zoom">セル幅</label>
+    <select id="zoom"><option value="28">狭い</option><option value="38">標準</option><option value="50">広い</option><option value="66">特大</option></select>
+    <label><input type="checkbox" id="showCross"> ×を表示</label>
+  </span>
+  <span class="grp">
+    <label for="filterCase">案件で強調</label>
+    <select id="filterCase"><option value="">（全案件）</option></select>
+    <label for="memberSearch">担当者検索</label>
+    <input type="text" id="memberSearch" size="10" placeholder="名前・所属">
+  </span>
+  <span class="grp">
+    <button id="btnCases">案件管理</button>
+    <button id="btnMembers">担当者管理</button>
+    <button id="btnUndo" title="直前の塗り・一括割当を取り消す (Ctrl+Z)">↩ 元に戻す</button>
+  </span>
+</div>
+
+<div class="brushbar">
+  <span class="grp" style="display:flex;gap:5px;align-items:center">
+    <label style="color:var(--muted)">モード</label>
+    <button id="modeBrush" class="active">編集ブラシ</button>
+    <button id="modeSelect">選択</button>
+  </span>
+  <span id="brushCases" style="display:flex;gap:5px;flex-wrap:wrap;align-items:center"></span>
+  <span style="display:flex;gap:5px;align-items:center">
+    <button class="role-btn" data-role="main">○ 担当</button>
+    <button class="role-btn" data-role="standby">△ 待機</button>
+    <button class="role-btn" data-role="erase">消去</button>
+  </span>
+  <span class="small">ブラシモード：セルをクリック／ドラッグで塗ります。同じ担当者の同じ時刻に別案件は入りません。選択モード：セルをクリックすると詳細編集が開きます。</span>
+</div>
+
+<div id="status" aria-live="polite"></div>
+
+<details class="fillbox" id="fillBox">
+  <summary>範囲一括割当（案件・担当者・役割・開始〜終了をまとめて登録）</summary>
+  <div class="fill-form">
+    <div class="fld"><label for="fillCase">案件</label><select id="fillCase"></select></div>
+    <div class="fld"><label>担当者（複数選択可）</label><div class="member-checks" id="fillMembers"></div></div>
+    <div class="fld"><label for="fillRole">役割</label>
+      <select id="fillRole"><option value="main">○ 担当</option><option value="standby">△ 待機</option></select></div>
+    <div class="fld"><label for="fillStart">開始日時</label><input type="datetime-local" id="fillStart" step="3600"></div>
+    <div class="fld"><label for="fillEnd">終了日時（この時刻は含まない）</label><input type="datetime-local" id="fillEnd" step="3600"></div>
+    <div class="fld"><label>&nbsp;</label><button id="btnFill" class="primary">一括割当する</button></div>
+  </div>
+  <div class="small">例：22:00〜翌06:00 と指定すると 22,23,0,1,2,3,4,5 時の8セルに割り当てます。競合がある場合は上書きするか確認します。</div>
+</details>
+
+<main>
+  <div class="grid-wrap" id="gridWrap"></div>
+  <aside>
+    <section class="panel legend"><h2>凡例</h2><div id="legend"></div></section>
+    <section class="panel"><h2>案件別 人時</h2><div id="summaryCases"></div></section>
+    <section class="panel"><h2>担当者別 時間</h2><div id="summaryMembers"></div></section>
+    <section class="panel"><h2>カバレッジ警告（○担当不在）</h2><div id="warnings"></div></section>
+    <section class="panel" id="conflictPanel" style="display:none"><h2>取込時の競合（スキップ分）</h2><div id="conflicts"></div></section>
+  </aside>
+</main>
+
+<!-- 案件管理 -->
+<div class="modal-overlay" id="caseModal"><div class="modal">
+  <h2>案件管理</h2>
+  <div id="caseList"></div>
+  <h2 style="margin-top:16px" id="caseFormTitle">案件を追加</h2>
+  <div class="form-grid">
+    <label for="caseName">案件名 *</label><input type="text" id="caseName" placeholder="例：本番リリース作業">
+    <label for="caseShort">略称（セル表示）</label><input type="text" id="caseShort" maxlength="8" placeholder="例：REL">
+    <label for="caseColor">色</label><span><input type="color" id="caseColor"> <span class="small">未指定時は自動パレット</span></span>
+    <label for="caseType">作業種別</label>
+    <span><input type="text" id="caseType" list="caseTypeList" placeholder="本番作業 / 監視 / 待機対応 など">
+    <datalist id="caseTypeList"><option value="本番作業"></option><option value="監視"></option><option value="待機対応"></option><option value="リリース"></option><option value="障害対応"></option></datalist></span>
+    <label for="caseMemo">メモ</label><textarea id="caseMemo" rows="2"></textarea>
+  </div>
+  <div class="close-row">
+    <button id="caseFormReset">入力クリア</button>
+    <button id="caseSave" class="primary">保存</button>
+    <button data-close="caseModal">閉じる</button>
+  </div>
+</div></div>
+
+<!-- 担当者管理 -->
+<div class="modal-overlay" id="memberModal"><div class="modal">
+  <h2>担当者管理</h2>
+  <div id="memberList"></div>
+  <h2 style="margin-top:16px" id="memberFormTitle">担当者を追加</h2>
+  <div class="form-grid">
+    <label for="memberName">名前 *</label><input type="text" id="memberName" placeholder="例：田中">
+    <label for="memberRole">所属／役割</label><input type="text" id="memberRole" placeholder="例：運用チーム・リーダー">
+    <label for="memberMemo">メモ</label><textarea id="memberMemo" rows="2"></textarea>
+  </div>
+  <div class="close-row">
+    <button id="memberFormReset">入力クリア</button>
+    <button id="memberSave" class="primary">保存</button>
+    <button data-close="memberModal">閉じる</button>
+  </div>
+</div></div>
+
+<!-- セル詳細 -->
+<div class="modal-overlay" id="cellModal"><div class="modal" style="width:460px">
+  <h2>セルの割当</h2>
+  <div id="cellInfo" style="margin-bottom:10px"></div>
+  <div class="form-grid">
+    <label for="cellCase">案件</label><select id="cellCase"></select>
+    <label for="cellRole">役割</label>
+    <select id="cellRole"><option value="main">○ 担当</option><option value="standby">△ 待機</option></select>
+  </div>
+  <div class="close-row">
+    <button id="cellRemove" class="danger">割当を削除（×に戻す）</button>
+    <button id="cellSave" class="primary">保存</button>
+    <button data-close="cellModal">閉じる</button>
+  </div>
+</div></div>
+
+<!-- 設定 -->
+<div class="modal-overlay" id="settingsModal"><div class="modal" style="width:520px">
+  <h2>⚙ 設定・入出力</h2>
+  <div class="settings-grid">
+    <button id="btnJsonExport">JSON出力（全体バックアップ）</button>
+    <button id="btnJsonImport">JSON読込</button>
+    <button id="btnCsvExport">CSV出力（割当）</button>
+    <button id="btnCsvImport">CSV読込（割当）</button>
+    <button id="btnMdExport">Markdown出力（サマリ＋割当）</button>
+    <button id="btnPrint">印刷</button>
+    <button id="btnClearAssign" class="danger">割当を全消去</button>
+    <button id="btnResetSample" class="danger">サンプルに戻す</button>
+  </div>
+  <p class="small">CSV形式：案件,略称,担当者,役割（○/△）,開始日時,終了日時（終了は含まない）。連続する時間は自動で範囲にまとめます。CSV読込では不足する案件・担当者を自動作成し、競合する時間はスキップして報告します。データはこのブラウザの localStorage に自動保存されます。</p>
+  <input type="file" id="fileJson" accept=".json,application/json" style="display:none">
+  <input type="file" id="fileCsv" accept=".csv,text/csv" style="display:none">
+  <div class="close-row"><button data-close="settingsModal">閉じる</button></div>
+</div></div>
+
+<script>
+'use strict';
+/* ============================================================
+   純粋ロジック（Nodeでテスト可能。ブラウザ初期化は末尾でガード）
+   割当モデル: state.assignments = { "memberId|YYYY-MM-DDTHH": {caseId, role} }
+   role: 'main' = ○担当 / 'standby' = △待機 / 割当なし = ×
+   ============================================================ */
+var PALETTE = ['#2563eb','#7c3aed','#ea580c','#059669','#db2777','#0891b2','#ca8a04','#4f46e5','#be123c','#65a30d','#0d9488','#9333ea'];
+var WEEKDAYS = ['日','月','火','水','木','金','土'];
+
+function pad2(n){ return (n < 10 ? '0' : '') + n; }
+function formatHourKey(y, m, d, h){ return y + '-' + pad2(m) + '-' + pad2(d) + 'T' + pad2(h); }
+function hourKeyFromDate(dt){ return formatHourKey(dt.getFullYear(), dt.getMonth() + 1, dt.getDate(), dt.getHours()); }
+function parseHourKey(key){
+  var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2})$/.exec(String(key || ''));
+  if(!m) return null;
+  var y = +m[1], mo = +m[2], d = +m[3], h = +m[4];
+  if(mo < 1 || mo > 12 || d < 1 || d > 31 || h < 0 || h > 23) return null;
+  return { y: y, m: mo, d: d, h: h, date: new Date(y, mo - 1, d, h) };
+}
+function addHours(key, n){
+  var p = parseHourKey(key); if(!p) return null;
+  var dt = new Date(p.y, p.m - 1, p.d, p.h + n);
+  return hourKeyFromDate(dt);
+}
+function hourKeyToDateTimeStr(key){
+  var p = parseHourKey(key); if(!p) return '';
+  return p.y + '-' + pad2(p.m) + '-' + pad2(p.d) + ' ' + pad2(p.h) + ':00';
+}
+/* "YYYY-MM-DD HH:00" / "YYYY-MM-DDTHH:00" / "YYYY-MM-DDTHH" → hourKey（分は切り捨て） */
+function dateTimeStrToHourKey(str){
+  var m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{1,2})(?::(\d{2}))?/.exec(String(str || '').trim());
+  if(!m) return null;
+  var h = +m[4]; if(h < 0 || h > 23) return null;
+  return formatHourKey(+m[1], +m[2], +m[3], h);
+}
+/* 開始〜終了（終了は含まない）を1時間単位の hourKey 配列に展開。日跨ぎ対応 */
+function expandRange(startStr, endStr){
+  var s = dateTimeStrToHourKey(startStr), e = dateTimeStrToHourKey(endStr);
+  if(!s || !e || e <= s) return [];
+  var out = [], cur = s, guard = 0;
+  while(cur < e && guard < 24 * 366){ out.push(cur); cur = addHours(cur, 1); guard++; }
+  return out;
+}
+function symbolFor(role){
+  if(role === 'main') return '○';
+  if(role === 'standby') return '△';
+  return '×';
+}
+function roleFromSymbol(s){
+  s = String(s || '').trim();
+  if(s === '○' || s === '◯' || s === '担当' || s === 'main') return 'main';
+  if(s === '△' || s === '待機' || s === 'standby') return 'standby';
+  return null;
+}
+function isNightHour(h){ return h >= 22 || h < 6; }
+function assignmentKey(memberId, hourKey){ return memberId + '|' + hourKey; }
+function findCase(state, id){ for(var i = 0; i < state.cases.length; i++) if(state.cases[i].id === id) return state.cases[i]; return null; }
+function findMember(state, id){ for(var i = 0; i < state.members.length; i++) if(state.members[i].id === id) return state.members[i]; return null; }
+
+/* 同じ担当者・同じ時刻に別案件が入っていれば競合情報を返す（同一案件なら null） */
+function checkConflict(state, memberId, hourKey, caseId){
+  var ex = state.assignments[assignmentKey(memberId, hourKey)];
+  if(!ex || ex.caseId === caseId) return null;
+  var c = findCase(state, ex.caseId);
+  return { memberId: memberId, hourKey: hourKey, existingCaseId: ex.caseId,
+           existingCaseName: c ? c.name : ex.caseId, existingRole: ex.role, newCaseId: caseId };
+}
+/* entries: [{memberId, hourKey, caseId, role}] を適用。競合は既定でスキップし報告。
+   opts.replace=true なら競合を上書きする。role=null は消去。 */
+function applyAssignments(state, entries, opts){
+  opts = opts || {};
+  var applied = 0, conflicts = [];
+  entries.forEach(function(en){
+    var k = assignmentKey(en.memberId, en.hourKey);
+    if(!en.role){ if(state.assignments[k]){ delete state.assignments[k]; applied++; } return; }
+    var conf = checkConflict(state, en.memberId, en.hourKey, en.caseId);
+    if(conf && !opts.replace){ conflicts.push(conf); return; }
+    state.assignments[k] = { caseId: en.caseId, role: en.role };
+    applied++;
+  });
+  return { applied: applied, conflicts: conflicts };
+}
+/* 連続する時間を範囲にまとめる（案件×担当者×役割ごと） */
+function mergeRanges(state){
+  var groups = {};
+  Object.keys(state.assignments).forEach(function(k){
+    var idx = k.lastIndexOf('|');
+    var memberId = k.slice(0, idx), hourKey = k.slice(idx + 1);
+    var a = state.assignments[k];
+    var gk = a.caseId + '|' + memberId + '|' + a.role;
+    if(!groups[gk]) groups[gk] = { caseId: a.caseId, memberId: memberId, role: a.role, hours: [] };
+    groups[gk].hours.push(hourKey);
+  });
+  var ranges = [];
+  Object.keys(groups).forEach(function(gk){
+    var g = groups[gk];
+    g.hours.sort();
+    var start = g.hours[0], prev = g.hours[0];
+    for(var i = 1; i <= g.hours.length; i++){
+      var cur = g.hours[i];
+      if(cur && cur === addHours(prev, 1)){ prev = cur; continue; }
+      var c = findCase(state, g.caseId), mb = findMember(state, g.memberId);
+      ranges.push({
+        caseId: g.caseId, memberId: g.memberId, role: g.role,
+        caseName: c ? c.name : g.caseId, short: c ? (c.short || '') : '',
+        memberName: mb ? mb.name : g.memberId,
+        startKey: start, endKey: addHours(prev, 1),
+        start: hourKeyToDateTimeStr(start), end: hourKeyToDateTimeStr(addHours(prev, 1))
+      });
+      start = cur; prev = cur;
+    }
+  });
+  ranges.sort(function(a, b){
+    return a.start < b.start ? -1 : a.start > b.start ? 1 :
+      (a.caseName < b.caseName ? -1 : a.caseName > b.caseName ? 1 :
+      (a.memberName < b.memberName ? -1 : 1));
+  });
+  return ranges;
+}
+function csvEscape(v){
+  v = String(v == null ? '' : v);
+  return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+}
+function assignmentsToCSV(state){
+  var lines = ['案件,略称,担当者,役割,開始日時,終了日時'];
+  mergeRanges(state).forEach(function(r){
+    lines.push([r.caseName, r.short, r.memberName, symbolFor(r.role), r.start, r.end].map(csvEscape).join(','));
+  });
+  return lines.join('\r\n') + '\r\n';
+}
+/* RFC4180 風 CSV パーサ（引用符・改行内包対応） */
+function parseCSVRows(text){
+  var rows = [], row = [], field = '', inQ = false, i = 0;
+  text = String(text || '').replace(/^﻿/, '');
+  while(i < text.length){
+    var ch = text[i];
+    if(inQ){
+      if(ch === '"'){ if(text[i + 1] === '"'){ field += '"'; i += 2; continue; } inQ = false; i++; continue; }
+      field += ch; i++; continue;
+    }
+    if(ch === '"'){ inQ = true; i++; continue; }
+    if(ch === ','){ row.push(field); field = ''; i++; continue; }
+    if(ch === '\r'){ i++; continue; }
+    if(ch === '\n'){ row.push(field); rows.push(row); row = []; field = ''; i++; continue; }
+    field += ch; i++;
+  }
+  if(field !== '' || row.length){ row.push(field); rows.push(row); }
+  return rows.filter(function(r){ return r.some(function(c){ return String(c).trim() !== ''; }); });
+}
+var _uidSeq = 0;
+function uid(prefix){ _uidSeq++; return prefix + Date.now().toString(36) + _uidSeq.toString(36) + Math.floor(Math.random() * 1e6).toString(36); }
+/* CSV取込：不足する案件・担当者は自動作成。競合する時間はスキップして報告 */
+function importCSV(state, text){
+  var rows = parseCSVRows(text);
+  var result = { applied: 0, conflicts: [], errors: [], createdCases: [], createdMembers: [] };
+  if(!rows.length){ result.errors.push('CSVが空です'); return result; }
+  var header = rows[0].map(function(h){ return String(h).trim(); });
+  var hasHeader = header.indexOf('案件') >= 0 || header.indexOf('担当者') >= 0;
+  var col = { case: 0, short: 1, member: 2, role: 3, start: 4, end: 5 };
+  if(hasHeader){
+    col = { case: header.indexOf('案件'), short: header.indexOf('略称'), member: header.indexOf('担当者'),
+            role: header.indexOf('役割'), start: header.indexOf('開始日時'), end: header.indexOf('終了日時') };
+    if(col.case < 0 || col.member < 0 || col.start < 0 || col.end < 0){
+      result.errors.push('ヘッダに 案件・担当者・開始日時・終了日時 が必要です'); return result;
+    }
+  }
+  for(var r = hasHeader ? 1 : 0; r < rows.length; r++){
+    var row = rows[r], lineNo = r + 1;
+    var caseName = String(row[col.case] || '').trim();
+    var short = col.short >= 0 ? String(row[col.short] || '').trim() : '';
+    var memberName = String(row[col.member] || '').trim();
+    var role = roleFromSymbol(col.role >= 0 ? row[col.role] : '○');
+    var hours = expandRange(row[col.start], row[col.end]);
+    if(!caseName || !memberName){ result.errors.push(lineNo + '行目: 案件名または担当者名が空です'); continue; }
+    if(!role){ result.errors.push(lineNo + '行目: 役割は ○ か △ で指定してください'); continue; }
+    if(!hours.length){ result.errors.push(lineNo + '行目: 開始日時〜終了日時が不正です（終了は開始より後）'); continue; }
+    var cs = null, mb = null, i;
+    for(i = 0; i < state.cases.length; i++) if(state.cases[i].name === caseName) cs = state.cases[i];
+    if(!cs){
+      cs = { id: uid('c'), name: caseName, short: short || caseName.slice(0, 4),
+             color: PALETTE[state.cases.length % PALETTE.length], type: '', memo: '' };
+      state.cases.push(cs); result.createdCases.push(caseName);
+    } else if(short && !cs.short){ cs.short = short; }
+    for(i = 0; i < state.members.length; i++) if(state.members[i].name === memberName) mb = state.members[i];
+    if(!mb){
+      mb = { id: uid('m'), name: memberName, role: '', memo: '' };
+      state.members.push(mb); result.createdMembers.push(memberName);
+    }
+    var entries = hours.map(function(hk){ return { memberId: mb.id, hourKey: hk, caseId: cs.id, role: role }; });
+    var res = applyAssignments(state, entries, { replace: false });
+    result.applied += res.applied;
+    res.conflicts.forEach(function(cf){
+      result.conflicts.push({ line: lineNo, memberName: memberName, hourKey: cf.hourKey,
+        existingCaseName: cf.existingCaseName, newCaseName: caseName });
+    });
+  }
+  return result;
+}
+/* 案件ごとに、割当のある最初の時刻〜最後の時刻の間で ○担当 がいない時間を警告範囲にする */
+function computeCoverageWarnings(state){
+  var byCase = {};
+  Object.keys(state.assignments).forEach(function(k){
+    var hourKey = k.slice(k.lastIndexOf('|') + 1);
+    var a = state.assignments[k];
+    if(!byCase[a.caseId]) byCase[a.caseId] = {};
+    if(!byCase[a.caseId][hourKey]) byCase[a.caseId][hourKey] = { main: 0, standby: 0 };
+    byCase[a.caseId][hourKey][a.role]++;
+  });
+  var warnings = [];
+  Object.keys(byCase).forEach(function(caseId){
+    var hours = Object.keys(byCase[caseId]).sort();
+    var first = hours[0], last = hours[hours.length - 1];
+    var gapStart = null, prev = null, cur = first, guard = 0;
+    var flush = function(){
+      if(!gapStart) return;
+      var c = findCase(state, caseId);
+      warnings.push({ caseId: caseId, caseName: c ? c.name : caseId,
+        startKey: gapStart, endKey: addHours(prev, 1),
+        start: hourKeyToDateTimeStr(gapStart), end: hourKeyToDateTimeStr(addHours(prev, 1)) });
+      gapStart = null;
+    };
+    while(cur <= last && guard < 24 * 366){
+      var cell = byCase[caseId][cur];
+      if(!cell || cell.main === 0){ if(!gapStart) gapStart = cur; prev = cur; }
+      else flush();
+      cur = addHours(cur, 1); guard++;
+    }
+    flush();
+  });
+  warnings.sort(function(a, b){ return a.start < b.start ? -1 : 1; });
+  return warnings;
+}
+function computeSummary(state){
+  var perCase = {}, perMember = {};
+  state.cases.forEach(function(c){ perCase[c.id] = { caseId: c.id, main: 0, standby: 0 }; });
+  state.members.forEach(function(m){ perMember[m.id] = { memberId: m.id, main: 0, standby: 0, night: 0 }; });
+  Object.keys(state.assignments).forEach(function(k){
+    var idx = k.lastIndexOf('|');
+    var memberId = k.slice(0, idx), hourKey = k.slice(idx + 1);
+    var a = state.assignments[k], p = parseHourKey(hourKey);
+    if(perCase[a.caseId]) perCase[a.caseId][a.role]++;
+    if(perMember[memberId]){
+      perMember[memberId][a.role]++;
+      if(p && isNightHour(p.h)) perMember[memberId].night++;
+    }
+  });
+  return { perCase: perCase, perMember: perMember };
+}
+function escapeHtml(s){
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function textColorFor(hex){
+  var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ''));
+  if(!m) return '#fff';
+  var n = parseInt(m[1], 16);
+  var lum = 0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255);
+  return lum > 165 ? '#1c2733' : '#ffffff';
+}
+function toMarkdown(state){
+  var sum = computeSummary(state), lines = [];
+  lines.push('# 本番作業・監視業務タイムスケジュール', '');
+  lines.push('## 案件別 人時', '', '| 案件 | 略称 | 種別 | ○担当 | △待機 |', '|---|---|---|---:|---:|');
+  state.cases.forEach(function(c){
+    var s = sum.perCase[c.id] || { main: 0, standby: 0 };
+    lines.push('| ' + c.name + ' | ' + (c.short || '') + ' | ' + (c.type || '') + ' | ' + s.main + ' | ' + s.standby + ' |');
+  });
+  lines.push('', '## 担当者別 時間', '', '| 担当者 | 所属／役割 | ○担当 | △待機 | 夜間(22-6) |', '|---|---|---:|---:|---:|');
+  state.members.forEach(function(m){
+    var s = sum.perMember[m.id] || { main: 0, standby: 0, night: 0 };
+    lines.push('| ' + m.name + ' | ' + (m.role || '') + ' | ' + s.main + ' | ' + s.standby + ' | ' + s.night + ' |');
+  });
+  lines.push('', '## 割当一覧', '', '| 案件 | 担当者 | 役割 | 開始 | 終了 |', '|---|---|---|---|---|');
+  mergeRanges(state).forEach(function(r){
+    lines.push('| ' + r.caseName + ' | ' + r.memberName + ' | ' + symbolFor(r.role) + ' | ' + r.start + ' | ' + r.end + ' |');
+  });
+  var warns = computeCoverageWarnings(state);
+  if(warns.length){
+    lines.push('', '## カバレッジ警告（○担当不在）', '');
+    warns.forEach(function(w){ lines.push('- ' + w.caseName + ': ' + w.start + ' 〜 ' + w.end); });
+  }
+  return lines.join('\n') + '\n';
+}
+/* JSON取込の正規化。assignments が配列形式でも受け付け、競合はスキップして報告 */
+function normalizeState(raw){
+  var errors = [], conflicts = [];
+  if(!raw || typeof raw !== 'object') return { state: null, errors: ['JSONの形式が不正です'], conflicts: conflicts };
+  var state = { schemaVersion: 1, cases: [], members: [], assignments: {} };
+  (Array.isArray(raw.cases) ? raw.cases : []).forEach(function(c, i){
+    if(!c || !c.name) return;
+    state.cases.push({ id: String(c.id || uid('c')), name: String(c.name),
+      short: String(c.short || String(c.name).slice(0, 4)),
+      color: /^#[0-9a-f]{6}$/i.test(c.color || '') ? c.color : PALETTE[i % PALETTE.length],
+      type: String(c.type || ''), memo: String(c.memo || '') });
+  });
+  (Array.isArray(raw.members) ? raw.members : []).forEach(function(m){
+    if(!m || !m.name) return;
+    state.members.push({ id: String(m.id || uid('m')), name: String(m.name),
+      role: String(m.role || ''), memo: String(m.memo || '') });
+  });
+  var entries = [];
+  if(Array.isArray(raw.assignments)){
+    raw.assignments.forEach(function(a){
+      if(a && a.memberId && a.hourKey && a.caseId)
+        entries.push({ memberId: String(a.memberId), hourKey: String(a.hourKey),
+                       caseId: String(a.caseId), role: roleFromSymbol(a.role) || a.role });
+    });
+  } else if(raw.assignments && typeof raw.assignments === 'object'){
+    Object.keys(raw.assignments).forEach(function(k){
+      var idx = k.lastIndexOf('|'), a = raw.assignments[k];
+      if(idx < 0 || !a) return;
+      entries.push({ memberId: k.slice(0, idx), hourKey: k.slice(idx + 1),
+                     caseId: String(a.caseId || ''), role: a.role });
+    });
+  }
+  entries.forEach(function(en){
+    if(!findCase(state, en.caseId) || !findMember(state, en.memberId) || !parseHourKey(en.hourKey) ||
+       (en.role !== 'main' && en.role !== 'standby')){
+      errors.push('不正な割当をスキップ: ' + en.memberId + ' ' + en.hourKey); return;
+    }
+    var res = applyAssignments(state, [en], { replace: false });
+    res.conflicts.forEach(function(cf){ conflicts.push(cf); });
+  });
+  return { state: state, errors: errors, conflicts: conflicts };
+}
+function dateStrOf(dt){ return dt.getFullYear() + '-' + pad2(dt.getMonth() + 1) + '-' + pad2(dt.getDate()); }
+function makeSampleState(base){
+  base = base || new Date();
+  var today = dateStrOf(base);
+  var tomorrow = dateStrOf(new Date(base.getFullYear(), base.getMonth(), base.getDate() + 1));
+  var state = {
+    schemaVersion: 1,
+    cases: [
+      { id: 'c-rel', name: '本番リリース作業', short: 'REL', color: PALETTE[0], type: '本番作業', memo: 'v2.4 リリース' },
+      { id: 'c-mon', name: '夜間監視', short: '監視', color: PALETTE[1], type: '監視', memo: 'アラート一次対応' },
+      { id: 'c-db', name: 'DB移行作業', short: 'DB', color: PALETTE[2], type: '本番作業', memo: '' }
+    ],
+    members: [
+      { id: 'm-tanaka', name: '田中', role: '運用チーム・リーダー', memo: '' },
+      { id: 'm-sato', name: '佐藤', role: '運用チーム', memo: '' },
+      { id: 'm-suzuki', name: '鈴木', role: '開発チーム', memo: '' },
+      { id: 'm-takahashi', name: '高橋', role: '運用チーム・夜勤', memo: '' },
+      { id: 'm-ito', name: '伊藤', role: 'DBA', memo: '' },
+      { id: 'm-watanabe', name: '渡辺', role: '開発チーム', memo: '' }
+    ],
+    assignments: {}
+  };
+  var plan = [
+    ['c-rel', 'm-tanaka', 'main', today + ' 09:00', today + ' 17:00'],
+    ['c-rel', 'm-sato', 'main', today + ' 09:00', today + ' 17:00'],
+    ['c-rel', 'm-suzuki', 'standby', today + ' 09:00', today + ' 17:00'],
+    ['c-mon', 'm-takahashi', 'main', today + ' 22:00', tomorrow + ' 06:00'],
+    ['c-mon', 'm-suzuki', 'standby', today + ' 22:00', tomorrow + ' 06:00'],
+    ['c-db', 'm-ito', 'main', tomorrow + ' 10:00', tomorrow + ' 15:00'],
+    ['c-db', 'm-watanabe', 'standby', tomorrow + ' 10:00', tomorrow + ' 15:00'],
+    ['c-db', 'm-tanaka', 'standby', tomorrow + ' 10:00', tomorrow + ' 15:00']
+  ];
+  plan.forEach(function(p){
+    var entries = expandRange(p[3], p[4]).map(function(hk){
+      return { memberId: p[1], hourKey: hk, caseId: p[0], role: p[2] };
+    });
+    applyAssignments(state, entries, { replace: false });
+  });
+  return state;
+}
+if(typeof module !== 'undefined' && module.exports){
+  module.exports = { PALETTE: PALETTE, pad2: pad2, formatHourKey: formatHourKey,
+    hourKeyFromDate: hourKeyFromDate, parseHourKey: parseHourKey, addHours: addHours,
+    hourKeyToDateTimeStr: hourKeyToDateTimeStr, dateTimeStrToHourKey: dateTimeStrToHourKey,
+    expandRange: expandRange, symbolFor: symbolFor, roleFromSymbol: roleFromSymbol,
+    isNightHour: isNightHour, checkConflict: checkConflict, applyAssignments: applyAssignments,
+    mergeRanges: mergeRanges, assignmentsToCSV: assignmentsToCSV, parseCSVRows: parseCSVRows,
+    importCSV: importCSV, computeCoverageWarnings: computeCoverageWarnings,
+    computeSummary: computeSummary, escapeHtml: escapeHtml, textColorFor: textColorFor,
+    toMarkdown: toMarkdown, normalizeState: normalizeState, makeSampleState: makeSampleState,
+    dateStrOf: dateStrOf };
+}
+
+/* ============================================================ ブラウザUI */
+if(typeof document !== 'undefined'){ (function(){
+var LS_KEY = 'ops-schedule-v1';
+var state, ui, undoStack = [], lastImportConflicts = [];
+var brush = { mode: 'brush', caseId: '', role: 'main' };
+var editingCaseId = '', editingMemberId = '', cellTarget = null;
+
+function $(id){ return document.getElementById(id); }
+function defaultUI(){
+  var t = new Date();
+  return { start: dateStrOf(t), end: dateStrOf(new Date(t.getFullYear(), t.getMonth(), t.getDate() + 2)),
+           showCross: true, cellWidth: 38, filterCaseId: '' };
+}
+function save(){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify({ state: state, ui: ui })); }catch(e){}
+}
+function load(){
+  try{
+    var raw = localStorage.getItem(LS_KEY);
+    if(raw){
+      var data = JSON.parse(raw);
+      var norm = normalizeState(data.state);
+      if(norm.state && (norm.state.cases.length || norm.state.members.length)){
+        state = norm.state;
+        ui = Object.assign(defaultUI(), data.ui || {});
+        return;
+      }
+    }
+  }catch(e){}
+  state = makeSampleState(new Date());
+  ui = defaultUI();
+}
+function setStatus(msg){ $('status').textContent = msg || ''; }
+function pushUndo(){
+  undoStack.push(JSON.stringify(state.assignments));
+  if(undoStack.length > 50) undoStack.shift();
+  $('btnUndo').disabled = false;
+}
+function doUndo(){
+  if(!undoStack.length){ setStatus('元に戻せる操作がありません'); return; }
+  state.assignments = JSON.parse(undoStack.pop());
+  $('btnUndo').disabled = !undoStack.length;
+  save(); renderGrid(); renderSummary(); setStatus('元に戻しました');
+}
+function download(name, text, mime){
+  var blob = new Blob([text], { type: (mime || 'text/plain') + ';charset=utf-8' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function daysInRange(){
+  var s = ui.start.split('-').map(Number), e = ui.end.split('-').map(Number);
+  var cur = new Date(s[0], s[1] - 1, s[2]), end = new Date(e[0], e[1] - 1, e[2]);
+  var days = [], guard = 0;
+  while(cur <= end && guard < 62){
+    days.push(new Date(cur));
+    cur = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate() + 1);
+    guard++;
+  }
+  return days;
+}
+function visibleMembers(){
+  var q = $('memberSearch').value.trim().toLowerCase();
+  if(!q) return state.members;
+  return state.members.filter(function(m){
+    return (m.name + ' ' + (m.role || '')).toLowerCase().indexOf(q) >= 0;
+  });
+}
+function cellInner(a){
+  if(!a) return ui.showCross ? '<div class="cell-in"><span class="cross">×</span></div>' : '<div class="cell-in"></div>';
+  var c = findCase(state, a.caseId);
+  return '<div class="cell-in"><span class="sym">' + symbolFor(a.role) + '</span>' +
+    '<span class="short">' + escapeHtml(c ? (c.short || c.name) : '') + '</span></div>';
+}
+function cellTitle(member, hourKey, a){
+  var p = parseHourKey(hourKey);
+  var when = p.y + '/' + p.m + '/' + p.d + '（' + WEEKDAYS[p.date.getDay()] + '）' + pad2(p.h) + ':00〜' + pad2((p.h + 1) % 24) + ':00';
+  if(!a) return member.name + ' / ' + when + ' / × 関係なし';
+  var c = findCase(state, a.caseId);
+  return (c ? c.name : '') + (c && c.type ? '（' + c.type + '）' : '') + ' / ' + member.name +
+    ' / ' + symbolFor(a.role) + (a.role === 'main' ? ' 担当' : ' 待機') + ' / ' + when;
+}
+function paintCellDom(td){
+  var memberId = td.getAttribute('data-member'), hourKey = td.getAttribute('data-hour');
+  var a = state.assignments[assignmentKey(memberId, hourKey)];
+  var member = findMember(state, memberId);
+  td.innerHTML = cellInner(a);
+  td.title = cellTitle(member || { name: '' }, hourKey, a);
+  if(a){
+    var c = findCase(state, a.caseId);
+    td.style.background = c ? c.color : '#888';
+    td.style.color = textColorFor(c ? c.color : '#888');
+    td.classList.toggle('dim', !!ui.filterCaseId && ui.filterCaseId !== a.caseId);
+  }else{
+    td.style.background = ''; td.style.color = '';
+    td.classList.remove('dim');
+  }
+}
+function renderGrid(){
+  var days = daysInRange();
+  var nowKey = hourKeyFromDate(new Date());
+  var html = '<table class="grid"><thead><tr class="date-row"><th class="member-col">担当者 ＼ 日時</th>';
+  days.forEach(function(d){
+    var dow = d.getDay();
+    var cls = dow === 0 ? 'weekend' : dow === 6 ? 'sat' : '';
+    html += '<th colspan="24" class="' + cls + '">' + (d.getMonth() + 1) + '/' + d.getDate() +
+      '（' + WEEKDAYS[dow] + '）</th>';
+  });
+  html += '</tr><tr class="hour-row"><th class="member-col"></th>';
+  days.forEach(function(d){
+    for(var h = 0; h < 24; h++){
+      var hk = formatHourKey(d.getFullYear(), d.getMonth() + 1, d.getDate(), h);
+      var cls = (isNightHour(h) ? 'night-h ' : '') + (hk === nowKey ? 'now-h' : '');
+      html += '<th class="' + cls + '">' + h + '</th>';
+    }
+  });
+  html += '</tr></thead><tbody>';
+  var members = visibleMembers();
+  if(!members.length)
+    html += '<tr><td class="member-col">担当者がいません</td><td colspan="' + (days.length * 24) + '" style="padding:12px">「担当者管理」から追加してください</td></tr>';
+  members.forEach(function(m){
+    html += '<tr><td class="member-col" title="' + escapeHtml(m.name + (m.role ? ' / ' + m.role : '') + (m.memo ? ' / ' + m.memo : '')) + '">' +
+      '<div class="member-name">' + escapeHtml(m.name) + '</div>' +
+      '<div class="member-role">' + escapeHtml(m.role || '') + '</div></td>';
+    days.forEach(function(d){
+      var dow = d.getDay();
+      for(var h = 0; h < 24; h++){
+        var hk = formatHourKey(d.getFullYear(), d.getMonth() + 1, d.getDate(), h);
+        var a = state.assignments[assignmentKey(m.id, hk)];
+        var cls = 'cell' + (isNightHour(h) ? ' night' : '') +
+          (dow === 0 ? ' weekend' : dow === 6 ? ' sat' : '') + (hk === nowKey ? ' now-cell' : '');
+        var style = '', dim = '';
+        if(a){
+          var c = findCase(state, a.caseId);
+          style = ' style="background:' + (c ? c.color : '#888') + ';color:' + textColorFor(c ? c.color : '#888') + '"';
+          if(ui.filterCaseId && ui.filterCaseId !== a.caseId) dim = ' dim';
+        }
+        html += '<td class="' + cls + dim + '" data-member="' + escapeHtml(m.id) + '" data-hour="' + hk + '"' +
+          style + ' title="' + escapeHtml(cellTitle(m, hk, a)) + '">' + cellInner(a) + '</td>';
+      }
+    });
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  $('gridWrap').innerHTML = html;
+}
+function renderLegend(){
+  var html = '<span class="legend-item"><b>○</b> 担当</span>' +
+    '<span class="legend-item"><b>△</b> 待機</span>' +
+    '<span class="legend-item"><b style="color:#9aa7b8">×</b> 関係なし</span>' +
+    '<span class="legend-item"><span class="sw" style="background:#eef0fa"></span>夜間 22–6時</span><br>';
+  state.cases.forEach(function(c){
+    html += '<span class="legend-item"><span class="sw" style="background:' + escapeHtml(c.color) + '"></span>' +
+      escapeHtml(c.short || '') + ' ' + escapeHtml(c.name) + (c.type ? '（' + escapeHtml(c.type) + '）' : '') + '</span>';
+  });
+  $('legend').innerHTML = html || '<span class="small">案件がありません</span>';
+}
+function renderSummary(){
+  var sum = computeSummary(state);
+  var html = '<table><tr><th>案件</th><th>○ 人時</th><th>△ 人時</th></tr>';
+  state.cases.forEach(function(c){
+    var s = sum.perCase[c.id];
+    html += '<tr><td><span class="sw" style="display:inline-block;width:11px;height:11px;border-radius:3px;background:' +
+      escapeHtml(c.color) + ';vertical-align:-1px"></span> ' + escapeHtml(c.name) + '</td><td>' + s.main + '</td><td>' + s.standby + '</td></tr>';
+  });
+  $('summaryCases').innerHTML = state.cases.length ? html + '</table>' : '<span class="small">案件がありません</span>';
+  html = '<table><tr><th>担当者</th><th>○ 時間</th><th>△ 時間</th><th>夜間</th></tr>';
+  state.members.forEach(function(m){
+    var s = sum.perMember[m.id];
+    html += '<tr><td>' + escapeHtml(m.name) + '</td><td>' + s.main + '</td><td>' + s.standby + '</td><td>' + s.night + '</td></tr>';
+  });
+  $('summaryMembers').innerHTML = state.members.length ? html + '</table>' : '<span class="small">担当者がいません</span>';
+  var warns = computeCoverageWarnings(state);
+  $('warnings').innerHTML = warns.length
+    ? warns.map(function(w){
+        return '<div class="warn-item">⚠ ' + escapeHtml(w.caseName) + '：' +
+          escapeHtml(w.start) + ' 〜 ' + escapeHtml(w.end) + ' に○担当がいません</div>';
+      }).join('')
+    : '<div class="ok-note">○担当不在の時間はありません</div>';
+  $('conflictPanel').style.display = lastImportConflicts.length ? '' : 'none';
+  if(lastImportConflicts.length){
+    $('conflicts').innerHTML = lastImportConflicts.slice(0, 50).map(function(cf){
+      return '<div class="warn-item">' + escapeHtml(cf.memberName || cf.memberId || '') + ' ' +
+        escapeHtml(hourKeyToDateTimeStr(cf.hourKey)) + '：既存「' + escapeHtml(cf.existingCaseName) +
+        '」と競合のため「' + escapeHtml(cf.newCaseName || '') + '」をスキップ</div>';
+    }).join('') + (lastImportConflicts.length > 50 ? '<div class="small">他 ' + (lastImportConflicts.length - 50) + ' 件</div>' : '');
+  }
+}
+function renderBrush(){
+  if(!findCase(state, brush.caseId)) brush.caseId = state.cases.length ? state.cases[0].id : '';
+  $('brushCases').innerHTML = state.cases.map(function(c){
+    return '<button class="case-chip' + (c.id === brush.caseId ? ' active' : '') + '" data-brush-case="' + escapeHtml(c.id) + '">' +
+      '<span class="sw" style="background:' + escapeHtml(c.color) + '"></span>' +
+      escapeHtml(c.short || c.name) + '<span class="small">' + escapeHtml(c.name) + '</span></button>';
+  }).join('') || '<span class="small">案件がありません（案件管理から追加）</span>';
+  Array.prototype.forEach.call(document.querySelectorAll('.role-btn'), function(b){
+    b.classList.toggle('active', b.getAttribute('data-role') === brush.role);
+  });
+  $('modeBrush').classList.toggle('active', brush.mode === 'brush');
+  $('modeSelect').classList.toggle('active', brush.mode === 'select');
+  var fc = $('filterCase'), prev = ui.filterCaseId;
+  fc.innerHTML = '<option value="">（全案件）</option>' + state.cases.map(function(c){
+    return '<option value="' + escapeHtml(c.id) + '">' + escapeHtml(c.name) + '</option>';
+  }).join('');
+  fc.value = findCase(state, prev) ? prev : '';
+  ui.filterCaseId = fc.value;
+  var fillSel = $('fillCase'), fillPrev = fillSel.value;
+  fillSel.innerHTML = state.cases.map(function(c){
+    return '<option value="' + escapeHtml(c.id) + '">' + escapeHtml(c.name) + '</option>';
+  }).join('');
+  if(findCase(state, fillPrev)) fillSel.value = fillPrev;
+  var checked = {};
+  Array.prototype.forEach.call(document.querySelectorAll('#fillMembers input:checked'), function(cb){ checked[cb.value] = true; });
+  $('fillMembers').innerHTML = state.members.map(function(m){
+    return '<label><input type="checkbox" value="' + escapeHtml(m.id) + '"' + (checked[m.id] ? ' checked' : '') + '> ' + escapeHtml(m.name) + '</label>';
+  }).join('') || '<span class="small">担当者がいません</span>';
+}
+function renderAll(){ renderBrush(); renderGrid(); renderLegend(); renderSummary(); }
+
+/* ---- 塗り（クリック／ドラッグ） ---- */
+var painting = false, strokeChanged = false, strokeConflictMsg = '';
+function applyBrushToCell(td){
+  var memberId = td.getAttribute('data-member'), hourKey = td.getAttribute('data-hour');
+  var member = findMember(state, memberId);
+  if(brush.role === 'erase'){
+    if(state.assignments[assignmentKey(memberId, hourKey)]){
+      delete state.assignments[assignmentKey(memberId, hourKey)];
+      strokeChanged = true; paintCellDom(td);
+    }
+    return;
+  }
+  if(!brush.caseId){ setStatus('先に案件を選択してください'); return; }
+  var conf = checkConflict(state, memberId, hourKey, brush.caseId);
+  if(conf){
+    strokeConflictMsg = (member ? member.name : '') + ' さんの ' + hourKeyToDateTimeStr(hourKey) +
+      ' には既に「' + conf.existingCaseName + '」が入っているため塗れません（同じ時刻に複数案件は不可）';
+    return;
+  }
+  var k = assignmentKey(memberId, hourKey);
+  var cur = state.assignments[k];
+  if(!cur || cur.caseId !== brush.caseId || cur.role !== brush.role){
+    state.assignments[k] = { caseId: brush.caseId, role: brush.role };
+    strokeChanged = true; paintCellDom(td);
+  }
+}
+function cellFromEvent(ev){
+  var el = document.elementFromPoint(ev.clientX, ev.clientY);
+  while(el && !(el.tagName === 'TD' && el.classList.contains('cell'))) el = el.parentElement;
+  return el;
+}
+$('gridWrap').addEventListener('pointerdown', function(ev){
+  var td = cellFromEvent(ev);
+  if(!td || ev.button === 2) return;
+  ev.preventDefault();
+  if(brush.mode === 'select'){ openCellModal(td); return; }
+  pushUndo();
+  painting = true; strokeChanged = false; strokeConflictMsg = '';
+  applyBrushToCell(td);
+});
+window.addEventListener('pointermove', function(ev){
+  if(!painting) return;
+  var td = cellFromEvent(ev);
+  if(td) applyBrushToCell(td);
+});
+window.addEventListener('pointerup', function(){
+  if(!painting) return;
+  painting = false;
+  if(!strokeChanged) undoStack.pop(), $('btnUndo').disabled = !undoStack.length;
+  save(); renderSummary();
+  setStatus(strokeConflictMsg || '');
+});
+$('gridWrap').addEventListener('contextmenu', function(ev){
+  var td = cellFromEvent(ev);
+  if(td){ ev.preventDefault(); openCellModal(td); }
+});
+
+/* ---- セル詳細 ---- */
+function openCellModal(td){
+  var memberId = td.getAttribute('data-member'), hourKey = td.getAttribute('data-hour');
+  cellTarget = { memberId: memberId, hourKey: hourKey };
+  var member = findMember(state, memberId);
+  var a = state.assignments[assignmentKey(memberId, hourKey)];
+  $('cellInfo').innerHTML = '<b>' + escapeHtml(member ? member.name : '') + '</b> ／ ' +
+    escapeHtml(hourKeyToDateTimeStr(hourKey)) + ' 〜 ' + escapeHtml(hourKeyToDateTimeStr(addHours(hourKey, 1))) +
+    '<br><span class="small">現在：' + (a ? escapeHtml((findCase(state, a.caseId) || {}).name || '') + ' ' + symbolFor(a.role) : '× 関係なし（割当なし）') + '</span>';
+  $('cellCase').innerHTML = state.cases.map(function(c){
+    return '<option value="' + escapeHtml(c.id) + '">' + escapeHtml(c.name) + '</option>';
+  }).join('');
+  if(a){ $('cellCase').value = a.caseId; $('cellRole').value = a.role; }
+  else if(brush.caseId){ $('cellCase').value = brush.caseId; }
+  $('cellRemove').disabled = !a;
+  openModal('cellModal');
+}
+$('cellSave').addEventListener('click', function(){
+  if(!cellTarget || !$('cellCase').value){ setStatus('案件がありません'); return; }
+  pushUndo();
+  state.assignments[assignmentKey(cellTarget.memberId, cellTarget.hourKey)] =
+    { caseId: $('cellCase').value, role: $('cellRole').value };
+  save(); renderGrid(); renderSummary(); closeModal('cellModal'); setStatus('割当を保存しました');
+});
+$('cellRemove').addEventListener('click', function(){
+  if(!cellTarget) return;
+  pushUndo();
+  delete state.assignments[assignmentKey(cellTarget.memberId, cellTarget.hourKey)];
+  save(); renderGrid(); renderSummary(); closeModal('cellModal'); setStatus('割当を削除しました');
+});
+
+/* ---- 範囲一括割当 ---- */
+$('btnFill').addEventListener('click', function(){
+  var caseId = $('fillCase').value, role = $('fillRole').value;
+  var memberIds = Array.prototype.map.call(
+    document.querySelectorAll('#fillMembers input:checked'), function(cb){ return cb.value; });
+  var hours = expandRange($('fillStart').value, $('fillEnd').value);
+  if(!caseId){ setStatus('案件を選択してください'); return; }
+  if(!memberIds.length){ setStatus('担当者を1人以上選択してください'); return; }
+  if(!hours.length){ setStatus('開始日時〜終了日時を正しく指定してください（終了は開始より後）'); return; }
+  var entries = [];
+  memberIds.forEach(function(mid){ hours.forEach(function(hk){
+    entries.push({ memberId: mid, hourKey: hk, caseId: caseId, role: role });
+  }); });
+  var conflicts = entries.map(function(en){ return checkConflict(state, en.memberId, en.hourKey, caseId); })
+    .filter(Boolean);
+  var replace = false;
+  if(conflicts.length){
+    var ex = conflicts.slice(0, 3).map(function(cf){
+      var m = findMember(state, cf.memberId);
+      return '・' + (m ? m.name : '') + ' ' + hourKeyToDateTimeStr(cf.hourKey) + '「' + cf.existingCaseName + '」';
+    }).join('\n');
+    replace = confirm('競合が ' + conflicts.length + ' 件あります（同じ担当者・同じ時刻に別案件）。\n' + ex +
+      '\n\nOK：競合分を上書きして全て割り当てる\nキャンセル：競合分を除いて割り当てる');
+  }
+  pushUndo();
+  var res = applyAssignments(state, entries, { replace: replace });
+  save(); renderGrid(); renderSummary();
+  setStatus(res.applied + ' セルに割り当てました' +
+    (res.conflicts.length ? '（競合 ' + res.conflicts.length + ' 件はスキップ）' : ''));
+});
+
+/* ---- 案件・担当者 CRUD ---- */
+function openModal(id){ $(id).classList.add('open'); }
+function closeModal(id){ $(id).classList.remove('open'); }
+Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function(b){
+  b.addEventListener('click', function(){ closeModal(b.getAttribute('data-close')); });
+});
+Array.prototype.forEach.call(document.querySelectorAll('.modal-overlay'), function(ov){
+  ov.addEventListener('click', function(ev){ if(ev.target === ov) ov.classList.remove('open'); });
+});
+function renderCaseList(){
+  $('caseList').innerHTML = state.cases.map(function(c){
+    return '<div class="list-row"><span class="sw" style="background:' + escapeHtml(c.color) + '"></span>' +
+      '<span class="grow"><b>' + escapeHtml(c.name) + '</b> <span class="small">' +
+      escapeHtml(c.short || '') + (c.type ? ' / ' + escapeHtml(c.type) : '') +
+      (c.memo ? ' / ' + escapeHtml(c.memo) : '') + '</span></span>' +
+      '<button data-case-edit="' + escapeHtml(c.id) + '">編集</button>' +
+      '<button class="danger" data-case-del="' + escapeHtml(c.id) + '">削除</button></div>';
+  }).join('') || '<div class="small">案件がありません</div>';
+}
+function resetCaseForm(){
+  editingCaseId = '';
+  $('caseFormTitle').textContent = '案件を追加';
+  $('caseName').value = ''; $('caseShort').value = ''; $('caseType').value = ''; $('caseMemo').value = '';
+  $('caseColor').value = PALETTE[state.cases.length % PALETTE.length];
+}
+$('btnCases').addEventListener('click', function(){ renderCaseList(); resetCaseForm(); openModal('caseModal'); });
+$('caseFormReset').addEventListener('click', resetCaseForm);
+$('caseList').addEventListener('click', function(ev){
+  var editId = ev.target.getAttribute('data-case-edit');
+  var delId = ev.target.getAttribute('data-case-del');
+  if(editId){
+    var c = findCase(state, editId); if(!c) return;
+    editingCaseId = editId;
+    $('caseFormTitle').textContent = '案件を編集：' + c.name;
+    $('caseName').value = c.name; $('caseShort').value = c.short || '';
+    $('caseColor').value = c.color; $('caseType').value = c.type || ''; $('caseMemo').value = c.memo || '';
+  }
+  if(delId){
+    var dc = findCase(state, delId); if(!dc) return;
+    if(!confirm('案件「' + dc.name + '」を削除しますか？\nこの案件の割当も全て削除されます。')) return;
+    state.cases = state.cases.filter(function(x){ return x.id !== delId; });
+    Object.keys(state.assignments).forEach(function(k){
+      if(state.assignments[k].caseId === delId) delete state.assignments[k];
+    });
+    save(); renderCaseList(); renderAll(); setStatus('案件を削除しました');
+  }
+});
+$('caseSave').addEventListener('click', function(){
+  var name = $('caseName').value.trim();
+  if(!name){ alert('案件名を入力してください'); return; }
+  var data = { name: name, short: $('caseShort').value.trim() || name.slice(0, 4),
+    color: $('caseColor').value, type: $('caseType').value.trim(), memo: $('caseMemo').value.trim() };
+  if(editingCaseId){
+    Object.assign(findCase(state, editingCaseId), data);
+  }else{
+    state.cases.push(Object.assign({ id: uid('c') }, data));
+  }
+  save(); renderCaseList(); resetCaseForm(); renderAll(); setStatus('案件を保存しました');
+});
+function renderMemberList(){
+  $('memberList').innerHTML = state.members.map(function(m, i){
+    return '<div class="list-row"><span class="grow"><b>' + escapeHtml(m.name) + '</b> <span class="small">' +
+      escapeHtml(m.role || '') + (m.memo ? ' / ' + escapeHtml(m.memo) : '') + '</span></span>' +
+      '<button data-member-up="' + escapeHtml(m.id) + '"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
+      '<button data-member-down="' + escapeHtml(m.id) + '"' + (i === state.members.length - 1 ? ' disabled' : '') + '>↓</button>' +
+      '<button data-member-edit="' + escapeHtml(m.id) + '">編集</button>' +
+      '<button class="danger" data-member-del="' + escapeHtml(m.id) + '">削除</button></div>';
+  }).join('') || '<div class="small">担当者がいません</div>';
+}
+function resetMemberForm(){
+  editingMemberId = '';
+  $('memberFormTitle').textContent = '担当者を追加';
+  $('memberName').value = ''; $('memberRole').value = ''; $('memberMemo').value = '';
+}
+$('btnMembers').addEventListener('click', function(){ renderMemberList(); resetMemberForm(); openModal('memberModal'); });
+$('memberFormReset').addEventListener('click', resetMemberForm);
+$('memberList').addEventListener('click', function(ev){
+  var t = ev.target;
+  var move = function(id, dir){
+    var i = state.members.findIndex(function(m){ return m.id === id; });
+    var j = i + dir;
+    if(i < 0 || j < 0 || j >= state.members.length) return;
+    var tmp = state.members[i]; state.members[i] = state.members[j]; state.members[j] = tmp;
+    save(); renderMemberList(); renderAll();
+  };
+  if(t.getAttribute('data-member-up')) move(t.getAttribute('data-member-up'), -1);
+  if(t.getAttribute('data-member-down')) move(t.getAttribute('data-member-down'), 1);
+  var editId = t.getAttribute('data-member-edit');
+  if(editId){
+    var m = findMember(state, editId); if(!m) return;
+    editingMemberId = editId;
+    $('memberFormTitle').textContent = '担当者を編集：' + m.name;
+    $('memberName').value = m.name; $('memberRole').value = m.role || ''; $('memberMemo').value = m.memo || '';
+  }
+  var delId = t.getAttribute('data-member-del');
+  if(delId){
+    var dm = findMember(state, delId); if(!dm) return;
+    if(!confirm('担当者「' + dm.name + '」を削除しますか？\nこの担当者の割当も全て削除されます。')) return;
+    state.members = state.members.filter(function(x){ return x.id !== delId; });
+    Object.keys(state.assignments).forEach(function(k){
+      if(k.slice(0, k.lastIndexOf('|')) === delId) delete state.assignments[k];
+    });
+    save(); renderMemberList(); renderAll(); setStatus('担当者を削除しました');
+  }
+});
+$('memberSave').addEventListener('click', function(){
+  var name = $('memberName').value.trim();
+  if(!name){ alert('名前を入力してください'); return; }
+  var data = { name: name, role: $('memberRole').value.trim(), memo: $('memberMemo').value.trim() };
+  if(editingMemberId) Object.assign(findMember(state, editingMemberId), data);
+  else state.members.push(Object.assign({ id: uid('m') }, data));
+  save(); renderMemberList(); resetMemberForm(); renderAll(); setStatus('担当者を保存しました');
+});
+
+/* ---- ツールバー ---- */
+function syncToolbar(){
+  $('rangeStart').value = ui.start; $('rangeEnd').value = ui.end;
+  $('showCross').checked = ui.showCross;
+  $('zoom').value = String(ui.cellWidth);
+  document.documentElement.style.setProperty('--cell-w', ui.cellWidth + 'px');
+}
+function setRange(start, end){
+  if(end < start){ setStatus('終了日は開始日以降にしてください'); syncToolbar(); return; }
+  var days = Math.round((new Date(end) - new Date(start)) / 86400000) + 1;
+  if(days > 31){ setStatus('期間は最大31日までです'); syncToolbar(); return; }
+  ui.start = start; ui.end = end;
+  save(); syncToolbar(); renderGrid();
+}
+$('rangeStart').addEventListener('change', function(){ setRange(this.value, ui.end); });
+$('rangeEnd').addEventListener('change', function(){ setRange(ui.start, this.value); });
+Array.prototype.forEach.call(document.querySelectorAll('[data-quick]'), function(b){
+  b.addEventListener('click', function(){
+    var t = new Date(), q = b.getAttribute('data-quick');
+    var plus = function(n){ return dateStrOf(new Date(t.getFullYear(), t.getMonth(), t.getDate() + n)); };
+    if(q === 'today') setRange(plus(0), plus(0));
+    else if(q === 'tomorrow') setRange(plus(1), plus(1));
+    else setRange(plus(0), plus(+q - 1));
+  });
+});
+$('zoom').addEventListener('change', function(){
+  ui.cellWidth = +this.value;
+  document.documentElement.style.setProperty('--cell-w', ui.cellWidth + 'px');
+  save();
+});
+$('showCross').addEventListener('change', function(){ ui.showCross = this.checked; save(); renderGrid(); });
+$('filterCase').addEventListener('change', function(){ ui.filterCaseId = this.value; save(); renderGrid(); });
+$('memberSearch').addEventListener('input', renderGrid);
+$('modeBrush').addEventListener('click', function(){ brush.mode = 'brush'; renderBrush(); });
+$('modeSelect').addEventListener('click', function(){ brush.mode = 'select'; renderBrush(); });
+$('brushCases').addEventListener('click', function(ev){
+  var btn = ev.target.closest ? ev.target.closest('[data-brush-case]') : null;
+  if(btn){ brush.caseId = btn.getAttribute('data-brush-case'); if(brush.role === 'erase') brush.role = 'main'; renderBrush(); }
+});
+Array.prototype.forEach.call(document.querySelectorAll('.role-btn'), function(b){
+  b.addEventListener('click', function(){ brush.role = b.getAttribute('data-role'); brush.mode = 'brush'; renderBrush(); });
+});
+$('btnUndo').addEventListener('click', doUndo);
+document.addEventListener('keydown', function(ev){
+  if((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z'){
+    var tag = (ev.target.tagName || '').toLowerCase();
+    if(tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    ev.preventDefault(); doUndo();
+  }
+});
+
+/* ---- 設定・入出力 ---- */
+$('btnSettings').addEventListener('click', function(){ openModal('settingsModal'); });
+$('btnJsonExport').addEventListener('click', function(){
+  download('ops-schedule.json', JSON.stringify(state, null, 2), 'application/json');
+});
+$('btnCsvExport').addEventListener('click', function(){
+  download('ops-schedule.csv', '﻿' + assignmentsToCSV(state), 'text/csv');
+});
+$('btnMdExport').addEventListener('click', function(){
+  download('ops-schedule.md', toMarkdown(state), 'text/markdown');
+});
+$('btnPrint').addEventListener('click', function(){ closeModal('settingsModal'); window.print(); });
+$('btnJsonImport').addEventListener('click', function(){ $('fileJson').click(); });
+$('btnCsvImport').addEventListener('click', function(){ $('fileCsv').click(); });
+$('fileJson').addEventListener('change', function(){
+  var f = this.files[0]; this.value = '';
+  if(!f) return;
+  if(!confirm('JSONを読み込むと現在のデータは置き換えられます。よろしいですか？')) return;
+  f.text().then(function(text){
+    var norm;
+    try{ norm = normalizeState(JSON.parse(text)); }
+    catch(e){ alert('JSONの解析に失敗しました: ' + e.message); return; }
+    if(!norm.state){ alert(norm.errors.join('\n')); return; }
+    state = norm.state;
+    lastImportConflicts = norm.conflicts;
+    undoStack = []; $('btnUndo').disabled = true;
+    save(); renderAll(); closeModal('settingsModal');
+    setStatus('JSONを読み込みました' +
+      (norm.conflicts.length ? '（競合 ' + norm.conflicts.length + ' 件をスキップ）' : '') +
+      (norm.errors.length ? '（不正 ' + norm.errors.length + ' 件をスキップ）' : ''));
+  });
+});
+$('fileCsv').addEventListener('change', function(){
+  var f = this.files[0]; this.value = '';
+  if(!f) return;
+  f.text().then(function(text){
+    pushUndo();
+    var res = importCSV(state, text);
+    lastImportConflicts = res.conflicts;
+    save(); renderAll(); closeModal('settingsModal');
+    setStatus('CSV取込：' + res.applied + ' セル適用' +
+      (res.createdCases.length ? '／案件を自動作成：' + res.createdCases.join('、') : '') +
+      (res.createdMembers.length ? '／担当者を自動作成：' + res.createdMembers.join('、') : '') +
+      (res.conflicts.length ? '／競合 ' + res.conflicts.length + ' 件をスキップ（下部パネル参照）' : '') +
+      (res.errors.length ? '／エラー：' + res.errors.join('；') : ''));
+  });
+});
+$('btnClearAssign').addEventListener('click', function(){
+  if(!confirm('全ての割当を消去しますか？（案件・担当者は残ります）')) return;
+  pushUndo();
+  state.assignments = {};
+  save(); renderGrid(); renderSummary(); closeModal('settingsModal'); setStatus('割当を全消去しました');
+});
+$('btnResetSample').addEventListener('click', function(){
+  if(!confirm('サンプルデータに戻しますか？現在のデータは失われます。')) return;
+  state = makeSampleState(new Date());
+  ui = defaultUI();
+  lastImportConflicts = []; undoStack = []; $('btnUndo').disabled = true;
+  save(); syncToolbar(); renderAll(); closeModal('settingsModal'); setStatus('サンプルに戻しました');
+});
+
+/* ---- 初期化 ---- */
+load();
+brush.caseId = state.cases.length ? state.cases[0].id : '';
+syncToolbar();
+renderAll();
+$('btnUndo').disabled = true;
+var todayStr = dateStrOf(new Date());
+$('fillStart').value = todayStr + 'T22:00';
+$('fillEnd').value = dateStrOf(new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() + 1)) + 'T06:00';
+})();
+}
+</script>
+</body>
+</html>
