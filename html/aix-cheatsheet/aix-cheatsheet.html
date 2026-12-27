@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AIXコマンド チートシート</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;background:#f4f6f8;color:#17202a;font-size:14px}
+header{position:sticky;top:0;z-index:20;background:#102a43;color:#fff;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0}header .sub{opacity:.8;font-size:12px}
+button{cursor:pointer;border:1px solid #b8c4ce;background:#fff;border-radius:6px;padding:6px 10px;font-size:13px}button:hover{background:#eef3f7}
+button.primary{background:#0b6bcb;color:#fff;border-color:#0b6bcb}button.danger{background:#c0392b;color:#fff;border-color:#c0392b}
+.iconbtn{width:34px;height:34px;padding:0;font-size:17px}
+input,select,textarea{border:1px solid #b8c4ce;border-radius:6px;padding:7px 9px;font-size:14px;background:#fff;width:100%}
+.layout{display:flex;min-height:calc(100vh - 54px)}
+aside{width:220px;flex:0 0 220px;background:#fff;border-right:1px solid #d9e1e8;padding:12px;position:sticky;top:54px;height:calc(100vh - 54px);overflow:auto}
+aside h3{margin:8px 0;font-size:13px;color:#52606d}
+.cat{display:flex;justify-content:space-between;width:100%;text-align:left;margin:3px 0;border:none;background:transparent;padding:7px 8px;border-radius:6px}
+.cat.active{background:#dcecfb;font-weight:700}.cnt{color:#627d98;font-size:12px}
+main{flex:1;padding:14px;min-width:0}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.toolbar .grow{flex:1;min-width:200px}
+.chk{display:flex;align-items:center;gap:5px;background:#fff;border:1px solid #b8c4ce;border-radius:6px;padding:6px 10px}.chk input{width:auto}
+.stats{color:#52606d;margin:4px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px}
+.card{background:#fff;border:1px solid #d9e1e8;border-radius:10px;padding:12px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.card h2{margin:0;font-size:17px;font-family:ui-monospace,Menlo,Consolas,monospace;word-break:break-all}
+.cardhead{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.meta{color:#627d98;font-size:12px;margin:3px 0 8px}
+.tag{display:inline-block;background:#e8f0fe;color:#174a7c;border-radius:999px;padding:1px 8px;margin:2px 2px 0 0;font-size:11px}
+h4{margin:10px 0 5px;font-size:12px;color:#52606d}
+table{width:100%;border-collapse:collapse}td{border-top:1px solid #edf1f4;padding:4px 5px;vertical-align:top}
+td.opt{font-family:ui-monospace,Menlo,Consolas,monospace;white-space:nowrap;color:#0b5394;width:38%}
+.ex{display:flex;gap:6px;align-items:flex-start;margin:5px 0}.ex code{flex:1;background:#102a43;color:#eaf4ff;border-radius:6px;padding:6px 8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;word-break:break-all}
+.exdesc{color:#52606d;font-size:12px;margin:0 0 6px 2px}
+.caution{background:#fff4e5;border:1px solid #f2c078;border-radius:6px;padding:7px 9px;margin-top:9px;font-size:12.5px}
+.actions{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px}.actions button{font-size:12px;padding:4px 8px}
+.fav{font-size:18px;border:none;background:none;padding:2px}.fav.on{color:#e8a100}
+.modalback{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:18px}
+.modalback.open{display:flex}.modal{background:#fff;border-radius:12px;max-width:760px;width:100%;padding:18px}
+.modal h2{margin-top:0}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field{margin:9px 0}.field label{display:block;font-size:12px;color:#52606d;margin-bottom:3px}
+.hint{font-size:12px;color:#627d98}.modalfoot{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.setrow{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid #edf1f4;padding:11px 0}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#102a43;color:#fff;padding:9px 16px;border-radius:999px;display:none;z-index:99}
+.empty{background:#fff;border:1px dashed #b8c4ce;border-radius:10px;padding:28px;text-align:center;color:#627d98}
+@media(max-width:760px){aside{display:none}.grid{grid-template-columns:1fr}.row{grid-template-columns:1fr}main{padding:10px}}
+@media print{header,aside,.toolbar,.actions,.fav{display:none!important}.layout{display:block}.grid{grid-template-columns:1fr 1fr}.card{break-inside:avoid;box-shadow:none}body{background:#fff}}
+</style></head><body>
+<header><div><h1>AIXコマンド チートシート</h1><div class="sub">オプション・例文付き／現場用に編集可</div></div>
+<div style="flex:1"></div>
+<button id="btnAdd" class="primary">＋ コマンド追加</button>
+<button id="btnCats">カテゴリ管理</button>
+<button id="btnPrint">印刷</button>
+<button id="btnSettings" class="iconbtn" title="設定（入出力・初期化）" aria-label="設定">⚙</button></header>
+<div class="layout">
+<aside><h3>カテゴリ</h3><div id="catList"></div>
+<h3>絞り込み</h3>
+<button class="cat" id="sideFav">★ お気に入り <span class="cnt" id="favCnt"></span></button>
+<button class="cat" id="sideCaution">⚠ 注意あり <span class="cnt" id="cauCnt"></span></button>
+<p class="hint">検索はコマンド名・オプション・例文・タグ・説明を対象にします。例文の「コピー」でそのまま貼り付けできます。</p></aside>
+<main>
+<div class="toolbar"><div class="grow"><input id="q" type="search" placeholder="検索（例: errpt / ミラー / -ltr）"></div>
+<select id="catSel" style="width:auto"></select>
+<label class="chk"><input type="checkbox" id="onlyFav">★のみ</label>
+<label class="chk"><input type="checkbox" id="onlyCaution">⚠のみ</label>
+<button id="btnClear">解除</button></div>
+<div class="stats" id="stats"></div>
+<div class="grid" id="grid"></div>
+</main></div>
+
+<div class="modalback" id="editBack"><div class="modal">
+<h2 id="editTitle">コマンド編集</h2>
+<div class="row"><div class="field"><label>コマンド名 *</label><input id="fName"></div>
+<div class="field"><label>カテゴリ</label><select id="fCat"></select></div></div>
+<div class="field"><label>新規カテゴリ（入力すると優先）</label><input id="fNewCat" placeholder="例: 現場手順"></div>
+<div class="field"><label>用途・説明</label><input id="fSummary"></div>
+<div class="field"><label>オプション（1行に「オプション | 説明」）</label><textarea id="fOptions" rows="5" placeholder="-l | 詳細表示"></textarea></div>
+<div class="field"><label>例文（1行に「コマンド | 説明」）</label><textarea id="fExamples" rows="5" placeholder="ls -ltr /var/log | ログ確認"></textarea></div>
+<div class="field"><label>注意（⚠ で始めると警告表示）</label><input id="fCaution"></div>
+<div class="row"><div class="field"><label>タグ（カンマ区切り）</label><input id="fTags"></div>
+<label class="chk" style="align-self:end"><input type="checkbox" id="fFav">★ お気に入り</label></div>
+<div class="modalfoot"><button id="btnEditCancel">キャンセル</button><button id="btnEditSave" class="primary">保存</button></div>
+</div></div>
+
+<div class="modalback" id="catBack"><div class="modal"><h2>カテゴリ管理</h2>
+<div id="catManage"></div>
+<div class="field"><label>カテゴリ追加</label><div style="display:flex;gap:8px"><input id="newCatName"><button id="btnCatAdd" class="primary">追加</button></div></div>
+<p class="hint">削除したカテゴリのコマンドは「未分類」に移動します。</p>
+<div class="modalfoot"><button data-close="catBack">閉じる</button></div></div></div>
+
+<div class="modalback" id="setBack"><div class="modal"><h2>⚙ 設定</h2>
+<div class="setrow"><div><b>JSON出力／読込</b><div class="hint">完全バックアップ。読込は置換／マージを選択</div></div>
+<div><button id="btnJsonOut">JSON出力</button> <button id="btnJsonIn">JSON読込</button></div></div>
+<div class="setrow"><div><b>CSV出力／読込</b><div class="hint">列: コマンド,カテゴリ,説明,オプション,例文,注意,タグ,お気に入り（オプション/例文は「項目=説明;…」形式）</div></div>
+<div><button id="btnCsvOut">CSV出力</button> <button id="btnCsvIn">CSV読込</button></div></div>
+<div class="setrow"><div><b>Markdown出力</b><div class="hint">チートシートを .md で書き出し</div></div><button id="btnMdOut">MD出力</button></div>
+<div class="setrow"><div><b>初期データに戻す</b><div class="hint">編集内容は消えます</div></div><button id="btnReset" class="danger">初期化</button></div>
+<input type="file" id="fileIn" accept=".json,.csv,application/json,text/csv" style="display:none">
+<div class="modalfoot"><button data-close="setBack">閉じる</button></div></div></div>
+
+<div id="toast"></div>
+<script>
+"use strict";
+const INITIAL={"categories": ["基本・ファイル", "プロセス・性能", "システム情報・エラー", "LVM・ストレージ", "バックアップ・ブート", "ネットワーク", "ユーザー・セキュリティ", "サービス・ジョブ", "パッケージ", "PowerHA（任意）"], "commands": [{"id": "init1", "name": "ls", "category": "基本・ファイル", "summary": "ファイル一覧表示", "options": [{"opt": "-l", "desc": "詳細表示"}, {"opt": "-ltr", "desc": "更新時刻の古い順"}, {"opt": "-la", "desc": "隠しファイル含む"}, {"opt": "-i", "desc": "iノード表示"}], "examples": [{"cmd": "ls -ltr /var/log", "desc": "ログを古い順に確認"}, {"cmd": "ls -la ~", "desc": "ホームの隠しファイル確認"}], "caution": "", "tags": ["基本"], "favorite": false}, {"id": "init2", "name": "find", "category": "基本・ファイル", "summary": "ファイル検索", "options": [{"opt": "-name", "desc": "名前で検索"}, {"opt": "-mtime +7", "desc": "7日より古い"}, {"opt": "-size +100M", "desc": "サイズ条件"}, {"opt": "-exec", "desc": "見つけたものに実行"}, {"opt": "-xdev", "desc": "他FSへ降りない"}], "examples": [{"cmd": "find /var -name \"*.log\" -mtime +30", "desc": "古いログ検索"}, {"cmd": "find / -xdev -size +500M -ls", "desc": "大容量ファイル検索"}], "caution": "⚠ -exec rm は対象確認後に。まず -ls で確認", "tags": ["検索"], "favorite": false}, {"id": "init3", "name": "grep", "category": "基本・ファイル", "summary": "文字列検索", "options": [{"opt": "-i", "desc": "大文字小文字無視"}, {"opt": "-n", "desc": "行番号"}, {"opt": "-v", "desc": "一致しない行"}, {"opt": "-p", "desc": "段落単位（AIX独自）"}, {"opt": "-r", "desc": "再帰検索"}], "examples": [{"cmd": "grep -in error /var/log/messages", "desc": "エラー行検索"}, {"cmd": "grep -v \"^#\" /etc/hosts", "desc": "コメント除外"}], "caution": "", "tags": ["検索"], "favorite": false}, {"id": "init4", "name": "tar", "category": "基本・ファイル", "summary": "アーカイブ作成・展開", "options": [{"opt": "-cvf", "desc": "作成"}, {"opt": "-xvf", "desc": "展開"}, {"opt": "-tvf", "desc": "一覧"}, {"opt": "-z", "desc": "gzip圧縮（GNU tar併用時注意）"}], "examples": [{"cmd": "tar -cvf /tmp/app.tar /opt/app", "desc": "作成"}, {"cmd": "tar -tvf /tmp/app.tar", "desc": "中身確認"}, {"cmd": "tar -xvf /tmp/app.tar", "desc": "展開"}], "caution": "⚠ 展開先の上書きに注意。まず -tvf", "tags": ["バックアップ"], "favorite": false}, {"id": "init5", "name": "backup", "category": "基本・ファイル", "summary": "AIX標準バックアップ（backup形式）", "options": [{"opt": "-ivf", "desc": "ファイル指定で作成"}, {"opt": "-q", "desc": "確認なし"}, {"opt": "-i", "desc": "名前入力形式"}], "examples": [{"cmd": "backup -ivf /dev/rmt0 /home", "desc": "テープへ取得"}], "caution": "⚠ テープ上書き注意。restoreと対", "tags": ["バックアップ"], "favorite": false}, {"id": "init6", "name": "restore", "category": "基本・ファイル", "summary": "backup形式の復元・一覧", "options": [{"opt": "-Tvf", "desc": "一覧表示"}, {"opt": "-xvf", "desc": "復元"}, {"opt": "-i", "desc": "対話形式"}], "examples": [{"cmd": "restore -Tvf /dev/rmt0", "desc": "中身確認"}, {"cmd": "restore -xvf /dev/rmt0 ./file", "desc": "復元"}], "caution": "⚠ 上書き注意。まず -Tvf", "tags": ["バックアップ"], "favorite": false}, {"id": "init7", "name": "cpio", "category": "基本・ファイル", "summary": "アーカイブ入出力", "options": [{"opt": "-idmv", "desc": "展開（ディレクトリ作成・更新時刻保持）"}, {"opt": "-o", "desc": "作成"}], "examples": [{"cmd": "find . -print | cpio -ov > /tmp/a.cpio", "desc": "作成"}, {"cmd": "cpio -idmv < /tmp/a.cpio", "desc": "展開"}], "caution": "", "tags": ["バックアップ"], "favorite": false}, {"id": "init8", "name": "df", "category": "基本・ファイル", "summary": "ファイルシステム空き容量", "options": [{"opt": "-k", "desc": "KB単位"}, {"opt": "-g", "desc": "GB単位"}, {"opt": "-m", "desc": "MB単位"}, {"opt": "-I", "desc": "iノード情報"}], "examples": [{"cmd": "df -g", "desc": "GB表示で全体確認"}, {"cmd": "df -k /var", "desc": "/varの空き確認"}], "caution": "", "tags": ["容量"], "favorite": false}, {"id": "init9", "name": "du", "category": "基本・ファイル", "summary": "ディレクトリ使用量", "options": [{"opt": "-sk", "desc": "合計をKB表示"}, {"opt": "-sm", "desc": "MB表示"}, {"opt": "-a", "desc": "ファイルも表示"}], "examples": [{"cmd": "du -sk /var/* | sort -n", "desc": "大きい順に確認"}], "caution": "", "tags": ["容量"], "favorite": false}, {"id": "init10", "name": "mount", "category": "基本・ファイル", "summary": "マウント状態表示・実行", "options": [{"opt": "引数なし", "desc": "マウント一覧"}, {"opt": "-v", "desc": "詳細"}], "examples": [{"cmd": "mount", "desc": "一覧確認"}, {"cmd": "mount /backup", "desc": "定義済みFSをマウント"}], "caution": "⚠ umountは使用中だと失敗。fuserで確認", "tags": ["FS"], "favorite": false}, {"id": "init11", "name": "lsfs", "category": "基本・ファイル", "summary": "ファイルシステム定義表示", "options": [{"opt": "-q", "desc": "詳細（サイズ等）"}, {"opt": "-c", "desc": "コロン区切り"}], "examples": [{"cmd": "lsfs", "desc": "一覧"}, {"cmd": "lsfs -q /var", "desc": "詳細確認"}], "caution": "", "tags": ["FS"], "favorite": false}, {"id": "init12", "name": "crfs", "category": "基本・ファイル", "summary": "ファイルシステム作成", "options": [{"opt": "-v jfs2", "desc": "タイプ指定"}, {"opt": "-g", "desc": "VG指定"}, {"opt": "-m", "desc": "マウントポイント"}, {"opt": "-a size", "desc": "サイズ指定"}], "examples": [{"cmd": "crfs -v jfs2 -g datavg -m /data -a size", "desc": "10G=10GBのFS作成"}], "caution": "⚠ サイズ単位（512バイトブロック/G等）を確認", "tags": ["FS"], "favorite": false}, {"id": "init13", "name": "chfs", "category": "基本・ファイル", "summary": "ファイルシステム変更・拡張", "options": [{"opt": "-a size", "desc": "+5G=5GB拡張"}, {"opt": "-A yes", "desc": "自動マウント"}], "examples": [{"cmd": "chfs -a size", "desc": "+5G /data=/dataを5GB拡張"}], "caution": "⚠ 縮小は条件あり。拡張前に空き確認", "tags": ["FS"], "favorite": false}, {"id": "init14", "name": "ps", "category": "プロセス・性能", "summary": "プロセス一覧", "options": [{"opt": "-ef", "desc": "全プロセス詳細"}, {"opt": "-o", "desc": "出力項目指定"}, {"opt": "-u", "desc": "ユーザー指定"}], "examples": [{"cmd": "ps -ef | grep java", "desc": "Javaプロセス確認"}, {"cmd": "ps -eo pid,ppid,user,%cpu,%mem,args", "desc": "項目指定表示"}], "caution": "", "tags": ["プロセス"], "favorite": false}, {"id": "init15", "name": "kill", "category": "プロセス・性能", "summary": "プロセスへシグナル送信", "options": [{"opt": "-l", "desc": "シグナル一覧"}, {"opt": "-9", "desc": "強制終了（SIGKILL）"}, {"opt": "-TERM", "desc": "終了要求"}], "examples": [{"cmd": "kill 12345", "desc": "終了要求"}, {"cmd": "kill -9 12345", "desc": "強制終了"}], "caution": "⚠ -9は後始末なし。まず通常kill、対象PID再確認", "tags": ["プロセス"], "favorite": false}, {"id": "init16", "name": "vmstat", "category": "プロセス・性能", "summary": "CPU・メモリ・ページング統計", "options": [{"opt": "vmstat 1 5", "desc": "1秒間隔5回"}, {"opt": "-w", "desc": "幅広表示"}, {"opt": "-s", "desc": "統計サマリ"}], "examples": [{"cmd": "vmstat 1 5", "desc": "負荷確認（r列・pi/po列に注目）"}], "caution": "", "tags": ["性能"], "favorite": false}, {"id": "init17", "name": "iostat", "category": "プロセス・性能", "summary": "ディスク・CPU入出力統計", "options": [{"opt": "iostat 1 5", "desc": "1秒間隔5回"}, {"opt": "-d", "desc": "ディスクのみ"}, {"opt": "-a", "desc": "アダプタ含む"}], "examples": [{"cmd": "iostat -d 1 5", "desc": "ディスク負荷確認"}], "caution": "", "tags": ["性能"], "favorite": false}, {"id": "init18", "name": "topas", "category": "プロセス・性能", "summary": "対話型システムモニタ", "options": [{"opt": "-P", "desc": "プロセス表示"}, {"opt": "-C", "desc": "CPU表示"}], "examples": [{"cmd": "topas", "desc": "全体監視（qで終了）"}], "caution": "", "tags": ["性能"], "favorite": false}, {"id": "init19", "name": "nmon", "category": "プロセス・性能", "summary": "性能記録・分析ツール", "options": [{"opt": "-f", "desc": "ファイル記録"}, {"opt": "-s", "desc": "間隔"}, {"opt": "-c", "desc": "回数"}], "examples": [{"cmd": "nmon -f -s 60 -c 60", "desc": "1分間隔で1時間記録"}], "caution": "", "tags": ["性能"], "favorite": false}, {"id": "init20", "name": "svmon", "category": "プロセス・性能", "summary": "メモリ使用状況", "options": [{"opt": "-G", "desc": "全体サマリ"}, {"opt": "-P", "desc": "プロセス別"}, {"opt": "-U", "desc": "ユーザー別"}], "examples": [{"cmd": "svmon -G", "desc": "メモリ全体確認"}, {"cmd": "svmon -P -t 10", "desc": "上位プロセス"}], "caution": "", "tags": ["性能"], "favorite": false}, {"id": "init21", "name": "truss", "category": "プロセス・性能", "summary": "システムコール追跡", "options": [{"opt": "-p", "desc": "実行中PIDに付着"}, {"opt": "-f", "desc": "子プロセス追従"}, {"opt": "-o", "desc": "出力ファイル"}], "examples": [{"cmd": "truss -p 12345", "desc": "実行中プロセス追跡"}, {"cmd": "truss -fo /tmp/tr.out ./app", "desc": "起動して追跡"}], "caution": "⚠ 本番では負荷・出力肥大に注意", "tags": ["調査"], "favorite": false}, {"id": "init22", "name": "procstack", "category": "プロセス・性能", "summary": "プロセスのスタック表示", "options": [{"opt": "procstack PID", "desc": "スタック表示"}], "examples": [{"cmd": "procstack 12345", "desc": "ハング調査"}], "caution": "", "tags": ["調査"], "favorite": false}, {"id": "init23", "name": "proctree", "category": "プロセス・性能", "summary": "プロセス親子関係表示", "options": [{"opt": "-a", "desc": "引数も表示"}], "examples": [{"cmd": "proctree 12345", "desc": "親子関係確認"}], "caution": "", "tags": ["プロセス"], "favorite": false}, {"id": "init24", "name": "renice", "category": "プロセス・性能", "summary": "実行中プロセス優先度変更", "options": [{"opt": "-n", "desc": "優先度増減（正で低優先）"}], "examples": [{"cmd": "renice -n 10 -p 12345", "desc": "優先度を下げる"}], "caution": "⚠ 優先度を上げる（負値）は権限必要", "tags": ["プロセス"], "favorite": false}, {"id": "init25", "name": "vmo", "category": "プロセス・性能", "summary": "仮想メモリ調整パラメータ", "options": [{"opt": "-a", "desc": "全パラメータ表示"}, {"opt": "-o", "desc": "項目指定"}, {"opt": "-p", "desc": "再起動後も有効"}], "examples": [{"cmd": "vmo -a | grep maxperm", "desc": "maxperm確認"}], "caution": "⚠ 変更は影響大。ioo/no/schedo/nfsoも同様に要慎重", "tags": ["チューニング"], "favorite": false}, {"id": "init26", "name": "oslevel", "category": "システム情報・エラー", "summary": "OSレベル表示", "options": [{"opt": "-s", "desc": "詳細レベル（TL/SP）"}, {"opt": "-r", "desc": "リリース"}], "examples": [{"cmd": "oslevel -s", "desc": "TL・SP確認（例 7200-05-06-...）"}], "caution": "", "tags": ["情報"], "favorite": false}, {"id": "init27", "name": "bootinfo", "category": "システム情報・エラー", "summary": "ブート・ハード情報", "options": [{"opt": "-K", "desc": "カーネルビット数"}, {"opt": "-r", "desc": "メモリ量(KB)"}, {"opt": "-p", "desc": "プラットフォーム"}, {"opt": "-y", "desc": "モデル"}], "examples": [{"cmd": "bootinfo -K", "desc": ""}, {"cmd": "bootinfo -r", "desc": "カーネル/メモリ確認"}], "caution": "", "tags": ["情報"], "favorite": false}, {"id": "init28", "name": "lsdev", "category": "システム情報・エラー", "summary": "デバイス一覧", "options": [{"opt": "-Cc", "desc": "クラス指定（disk/adapter等）"}, {"opt": "-C", "desc": "全デバイス"}, {"opt": "-l", "desc": "デバイス名指定"}], "examples": [{"cmd": "lsdev -Cc disk", "desc": "ディスク一覧"}, {"cmd": "lsdev -Cc adapter", "desc": "アダプタ一覧"}], "caution": "", "tags": ["デバイス"], "favorite": false}, {"id": "init29", "name": "lscfg", "category": "システム情報・エラー", "summary": "ハードウェア構成表示", "options": [{"opt": "-vp", "desc": "詳細（VPD）"}, {"opt": "-l", "desc": "デバイス指定"}], "examples": [{"cmd": "lscfg -vp | grep -p ent0", "desc": "アダプタ詳細"}], "caution": "", "tags": ["デバイス"], "favorite": false}, {"id": "init30", "name": "lsattr", "category": "システム情報・エラー", "summary": "デバイス属性表示", "options": [{"opt": "-El", "desc": "デバイス指定して実効値"}, {"opt": "-D", "desc": "デフォルト値"}], "examples": [{"cmd": "lsattr -El hdisk0", "desc": "ディスク属性"}, {"cmd": "lsattr -El ent0", "desc": "アダプタ属性"}], "caution": "", "tags": ["デバイス"], "favorite": false}, {"id": "init31", "name": "chdev", "category": "システム情報・エラー", "summary": "デバイス属性変更", "options": [{"opt": "-l", "desc": "デバイス"}, {"opt": "-a 属性", "desc": "値"}, {"opt": "-P", "desc": "再起動後に有効"}, {"opt": "-U", "desc": "使用中でも変更可の場合"}], "examples": [{"cmd": "chdev -l ent0 -a media_speed", "desc": "Auto_Negotiation=速度設定"}], "caution": "⚠ 通信断の可能性。作業時間帯と戻し手順を確認", "tags": ["デバイス"], "favorite": false}, {"id": "init32", "name": "cfgmgr", "category": "システム情報・エラー", "summary": "デバイス構成（検出・定義）", "options": [{"opt": "-v", "desc": "詳細表示"}], "examples": [{"cmd": "cfgmgr -v", "desc": "新規デバイス検出"}], "caution": "⚠ 実行時間と構成変化に注意", "tags": ["デバイス"], "favorite": false}, {"id": "init33", "name": "rmdev", "category": "システム情報・エラー", "summary": "デバイス削除・定義解除", "options": [{"opt": "-l", "desc": "デバイス"}, {"opt": "-d", "desc": "定義も削除"}, {"opt": "-R", "desc": "子デバイス含む"}], "examples": [{"cmd": "rmdev -l hdisk5", "desc": "使用停止"}, {"cmd": "rmdev -dl hdisk5", "desc": "定義削除"}], "caution": "⚠ -dは定義削除。対象デバイス名を再確認", "tags": ["デバイス"], "favorite": false}, {"id": "init34", "name": "errpt", "category": "システム情報・エラー", "summary": "エラーログ表示", "options": [{"opt": "-a", "desc": "詳細表示"}, {"opt": "-s", "desc": "開始日時"}, {"opt": "-T", "desc": "種別（HARD/SOFT等）"}], "examples": [{"cmd": "errpt", "desc": "直近エラー一覧"}, {"cmd": "errpt -a | head -100", "desc": "詳細確認"}], "caution": "", "tags": ["障害"], "favorite": false}, {"id": "init35", "name": "errclear", "category": "システム情報・エラー", "summary": "エラーログ消去", "options": [{"opt": "errclear 0", "desc": "全消去"}, {"opt": "errclear 30", "desc": "30日より古いもの消去"}], "examples": [{"cmd": "errclear 30", "desc": "古いログ整理"}], "caution": "⚠ 障害調査前に消さない。まずerrpt保存", "tags": ["障害"], "favorite": false}, {"id": "init36", "name": "alog", "category": "システム情報・エラー", "summary": "ブート等のログ表示", "options": [{"opt": "-o -t boot", "desc": "ブートログ"}, {"opt": "-L", "desc": "ログ種別一覧"}], "examples": [{"cmd": "alog -o -t boot", "desc": "起動時ログ確認"}], "caution": "", "tags": ["障害"], "favorite": false}, {"id": "init37", "name": "lslpp", "category": "システム情報・エラー", "summary": "ソフトウェア製品一覧", "options": [{"opt": "-l", "desc": "製品一覧"}, {"opt": "-h", "desc": "履歴"}, {"opt": "-L", "desc": "全製品"}], "examples": [{"cmd": "lslpp -l | grep -i bos.rte", "desc": "製品確認"}, {"cmd": "lslpp -h bos.rte", "desc": "履歴確認"}], "caution": "", "tags": ["情報"], "favorite": false}, {"id": "init38", "name": "instfix", "category": "システム情報・エラー", "summary": "APAR・修正適用確認", "options": [{"opt": "-i", "desc": "適用状況"}, {"opt": "-k", "desc": "APAR番号指定"}], "examples": [{"cmd": "instfix -i | grep ML", "desc": "ML適用確認"}], "caution": "", "tags": ["情報"], "favorite": false}, {"id": "init39", "name": "smitty", "category": "システム情報・エラー", "summary": "SMIT管理メニュー（テキスト版）", "options": [{"opt": "smitty", "desc": "メニュー起動"}, {"opt": "smitty 機能名", "desc": "直接起動（例 smitty tcpip）"}], "examples": [{"cmd": "smitty tcpip", "desc": "ネットワーク設定画面"}], "caution": "⚠ 実行前にF6でコマンド確認が安全", "tags": ["管理"], "favorite": false}, {"id": "init40", "name": "odmget", "category": "システム情報・エラー", "summary": "ODM（構成DB）参照", "options": [{"opt": "odmget クラス名", "desc": "表示（例 CuDv）"}], "examples": [{"cmd": "odmget CuDv | grep -p hdisk0", "desc": "デバイス定義確認"}], "caution": "⚠ odmchange/odmdeleteは原則使わない", "tags": ["調査"], "favorite": false}, {"id": "init41", "name": "lspv", "category": "LVM・ストレージ", "summary": "物理ボリューム一覧", "options": [{"opt": "-l", "desc": "PV上のLV一覧"}, {"opt": "-p", "desc": "PP配置"}], "examples": [{"cmd": "lspv", "desc": "PV一覧"}, {"cmd": "lspv -l hdisk0", "desc": "LV配置確認"}], "caution": "", "tags": ["LVM"], "favorite": false}, {"id": "init42", "name": "lsvg", "category": "LVM・ストレージ", "summary": "ボリュームグループ表示", "options": [{"opt": "-l", "desc": "LV一覧"}, {"opt": "-p", "desc": "PV一覧"}, {"opt": "-o", "desc": "有効化中VG"}], "examples": [{"cmd": "lsvg -o", "desc": "有効VG一覧"}, {"cmd": "lsvg -l rootvg", "desc": "LV一覧"}, {"cmd": "lsvg rootvg", "desc": "詳細"}], "caution": "", "tags": ["LVM"], "favorite": false}, {"id": "init43", "name": "mkvg", "category": "LVM・ストレージ", "summary": "VG作成", "options": [{"opt": "-y", "desc": "VG名"}, {"opt": "-s", "desc": "PPサイズ"}, {"opt": "-f", "desc": "強制"}], "examples": [{"cmd": "mkvg -y datavg -s 128 hdisk2", "desc": "VG作成"}], "caution": "⚠ ディスク初期化を伴う。対象hdisk再確認", "tags": ["LVM"], "favorite": false}, {"id": "init44", "name": "extendvg", "category": "LVM・ストレージ", "summary": "VGへPV追加", "options": [{"opt": "extendvg VG名 hdisk", "desc": "追加"}], "examples": [{"cmd": "extendvg datavg hdisk3", "desc": "容量追加"}], "caution": "⚠ 追加PVの既存データは消える", "tags": ["LVM"], "favorite": false}, {"id": "init45", "name": "importvg / exportvg", "category": "LVM・ストレージ", "summary": "VGの取り込み・切り離し", "options": [{"opt": "-y", "desc": "VG名（import時）"}], "examples": [{"cmd": "exportvg datavg", "desc": "切り離し"}, {"cmd": "importvg -y datavg hdisk2", "desc": "取り込み"}], "caution": "⚠ export前にvaryoffvgとumount", "tags": ["LVM"], "favorite": false}, {"id": "init46", "name": "varyonvg / varyoffvg", "category": "LVM・ストレージ", "summary": "VG有効化・無効化", "options": [{"opt": "-f", "desc": "強制varyon"}], "examples": [{"cmd": "varyonvg datavg", "desc": "有効化"}, {"cmd": "varyoffvg datavg", "desc": "無効化"}], "caution": "⚠ varyoff前にFSアンマウント", "tags": ["LVM"], "favorite": false}, {"id": "init47", "name": "mklv", "category": "LVM・ストレージ", "summary": "論理ボリューム作成", "options": [{"opt": "-y", "desc": "LV名"}, {"opt": "-t", "desc": "タイプ"}, {"opt": "-c", "desc": "コピー数（ミラー）"}], "examples": [{"cmd": "mklv -y datalv -t jfs2 datavg 100", "desc": "100PPのLV作成"}], "caution": "", "tags": ["LVM"], "favorite": false}, {"id": "init48", "name": "chlv", "category": "LVM・ストレージ", "summary": "LV属性変更", "options": [{"opt": "-n", "desc": "名前変更"}, {"opt": "-x", "desc": "最大LP数"}], "examples": [{"cmd": "chlv -n newlv oldlv", "desc": "名前変更"}], "caution": "", "tags": ["LVM"], "favorite": false}, {"id": "init49", "name": "rmlv", "category": "LVM・ストレージ", "summary": "LV削除", "options": [{"opt": "-f", "desc": "確認なし"}], "examples": [{"cmd": "rmlv datalv", "desc": "LV削除"}], "caution": "⚠ データ消去。FS削除が先、対象再確認", "tags": ["LVM"], "favorite": false}, {"id": "init50", "name": "mirrorvg / unmirrorvg", "category": "LVM・ストレージ", "summary": "VGミラー化・解除", "options": [{"opt": "-c", "desc": "コピー数"}, {"opt": "-S", "desc": "同期を後回し"}], "examples": [{"cmd": "mirrorvg -c 2 rootvg", "desc": "ミラー化"}, {"cmd": "unmirrorvg rootvg hdisk1", "desc": "解除"}], "caution": "⚠ 同期中負荷と空きPP確認", "tags": ["LVM"], "favorite": false}, {"id": "init51", "name": "syncvg", "category": "LVM・ストレージ", "summary": "ミラー同期", "options": [{"opt": "-v", "desc": "VG指定"}, {"opt": "-l", "desc": "LV指定"}, {"opt": "-p", "desc": "PV指定"}], "examples": [{"cmd": "syncvg -v rootvg", "desc": "同期実行"}], "caution": "", "tags": ["LVM"], "favorite": false}, {"id": "init52", "name": "migratepv", "category": "LVM・ストレージ", "summary": "PV間データ移動", "options": [{"opt": "-l", "desc": "LV指定"}], "examples": [{"cmd": "migratepv hdisk2 hdisk3", "desc": "PV間移動"}], "caution": "⚠ 時間がかかる。ミラー状態確認", "tags": ["LVM"], "favorite": false}, {"id": "init53", "name": "lsps", "category": "LVM・ストレージ", "summary": "ページングスペース表示", "options": [{"opt": "-a", "desc": "全表示"}, {"opt": "-s", "desc": "サマリ"}], "examples": [{"cmd": "lsps -a", "desc": "一覧"}, {"cmd": "lsps -s", "desc": "使用率確認"}], "caution": "", "tags": ["LVM"], "favorite": false}, {"id": "init54", "name": "mkps / chps / rmps", "category": "LVM・ストレージ", "summary": "ページングスペース作成・変更・削除", "options": [{"opt": "-a", "desc": "自動有効化"}, {"opt": "-n", "desc": "即時有効化しない"}], "examples": [{"cmd": "mkps -a -s 10 datavg", "desc": "作成（PP数指定）"}], "caution": "⚠ rmpsは使用中不可。再起動要否確認", "tags": ["LVM"], "favorite": false}, {"id": "init55", "name": "mksysb", "category": "バックアップ・ブート", "summary": "rootvgシステムバックアップ", "options": [{"opt": "-i", "desc": "情報ファイル作成"}, {"opt": "-e", "desc": "除外ファイル適用"}, {"opt": "-m", "desc": "マップファイル"}], "examples": [{"cmd": "mksysb -i /dev/rmt0", "desc": "テープへ取得"}, {"cmd": "mksysb -i /backup/mksysb.img", "desc": "ファイルへ取得"}], "caution": "⚠ 取得前に/etc/exclude.rootvg確認", "tags": ["バックアップ"], "favorite": false}, {"id": "init56", "name": "savevg", "category": "バックアップ・ブート", "summary": "VGバックアップ", "options": [{"opt": "-i", "desc": "情報作成"}, {"opt": "-e", "desc": "除外適用"}], "examples": [{"cmd": "savevg -i -f /backup/datavg.img datavg", "desc": "datavg取得"}], "caution": "", "tags": ["バックアップ"], "favorite": false}, {"id": "init57", "name": "restvg", "category": "バックアップ・ブート", "summary": "VG復元", "options": [{"opt": "-q", "desc": "確認なし"}], "examples": [{"cmd": "restvg -f /backup/datavg.img", "desc": "復元"}], "caution": "⚠ 復元先VG・ディスクを再確認", "tags": ["バックアップ"], "favorite": false}, {"id": "init58", "name": "bosboot", "category": "バックアップ・ブート", "summary": "ブートイメージ作成", "options": [{"opt": "-a", "desc": "全ブートイメージ"}, {"opt": "-d", "desc": "デバイス指定"}], "examples": [{"cmd": "bosboot -a", "desc": "ブートイメージ再作成"}], "caution": "⚠ カーネル/デバイス変更後に必要", "tags": ["ブート"], "favorite": false}, {"id": "init59", "name": "bootlist", "category": "バックアップ・ブート", "summary": "ブート順序表示・設定", "options": [{"opt": "-m normal", "desc": "通常起動"}, {"opt": "-o", "desc": "現在表示"}], "examples": [{"cmd": "bootlist -m normal -o", "desc": "ブート順確認"}, {"cmd": "bootlist -m normal hdisk0 hdisk1", "desc": "設定"}], "caution": "⚠ 設定誤りは起動不可の原因", "tags": ["ブート"], "favorite": false}, {"id": "init60", "name": "sysdumpdev", "category": "バックアップ・ブート", "summary": "システムダンプ設定・確認", "options": [{"opt": "-l", "desc": "設定表示"}, {"opt": "-L", "desc": "前回ダンプ情報"}, {"opt": "-P", "desc": "永続化"}], "examples": [{"cmd": "sysdumpdev -l", "desc": "設定確認"}, {"cmd": "sysdumpdev -L", "desc": "前回ダンプ確認"}], "caution": "", "tags": ["障害"], "favorite": false}, {"id": "init61", "name": "alt_disk_copy", "category": "バックアップ・ブート", "summary": "代替ディスクへrootvg複製", "options": [{"opt": "-d", "desc": "複製先ディスク"}, {"opt": "-B", "desc": "ブートリスト変更しない"}], "examples": [{"cmd": "alt_disk_copy -d hdisk1", "desc": "複製作成"}], "caution": "⚠ 複製先ディスクは初期化される", "tags": ["バックアップ"], "favorite": false}, {"id": "init62", "name": "ifconfig", "category": "ネットワーク", "summary": "インターフェース表示・設定", "options": [{"opt": "-a", "desc": "全表示"}], "examples": [{"cmd": "ifconfig -a", "desc": "IP・状態確認"}], "caution": "⚠ 設定変更は通信断注意。chdev経由が基本", "tags": ["NW"], "favorite": false}, {"id": "init63", "name": "netstat", "category": "ネットワーク", "summary": "ネットワーク状態表示", "options": [{"opt": "-i", "desc": "インターフェース統計"}, {"opt": "-rn", "desc": "ルーティング表"}, {"opt": "-v", "desc": "デバイス詳細"}, {"opt": "-an", "desc": "接続一覧"}], "examples": [{"cmd": "netstat -rn", "desc": "経路確認"}, {"cmd": "netstat -i", "desc": "エラー確認"}, {"cmd": "netstat -an | grep LISTEN", "desc": "待ち受け確認"}], "caution": "", "tags": ["NW"], "favorite": false}, {"id": "init64", "name": "entstat", "category": "ネットワーク", "summary": "イーサネット統計", "options": [{"opt": "-d", "desc": "詳細"}], "examples": [{"cmd": "entstat -d ent0", "desc": "エラー・速度確認"}], "caution": "", "tags": ["NW"], "favorite": false}, {"id": "init65", "name": "route", "category": "ネットワーク", "summary": "経路表示・追加・削除", "options": [{"opt": "-n", "desc": "名前解決なし"}], "examples": [{"cmd": "route -n get default", "desc": "デフォルト経路確認"}], "caution": "⚠ add/deleteは通信断注意", "tags": ["NW"], "favorite": false}, {"id": "init66", "name": "ping", "category": "ネットワーク", "summary": "疎通確認", "options": [{"opt": "-c", "desc": "回数"}, {"opt": "-w", "desc": "タイムアウト"}], "examples": [{"cmd": "ping -c 4 192.168.1.1", "desc": "疎通確認"}], "caution": "", "tags": ["NW"], "favorite": false}, {"id": "init67", "name": "traceroute", "category": "ネットワーク", "summary": "経路追跡", "options": [{"opt": "-n", "desc": "名前解決なし"}], "examples": [{"cmd": "traceroute -n 192.168.1.1", "desc": "経路確認"}], "caution": "", "tags": ["NW"], "favorite": false}, {"id": "init68", "name": "host / nslookup", "category": "ネットワーク", "summary": "名前解決確認", "options": [{"opt": "host 名前", "desc": "正引き"}, {"opt": "nslookup 名前", "desc": "対話/照会"}], "examples": [{"cmd": "host server01", "desc": ""}, {"cmd": "nslookup server01", "desc": "解決確認"}], "caution": "", "tags": ["NW"], "favorite": false}, {"id": "init69", "name": "exportfs", "category": "ネットワーク", "summary": "NFSエクスポート表示・設定", "options": [{"opt": "-v", "desc": "詳細"}, {"opt": "-a", "desc": "全エクスポート"}], "examples": [{"cmd": "exportfs -v", "desc": "公開一覧確認"}], "caution": "⚠ 変更はクライアント影響確認", "tags": ["NFS"], "favorite": false}, {"id": "init70", "name": "showmount", "category": "ネットワーク", "summary": "NFSマウント状況", "options": [{"opt": "-e", "desc": "エクスポート一覧"}, {"opt": "-a", "desc": "マウント元一覧"}], "examples": [{"cmd": "showmount -e nfsserver", "desc": "公開確認"}], "caution": "", "tags": ["NFS"], "favorite": false}, {"id": "init71", "name": "nfsstat", "category": "ネットワーク", "summary": "NFS統計", "options": [{"opt": "-c", "desc": "クライアント"}, {"opt": "-s", "desc": "サーバ"}, {"opt": "-m", "desc": "マウント情報"}], "examples": [{"cmd": "nfsstat -m", "desc": "NFSマウント確認"}], "caution": "", "tags": ["NFS"], "favorite": false}, {"id": "init72", "name": "lsuser", "category": "ユーザー・セキュリティ", "summary": "ユーザー属性表示", "options": [{"opt": "-a", "desc": "属性指定"}, {"opt": "-f", "desc": "全属性"}], "examples": [{"cmd": "lsuser -f user01", "desc": "属性確認"}, {"cmd": "lsuser ALL", "desc": "全ユーザー"}], "caution": "", "tags": ["ユーザー"], "favorite": false}, {"id": "init73", "name": "mkuser", "category": "ユーザー・セキュリティ", "summary": "ユーザー作成", "options": [{"opt": "属性", "desc": "値で指定（home,groups等）"}], "examples": [{"cmd": "mkuser home", "desc": "/home/user01 groups=staff user01=作成"}], "caution": "", "tags": ["ユーザー"], "favorite": false}, {"id": "init74", "name": "chuser", "category": "ユーザー・セキュリティ", "summary": "ユーザー属性変更", "options": [{"opt": "属性", "desc": "値で指定"}], "examples": [{"cmd": "chuser maxage", "desc": "8 user01=パスワード有効期間変更"}], "caution": "⚠ /etc/security/user等に反映", "tags": ["ユーザー"], "favorite": false}, {"id": "init75", "name": "rmuser", "category": "ユーザー・セキュリティ", "summary": "ユーザー削除", "options": [{"opt": "-p", "desc": "ホーム等も削除"}], "examples": [{"cmd": "rmuser user01", "desc": "削除"}], "caution": "⚠ -pはファイル削除。対象再確認", "tags": ["ユーザー"], "favorite": false}, {"id": "init76", "name": "passwd", "category": "ユーザー・セキュリティ", "summary": "パスワード変更", "options": [{"opt": "-f", "desc": "次回変更強制"}], "examples": [{"cmd": "passwd user01", "desc": "変更"}], "caution": "", "tags": ["ユーザー"], "favorite": false}, {"id": "init77", "name": "pwdck / usrck / grpck", "category": "ユーザー・セキュリティ", "summary": "認証ファイル整合性チェック", "options": [{"opt": "-n", "desc": "報告のみ（修正しない）"}, {"opt": "-y", "desc": "修正する"}], "examples": [{"cmd": "pwdck -n ALL", "desc": "チェックのみ"}], "caution": "⚠ まず -n で確認してから修正", "tags": ["セキュリティ"], "favorite": false}, {"id": "init78", "name": "lssec", "category": "ユーザー・セキュリティ", "summary": "セキュリティ属性表示", "options": [{"opt": "-f", "desc": "ファイル指定"}, {"opt": "-s", "desc": "スタンザ指定"}], "examples": [{"cmd": "lssec -f /etc/security/user -s default", "desc": "デフォルト確認"}], "caution": "", "tags": ["セキュリティ"], "favorite": false}, {"id": "init79", "name": "lssrc", "category": "サービス・ジョブ", "summary": "SRCサブシステム状態", "options": [{"opt": "-a", "desc": "全表示"}, {"opt": "-s", "desc": "名前指定"}, {"opt": "-g", "desc": "グループ指定"}], "examples": [{"cmd": "lssrc -a", "desc": "状態一覧"}, {"cmd": "lssrc -s sshd", "desc": "個別確認"}], "caution": "", "tags": ["SRC"], "favorite": false}, {"id": "init80", "name": "startsrc / stopsrc", "category": "サービス・ジョブ", "summary": "サブシステム起動・停止", "options": [{"opt": "-s", "desc": "名前"}, {"opt": "-g", "desc": "グループ"}], "examples": [{"cmd": "startsrc -s sshd", "desc": "起動"}, {"cmd": "stopsrc -s sshd", "desc": "停止"}], "caution": "⚠ 業務影響確認。refreshで再読込の場合も", "tags": ["SRC"], "favorite": false}, {"id": "init81", "name": "crontab", "category": "サービス・ジョブ", "summary": "cron設定表示・編集", "options": [{"opt": "-l", "desc": "一覧"}, {"opt": "-e", "desc": "編集"}, {"opt": "-r", "desc": "削除"}], "examples": [{"cmd": "crontab -l", "desc": "rootのcron確認"}, {"cmd": "crontab -l -u user01", "desc": "ユーザー指定"}], "caution": "⚠ -rは全削除。編集前に -l を保存", "tags": ["cron"], "favorite": false}, {"id": "init82", "name": "at", "category": "サービス・ジョブ", "summary": "一回限りのジョブ予約", "options": [{"opt": "-l", "desc": "一覧"}, {"opt": "-r", "desc": "削除"}], "examples": [{"cmd": "echo \"/opt/app/job.sh\" | at 02:00", "desc": "2時に実行予約"}], "caution": "", "tags": ["ジョブ"], "favorite": false}, {"id": "init83", "name": "mkitab / rmitab", "category": "サービス・ジョブ", "summary": "inittabエントリ追加・削除", "options": [{"opt": "mkitab \"id:runlevel:action:command\"", "desc": ""}], "examples": [{"cmd": "mkitab \"app:2:once:/opt/app/start.sh\"", "desc": "起動時実行追加"}], "caution": "⚠ 書式誤りは起動問題。lsitabで確認", "tags": ["起動"], "favorite": false}, {"id": "init84", "name": "installp", "category": "パッケージ", "summary": "ソフトウェア導入・更新", "options": [{"opt": "-a", "desc": "適用"}, {"opt": "-c", "desc": "コミット"}, {"opt": "-r", "desc": "拒否（戻す）"}, {"opt": "-L", "desc": "一覧"}], "examples": [{"cmd": "installp -L -d /tmp/fix", "desc": "内容確認"}, {"cmd": "installp -ac -d /tmp/fix all", "desc": "適用+コミット"}], "caution": "⚠ 適用前にmksysb、-acは戻せない", "tags": ["導入"], "favorite": false}, {"id": "init85", "name": "geninstall", "category": "パッケージ", "summary": "installp/rpm共通インストーラ", "options": [{"opt": "-d", "desc": "導入元"}], "examples": [{"cmd": "geninstall -d /tmp/rpms パッケージ名", "desc": "導入"}], "caution": "", "tags": ["導入"], "favorite": false}, {"id": "init86", "name": "rpm", "category": "パッケージ", "summary": "RPMパッケージ管理（AIX Toolbox）", "options": [{"opt": "-qa", "desc": "一覧"}, {"opt": "-q", "desc": "照会"}, {"opt": "-ivh", "desc": "導入"}], "examples": [{"cmd": "rpm -qa | grep -i openssl", "desc": "確認"}], "caution": "⚠ AIX本体はinstallp。混在に注意", "tags": ["導入"], "favorite": false}, {"id": "init87", "name": "lppchk", "category": "パッケージ", "summary": "導入整合性チェック", "options": [{"opt": "-v", "desc": "詳細"}, {"opt": "-c", "desc": "チェックサム"}], "examples": [{"cmd": "lppchk -v", "desc": "整合性確認"}], "caution": "", "tags": ["導入"], "favorite": false}, {"id": "init88", "name": "clstat / clRGinfo", "category": "PowerHA（任意）", "summary": "PowerHAクラスタ状態確認", "options": [{"opt": "clstat", "desc": "状態表示"}, {"opt": "clRGinfo", "desc": "リソースグループ情報"}], "examples": [{"cmd": "clstat", "desc": ""}, {"cmd": "clRGinfo", "desc": "クラスタ確認"}], "caution": "⚠ PowerHA環境のみ。操作系コマンドは手順書厳守", "tags": ["HA"], "favorite": false}, {"id": "init89", "name": "diag", "category": "システム情報・エラー", "summary": "ハードウェア診断", "options": [{"opt": "-d", "desc": "デバイス指定"}], "examples": [{"cmd": "diag -d hdisk0", "desc": "ディスク診断"}], "caution": "⚠ 対話操作あり。本番影響確認", "tags": ["障害"], "favorite": false}, {"id": "init90", "name": "snap", "category": "システム情報・エラー", "summary": "サポート用情報収集", "options": [{"opt": "-a", "desc": "全収集"}, {"opt": "-c", "desc": "圧縮"}], "examples": [{"cmd": "snap -a -c", "desc": "情報収集（/tmp/ibmsupt）"}], "caution": "⚠ 出力サイズと機密情報の扱い注意", "tags": ["障害"], "favorite": false}]};
+const KEY="aix-cheatsheet-v1";
+let state=load();
+let editingId=null, importMode=null;
+function clone(o){return JSON.parse(JSON.stringify(o))}
+function uid(){return "c"+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function normalize(s){
+  if(!s||!Array.isArray(s.commands))return clone(INITIAL);
+  const cats=Array.isArray(s.categories)&&s.categories.length?s.categories.slice():clone(INITIAL.categories);
+  const cmds=s.commands.filter(c=>c&&c.name).map(c=>({id:c.id||uid(),name:String(c.name),category:c.category||"未分類",summary:c.summary||"",
+    options:Array.isArray(c.options)?c.options.map(o=>({opt:String(o.opt||o[0]||""),desc:String(o.desc||o[1]||"")})):[],
+    examples:Array.isArray(c.examples)?c.examples.map(o=>({cmd:String(o.cmd||o[0]||""),desc:String(o.desc||o[1]||"")})):[],
+    caution:c.caution||"",tags:Array.isArray(c.tags)?c.tags.map(String):String(c.tags||"").split(",").map(x=>x.trim()).filter(Boolean),favorite:!!c.favorite}));
+  cmds.forEach(c=>{if(!cats.includes(c.category))cats.push(c.category)});
+  return {categories:cats,commands:cmds};
+}
+function load(){try{const r=localStorage.getItem(KEY);return r?normalize(JSON.parse(r)):clone(INITIAL)}catch(e){return clone(INITIAL)}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){toast("保存容量不足。JSON出力で退避してください")}}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function toast(m){const t=document.getElementById("toast");t.textContent=m;t.style.display="block";setTimeout(()=>t.style.display="none",2200)}
+function $(id){return document.getElementById(id)}
+function counts(){const m={};state.commands.forEach(c=>m[c.category]=(m[c.category]||0)+1);return m}
+function filtered(){
+  const q=$("q").value.trim().toLowerCase(),cat=$("catSel").value;
+  return state.commands.filter(c=>{
+    if(cat&&c.category!==cat)return false;
+    if($("onlyFav").checked&&!c.favorite)return false;
+    if($("onlyCaution").checked&&!c.caution)return false;
+    if(!q)return true;
+    const hay=[c.name,c.category,c.summary,c.caution,c.tags.join(" "),
+      c.options.map(o=>o.opt+" "+o.desc).join(" "),c.examples.map(e=>e.cmd+" "+e.desc).join(" ")].join(" ").toLowerCase();
+    return q.split(/\s+/).every(w=>hay.includes(w));
+  });
+}
+function render(){
+  const m=counts(),cur=$("catSel").value;
+  $("catList").innerHTML='<button class="cat'+(!cur?" active":"")+'" data-cat="">すべて <span class="cnt">'+state.commands.length+"</span></button>"+
+    state.categories.map(c=>'<button class="cat'+(cur===c?" active":"")+'" data-cat="'+esc(c)+'">'+esc(c)+' <span class="cnt">'+(m[c]||0)+"</span></button>").join("");
+  $("catSel").innerHTML='<option value="">すべてのカテゴリ</option>'+state.categories.map(c=>'<option'+(cur===c?" selected":"")+">"+esc(c)+"</option>").join("");
+  $("favCnt").textContent=state.commands.filter(c=>c.favorite).length;
+  $("cauCnt").textContent=state.commands.filter(c=>c.caution).length;
+  const list=filtered();
+  $("stats").textContent="全"+state.commands.length+"コマンド／"+state.categories.length+"カテゴリ／★"+state.commands.filter(c=>c.favorite).length+"　表示中 "+list.length+"件";
+  $("grid").innerHTML=list.length?list.map(card).join(""):'<div class="empty">該当するコマンドがありません。検索条件を解除するか、「＋ コマンド追加」から登録してください。</div>';
+}
+function card(c){
+  return '<article class="card"><div class="cardhead"><div><h2>'+esc(c.name)+'</h2><div class="meta">'+esc(c.category)+(c.summary?" ・ "+esc(c.summary):"")+"</div></div>"+
+  '<button class="fav'+(c.favorite?" on":"")+'" data-act="fav" data-id="'+c.id+'" title="お気に入り">'+(c.favorite?"★":"☆")+"</button></div>"+
+  (c.tags.length?c.tags.map(t=>'<span class="tag">'+esc(t)+"</span>").join(""):"")+
+  (c.options.length?"<h4>オプション</h4><table>"+c.options.map(o=>'<tr><td class="opt">'+esc(o.opt)+"</td><td>"+esc(o.desc)+"</td></tr>").join("")+"</table>":"")+
+  (c.examples.length?"<h4>例文</h4>"+c.examples.map((e,i)=>'<div class="ex"><code>'+esc(e.cmd)+'</code><button data-act="copy" data-id="'+c.id+'" data-i="'+i+'">コピー</button></div>'+(e.desc?'<p class="exdesc">'+esc(e.desc)+"</p>":"")).join(""):"")+
+  (c.caution?'<div class="caution">'+esc(c.caution)+"</div>":"")+
+  '<div class="actions"><button data-act="edit" data-id="'+c.id+'">編集</button><button data-act="dup" data-id="'+c.id+'">複製</button>'+
+  '<button data-act="up" data-id="'+c.id+'" title="上へ">↑</button><button data-act="down" data-id="'+c.id+'" title="下へ">↓</button>'+
+  '<button data-act="del" data-id="'+c.id+'">削除</button></div></article>';
+}
+function openEdit(c){
+  editingId=c?c.id:null;$("editTitle").textContent=c?"コマンド編集":"コマンド追加";
+  $("fCat").innerHTML=state.categories.map(x=>"<option>"+esc(x)+"</option>").join("");
+  $("fName").value=c?c.name:"";$("fCat").value=c?c.category:($("catSel").value||state.categories[0]);$("fNewCat").value="";
+  $("fSummary").value=c?c.summary:"";$("fCaution").value=c?c.caution:"";$("fTags").value=c?c.tags.join(", "):"";$("fFav").checked=!!(c&&c.favorite);
+  $("fOptions").value=c?c.options.map(o=>o.opt+" | "+o.desc).join("\n"):"";
+  $("fExamples").value=c?c.examples.map(e=>e.cmd+" | "+e.desc).join("\n"):"";
+  $("editBack").classList.add("open");$("fName").focus();
+}
+function parseLines(t){return t.split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{const i=l.indexOf("|");return i<0?[l,""]:[l.slice(0,i).trim(),l.slice(i+1).trim()]})}
+function saveEdit(){
+  const name=$("fName").value.trim();if(!name){alert("コマンド名を入力してください");return}
+  let cat=$("fNewCat").value.trim()||$("fCat").value||"未分類";
+  if(!state.categories.includes(cat))state.categories.push(cat);
+  const data={name,category:cat,summary:$("fSummary").value.trim(),
+    options:parseLines($("fOptions").value).map(a=>({opt:a[0],desc:a[1]})),
+    examples:parseLines($("fExamples").value).map(a=>({cmd:a[0],desc:a[1]})),
+    caution:$("fCaution").value.trim(),tags:$("fTags").value.split(",").map(x=>x.trim()).filter(Boolean),favorite:$("fFav").checked};
+  if(editingId){Object.assign(state.commands.find(c=>c.id===editingId),data)}
+  else state.commands.push(Object.assign({id:uid()},data));
+  save();$("editBack").classList.remove("open");render();toast("保存しました");
+}
+function renderCats(){
+  const m=counts();
+  $("catManage").innerHTML=state.categories.map((c,i)=>'<div class="setrow"><div><b>'+esc(c)+'</b> <span class="hint">'+(m[c]||0)+'件</span></div><div>'+
+   '<button data-catrename="'+i+'">名前変更</button> <button data-catdel="'+i+'">削除</button></div></div>').join("");
+}
+function download(name,text,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:type||"text/plain;charset=utf-8"}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+function today(){const d=new Date();return d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")}
+function csvCell(v){v=String(v??"");if(/^[=+\-@]/.test(v))v="'"+v;return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function toCsv(){
+  const head=["コマンド","カテゴリ","説明","オプション","例文","注意","タグ","お気に入り"];
+  const rows=state.commands.map(c=>[c.name,c.category,c.summary,
+    c.options.map(o=>o.opt+"="+o.desc).join("; "),c.examples.map(e=>e.cmd+"="+e.desc).join("; "),
+    c.caution,c.tags.join(","),c.favorite?"1":""].map(csvCell).join(","));
+  return "\ufeff"+head.join(",")+"\r\n"+rows.join("\r\n")+"\r\n";
+}
+function parseCsv(text){
+  text=text.replace(/^\ufeff/,"");const rows=[];let row=[],cell="",q=false;
+  for(let i=0;i<text.length;i++){const ch=text[i];
+    if(q){if(ch==='"'){if(text[i+1]==='"'){cell+='"';i++}else q=false}else cell+=ch}
+    else if(ch==='"')q=true;
+    else if(ch===","){row.push(cell);cell=""}
+    else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&text[i+1]==="\n")i++;row.push(cell);cell="";if(row.some(x=>x!==""))rows.push(row);row=[]}
+    else cell+=ch}
+  if(q)throw new Error("引用符が閉じていません");
+  row.push(cell);if(row.some(x=>x!==""))rows.push(row);
+  if(rows.length<2)throw new Error("データ行がありません");
+  const head=rows[0].map(h=>h.trim());
+  const idx=n=>head.indexOf(n);
+  if(idx("コマンド")<0)throw new Error("「コマンド」列がありません");
+  const pairs=s=>String(s||"").split(";").map(x=>x.trim()).filter(Boolean).map(x=>{const i=x.indexOf("=");return i<0?[x,""]:[x.slice(0,i).trim(),x.slice(i+1).trim()]});
+  const errors=[],cmds=[];
+  rows.slice(1).forEach((r,n)=>{
+    const name=(r[idx("コマンド")]||"").trim();
+    if(!name){errors.push((n+2)+"行目: コマンド名が空");return}
+    cmds.push({id:uid(),name,category:(r[idx("カテゴリ")]||"未分類").trim()||"未分類",summary:r[idx("説明")]||"",
+      options:pairs(r[idx("オプション")]).map(a=>({opt:a[0],desc:a[1]})),
+      examples:pairs(r[idx("例文")]).map(a=>({cmd:a[0],desc:a[1]})),
+      caution:r[idx("注意")]||"",tags:String(r[idx("タグ")]||"").split(",").map(x=>x.trim()).filter(Boolean),
+      favorite:["1","true","★","yes"].includes(String(r[idx("お気に入り")]||"").trim().toLowerCase())});
+  });
+  return {cmds,errors};
+}
+function toMarkdown(){
+  let out="# AIXコマンド チートシート\n\n";
+  state.categories.forEach(cat=>{
+    const list=state.commands.filter(c=>c.category===cat);if(!list.length)return;
+    out+="## "+cat+"\n\n";
+    list.forEach(c=>{out+="### "+c.name+(c.favorite?" ★":"")+"\n\n"+(c.summary?c.summary+"\n\n":"");
+      if(c.options.length){out+="| オプション | 説明 |\n|---|---|\n"+c.options.map(o=>"| `"+o.opt.replace(/\|/g,"\\|")+"` | "+o.desc.replace(/\|/g,"\\|")+" |").join("\n")+"\n\n"}
+      if(c.examples.length)out+=c.examples.map(e=>"```sh\n"+e.cmd+"\n```"+(e.desc?"\n"+e.desc:"")).join("\n\n")+"\n\n";
+      if(c.caution)out+="> "+c.caution+"\n\n";
+      if(c.tags.length)out+="タグ: "+c.tags.join(", ")+"\n\n";});
+  });
+  return out;
+}
+function applyImport(incoming,label){
+  const mode=confirm(label+" "+incoming.commands.length+"件を取り込みます。\nOK=現在のデータを置き換える／キャンセル=マージ（同名+同カテゴリは上書き）");
+  if(mode){state=normalize(incoming)}
+  else{const map=new Map(state.commands.map(c=>[c.category+"\0"+c.name,c]));
+    incoming.commands.forEach(c=>{const k=c.category+"\0"+c.name;
+      if(map.has(k))Object.assign(map.get(k),c,{id:map.get(k).id});else state.commands.push(c)});
+    incoming.categories.forEach(c=>{if(!state.categories.includes(c))state.categories.push(c)});
+    state=normalize(state)}
+  save();render();toast("取り込みました");
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.cat!==undefined&&b.classList.contains("cat")){$("catSel").value=b.dataset.cat;render();return}
+  if(b.dataset.close){$(b.dataset.close).classList.remove("open");return}
+  if(b.dataset.catrename!==undefined){const i=+b.dataset.catrename,old=state.categories[i];
+    const n=prompt("カテゴリ名を変更",old);if(!n||!n.trim()||n.trim()===old)return;
+    if(state.categories.includes(n.trim())){alert("同名カテゴリがあります");return}
+    state.categories[i]=n.trim();state.commands.forEach(c=>{if(c.category===old)c.category=n.trim()});
+    save();renderCats();render();return}
+  if(b.dataset.catdel!==undefined){const i=+b.dataset.catdel,old=state.categories[i];
+    if(!confirm("カテゴリ「"+old+"」を削除しますか？コマンドは未分類へ移動します"))return;
+    state.categories.splice(i,1);if(!state.categories.includes("未分類"))state.categories.push("未分類");
+    state.commands.forEach(c=>{if(c.category===old)c.category="未分類"});
+    save();renderCats();render();return}
+  const act=b.dataset.act,id=b.dataset.id;if(!act)return;
+  const idx=state.commands.findIndex(c=>c.id===id),c=state.commands[idx];if(!c)return;
+  if(act==="fav"){c.favorite=!c.favorite;save();render()}
+  else if(act==="copy"){const cmd=c.examples[+b.dataset.i].cmd;
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(cmd).then(()=>toast("コピーしました: "+cmd)).catch(()=>prompt("コピーしてください",cmd));
+    else prompt("コピーしてください",cmd)}
+  else if(act==="edit")openEdit(c);
+  else if(act==="dup"){const d=clone(c);d.id=uid();state.commands.splice(idx+1,0,d);save();render();toast("複製しました")}
+  else if(act==="del"){if(confirm("「"+c.name+"」を削除しますか？")){state.commands.splice(idx,1);save();render()}}
+  else if(act==="up"||act==="down"){const j=act==="up"?idx-1:idx+1;
+    if(j>=0&&j<state.commands.length){[state.commands[idx],state.commands[j]]=[state.commands[j],state.commands[idx]];save();render()}}
+});
+$("q").addEventListener("input",render);$("catSel").addEventListener("change",render);
+$("onlyFav").addEventListener("change",render);$("onlyCaution").addEventListener("change",render);
+$("btnClear").onclick=()=>{$("q").value="";$("catSel").value="";$("onlyFav").checked=false;$("onlyCaution").checked=false;render()};
+$("sideFav").onclick=()=>{$("onlyFav").checked=!$("onlyFav").checked;render()};
+$("sideCaution").onclick=()=>{$("onlyCaution").checked=!$("onlyCaution").checked;render()};
+$("btnAdd").onclick=()=>openEdit(null);
+$("btnEditSave").onclick=saveEdit;$("btnEditCancel").onclick=()=>$("editBack").classList.remove("open");
+$("btnCats").onclick=()=>{renderCats();$("catBack").classList.add("open")};
+$("btnCatAdd").onclick=()=>{const n=$("newCatName").value.trim();if(!n)return;
+  if(state.categories.includes(n)){alert("同名カテゴリがあります");return}
+  state.categories.push(n);$("newCatName").value="";save();renderCats();render()};
+$("btnSettings").onclick=()=>$("setBack").classList.add("open");
+$("btnPrint").onclick=()=>window.print();
+$("btnJsonOut").onclick=()=>download("aix-cheatsheet-"+today()+".json",JSON.stringify(state,null,2),"application/json");
+$("btnCsvOut").onclick=()=>download("aix-cheatsheet-"+today()+".csv",toCsv(),"text/csv;charset=utf-8");
+$("btnMdOut").onclick=()=>download("aix-cheatsheet-"+today()+".md",toMarkdown(),"text/markdown;charset=utf-8");
+$("btnJsonIn").onclick=()=>{importMode="json";$("fileIn").click()};
+$("btnCsvIn").onclick=()=>{importMode="csv";$("fileIn").click()};
+$("fileIn").addEventListener("change",ev=>{
+  const f=ev.target.files[0];ev.target.value="";if(!f)return;
+  f.text().then(t=>{
+    try{
+      if(importMode==="json"){const d=JSON.parse(t);applyImport(normalize(d),"JSON")}
+      else{const r=parseCsv(t);
+        if(r.errors.length&&!confirm("エラー行があります:\n"+r.errors.join("\n")+"\n正常な"+r.cmds.length+"件だけ取り込みますか？"))return;
+        applyImport({categories:[...new Set(r.cmds.map(c=>c.category))],commands:r.cmds},"CSV")}
+      $("setBack").classList.remove("open");
+    }catch(err){alert("読み込みに失敗しました（現在のデータは保持されています）: "+err.message)}
+  });
+});
+$("btnReset").onclick=()=>{if(confirm("初期データに戻しますか？編集内容は消えます")){state=clone(INITIAL);save();render();$("setBack").classList.remove("open");toast("初期化しました")}};
+document.querySelectorAll(".modalback").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)m.classList.remove("open")}));
+document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".modalback").forEach(m=>m.classList.remove("open"))});
+render();
+</script></body></html>
