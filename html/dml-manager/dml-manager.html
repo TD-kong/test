@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DML編集・管理ツール</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;background:#eef1f5;color:#1c2733;font-size:13px}
+button,input,select,textarea{font:inherit}button{cursor:pointer;border:1px solid #b9c4d0;background:#fff;border-radius:6px;padding:5px 10px}button:hover{background:#eef4fb}button.primary{background:#1769c2;color:#fff;border-color:#1769c2}button.danger{color:#b42318;border-color:#e3a49e}button.small{padding:2px 7px;font-size:12px}button.icon{width:32px;height:30px;padding:0;font-size:16px}
+input,select,textarea{border:1px solid #b9c4d0;border-radius:6px;padding:5px 7px;background:#fff;color:#1c2733}label{font-size:11px;color:#5a6b7c;display:block;margin-bottom:2px}
+header{background:#17365d;color:#fff;padding:8px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;position:sticky;top:0;z-index:20}
+header h1{font-size:16px;margin:0 8px 0 0}header .sp{flex:1}.muted{color:#66788c;font-size:12px}header .muted{color:#c6d4e6}
+.layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:10px;padding:10px;align-items:start}
+.card{background:#fff;border:1px solid #d5dde6;border-radius:10px;padding:10px;box-shadow:0 1px 3px rgba(20,40,60,.06)}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}.filters .wide{grid-column:1/-1}
+.group{border-top:1px solid #e3e9f0;padding:6px 0}.group-head{display:flex;align-items:center;gap:4px;font-weight:700}.group-head .name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.count{background:#e7eef7;border-radius:999px;padding:0 7px;font-size:11px;color:#35506e}
+.file{display:flex;gap:6px;align-items:flex-start;padding:6px 6px 6px 18px;border-radius:7px;cursor:pointer}.file:hover{background:#f2f6fb}.file.active{background:#dcebfb}.file .t{font-weight:600;word-break:break-all}.file .meta{font-size:11px;color:#66788c}
+.badge{display:inline-block;border-radius:999px;padding:0 7px;font-size:11px;line-height:18px;background:#e7eef7;color:#35506e;white-space:nowrap}.badge.danger{background:#fde3e0;color:#b42318}.badge.warn{background:#fff1cf;color:#8a5a00}.badge.ok{background:#ddf3e2;color:#17663a}.badge.info{background:#e2e8ff;color:#3446a0}
+.meta-grid{display:grid;grid-template-columns:repeat(4,minmax(120px,1fr));gap:7px}.meta-grid .wide2{grid-column:span 2}
+.toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}.toolbar .sp{flex:1}
+.editor-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.codebox{display:flex;border:1px solid #b9c4d0;border-radius:8px;overflow:hidden;background:#0f1c2b}
+.linenos{background:#16293f;color:#7d94ad;text-align:right;padding:10px 6px;font:12px/1.55 Consolas,"Courier New",monospace;overflow:hidden;white-space:pre;min-width:42px;user-select:none}
+#sqlEditor{flex:1;min-height:340px;border:0;border-radius:0;resize:vertical;background:#0f1c2b;color:#e8f1fa;font:13px/1.55 Consolas,"Courier New",monospace;padding:10px;tab-size:2;outline:none}
+pre.preview{margin:0;min-height:340px;max-height:560px;overflow:auto;background:#fbfcfe;border:1px solid #d5dde6;border-radius:8px;padding:10px;font:13px/1.55 Consolas,"Courier New",monospace;white-space:pre-wrap;word-break:break-word}
+.kw{color:#7b2fbf;font-weight:700}.str{color:#177245}.com{color:#8a97a5;font-style:italic}.num{color:#c05600}.ph{background:#fff1cf;border-radius:3px;padding:0 2px}
+.panels{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.panel h3{margin:0 0 8px;font-size:13px}
+.check{display:flex;gap:7px;padding:6px;border-radius:7px;margin-bottom:5px;background:#f7f9fc;align-items:flex-start}.check.danger{background:#fdf0ef}.check.warn{background:#fff8e2}.check.info{background:#eef2ff}
+.stmt{display:flex;gap:7px;align-items:flex-start;padding:6px;border:1px solid #e3e9f0;border-radius:7px;margin-bottom:5px;cursor:pointer;background:#fff;text-align:left;width:100%}.stmt:hover{background:#f2f6fb}.stmt code{font:11px/1.4 Consolas,monospace;white-space:pre-wrap;word-break:break-all;color:#40556b}
+.ph-row{display:grid;grid-template-columns:110px 1fr 90px;gap:6px;align-items:center;margin-bottom:6px}
+.modal-bg{position:fixed;inset:0;background:rgba(10,25,40,.5);display:none;align-items:flex-start;justify-content:center;z-index:50;padding:28px 12px}.modal-bg.open{display:flex}
+.modal{background:#fff;border-radius:12px;max-width:680px;width:100%;max-height:88vh;overflow:auto;padding:16px}.modal h2{margin:0 0 12px;font-size:16px}.modal h3{margin:16px 0 7px;font-size:13px;border-top:1px solid #e3e9f0;padding-top:12px}
+.row{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.version{display:flex;gap:7px;align-items:center;padding:5px 0;border-bottom:1px solid #eef2f6}
+#toast{position:fixed;right:14px;bottom:14px;background:#17365d;color:#fff;padding:9px 13px;border-radius:8px;display:none;z-index:80;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+.drop-hint{border:1.5px dashed #9db6cf;border-radius:8px;padding:8px;text-align:center;color:#5a6b7c;margin-top:8px}.drop-hint.over{background:#dcebfb}
+@media(max-width:980px){.layout{grid-template-columns:1fr}.editor-wrap,.panels{grid-template-columns:1fr}.meta-grid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>DML編集・管理ツール</h1><span class="muted" id="summary"></span><span class="sp"></span>
+  <select id="templateSelect" title="テンプレートから新規作成" aria-label="テンプレート">
+    <option value="">テンプレートから新規…</option><option value="INSERT">INSERT</option><option value="UPDATE">UPDATE</option>
+    <option value="DELETE">DELETE</option><option value="MERGE">MERGE</option>
+  </select>
+  <button id="newFileBtn" class="primary">＋ 新規SQL</button>
+  <button id="importSqlBtn">.sql取込</button>
+  <button id="pasteImportBtn">貼付取込</button>
+  <button id="exportSelectedBtn">選択を結合出力</button>
+  <button id="settingsBtn" class="icon" title="設定" aria-label="設定">⚙</button>
+  <input type="file" id="sqlFileInput" accept=".sql,.txt" multiple hidden>
+</header>
+<div class="layout">
+  <aside class="card">
+    <div class="filters">
+      <div class="wide"><label>検索（タイトル/SQL/テーブル/タグ）</label><input id="searchInput" style="width:100%" placeholder="検索…"></div>
+      <div><label>状態</label><select id="statusFilter" style="width:100%"><option value="">すべて</option></select></div>
+      <div><label>環境</label><select id="envFilter" style="width:100%"><option value="">すべて</option></select></div>
+      <div><label>タグ</label><select id="tagFilter" style="width:100%"><option value="">すべて</option></select></div>
+      <div><label>並び順</label><select id="sortSelect" style="width:100%"><option value="updated">更新日順</option><option value="title">タイトル順</option></select></div>
+    </div>
+    <div class="row"><button id="addGroupBtn" class="small">＋ 用途グループ</button><span class="muted" id="checkedInfo"></span></div>
+    <div id="tree"></div>
+    <div class="drop-hint" id="dropHint">.sqlファイルをここへドラッグ＆ドロップで取込</div>
+  </aside>
+  <main>
+    <section class="card" id="editorCard">
+      <div id="emptyState" class="muted" style="display:none">SQLファイルがありません。「＋ 新規SQL」から作成してください。</div>
+      <div id="fileForm">
+        <div class="meta-grid">
+          <div class="wide2"><label>タイトル *</label><input id="fTitle" style="width:100%"></div>
+          <div><label>ファイル名（タイトルから自動）</label><input id="fFilename" style="width:100%"></div>
+          <div><label>用途グループ</label><select id="fGroup" style="width:100%"></select></div>
+          <div class="wide2"><label>説明</label><input id="fDesc" style="width:100%" placeholder="目的・背景・実行条件など"></div>
+          <div><label>対象スキーマ</label><input id="fSchema" style="width:100%" placeholder="例: APP"></div>
+          <div><label>対象テーブル</label><input id="fTable" style="width:100%" placeholder="例: USERS"></div>
+          <div><label>環境</label><select id="fEnv" style="width:100%"></select></div>
+          <div><label>状態</label><select id="fStatus" style="width:100%"></select></div>
+          <div><label>タグ（カンマ区切り・複数可）</label><input id="fTags" style="width:100%" placeholder="例: 緊急, 月次"></div>
+          <div><label>作成者</label><input id="fAuthor" style="width:100%"></div>
+        </div>
+        <div class="muted" id="dateInfo" style="margin-top:6px"></div>
+        <div class="toolbar">
+          <button id="formatBtn">整形</button>
+          <button id="saveVersionBtn" title="Ctrl+S">履歴として保存</button>
+          <button id="copySqlBtn">SQLコピー</button>
+          <button id="downloadBtn">.sql出力</button>
+          <button id="duplicateBtn">複製</button>
+          <span class="sp"></span>
+          <label style="display:flex;gap:4px;align-items:center;margin:0"><input type="checkbox" id="txToggle"> 結合出力時にBEGIN/COMMITで囲む</label>
+          <button id="deleteFileBtn" class="danger">削除</button>
+        </div>
+        <div class="editor-wrap">
+          <div><label>SQL編集（Tabでインデント）</label>
+            <div class="codebox"><div class="linenos" id="lineNos">1</div><textarea id="sqlEditor" spellcheck="false" placeholder="INSERT INTO ...;"></textarea></div>
+          </div>
+          <div><label>シンタックスハイライト プレビュー</label><pre class="preview" id="highlightPreview"></pre></div>
+        </div>
+      </div>
+    </section>
+    <div class="panels">
+      <section class="card panel"><h3>🛡 安全チェック（静的解析）</h3><div id="checks"></div>
+        <h3 style="margin-top:12px">対象テーブル</h3><div id="tables" class="row"></div>
+        <h3 style="margin-top:12px">影響カラム（INSERT/UPDATE）</h3><div id="columns" class="row"></div>
+      </section>
+      <section class="card panel"><h3>文一覧（クリックでジャンプ）</h3><div id="statements"></div>
+        <h3 style="margin-top:12px">バージョン履歴</h3><div id="versions"></div>
+      </section>
+      <section class="card panel"><h3>プレースホルダ（:name / ${name}）</h3><div id="placeholders"></div>
+        <div class="muted">文字列は単一引用符で囲み、内部の ' は '' にエスケープします。数値は引用符なしで置換します。</div>
+      </section>
+      <section class="card panel"><h3>置換後SQLプレビュー</h3><pre class="preview" id="substitutedPreview" style="min-height:160px"></pre>
+        <div class="toolbar"><button id="copySubBtn">置換後SQLをコピー</button><button id="downloadSubBtn">置換後を.sql出力</button></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div class="modal-bg" id="settingsModal"><div class="modal" role="dialog" aria-label="設定">
+  <div class="row"><h2 style="flex:1">設定</h2><button class="icon" id="closeSettingsBtn" aria-label="閉じる">×</button></div>
+  <h3>整形オプション</h3>
+  <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="optUppercase"> キーワードを大文字にする</label>
+  <div style="margin-top:6px"><label>インデント</label><select id="optIndent"><option value="  ">スペース2</option><option value="    ">スペース4</option><option value="&#9;">タブ</option></select></div>
+  <h3>危険チェック</h3>
+  <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="chkNoWhere"> WHEREなしUPDATE/DELETEを危険として検出</label>
+  <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="chkWhere11"> WHERE 1=1 を警告</label>
+  <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="chkDdl"> TRUNCATE/DROP/ALTER（DDL）を警告</label>
+  <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="chkLike"> LIKE先頭%を注意表示</label>
+  <h3>バックアップ・一覧</h3>
+  <div class="row">
+    <button id="exportJsonBtn">JSONバックアップ出力</button>
+    <button id="importJsonBtn">JSON取込</button>
+    <select id="jsonImportMode"><option value="replace">置換</option><option value="merge">マージ（追加）</option></select>
+    <button id="exportCsvBtn">CSVインデックス出力</button>
+    <input type="file" id="jsonFileInput" accept=".json,application/json" hidden>
+  </div>
+  <div class="muted" style="margin-top:6px">JSON取込は検証に失敗した場合、現在のデータを保持します。CSVはタスクではなくファイル一覧（タイトル/グループ/環境/状態/テーブル/タグ/更新日）です。</div>
+  <h3>データ初期化</h3>
+  <div class="row"><button id="resetSampleBtn">サンプルに戻す</button><button id="clearAllBtn" class="danger">全データ削除</button></div>
+</div></div>
+
+<div class="modal-bg" id="pasteModal"><div class="modal" role="dialog" aria-label="貼付取込">
+  <div class="row"><h2 style="flex:1">貼付取込</h2><button class="icon" id="closePasteBtn" aria-label="閉じる">×</button></div>
+  <div class="muted">「-- title: タイトル」の行で分割して複数ファイルとして取り込みます。区切りがなければ1ファイルです。</div>
+  <div style="margin:8px 0"><label>取込先グループ</label><select id="pasteGroup" style="width:100%"></select></div>
+  <textarea id="pasteText" style="width:100%;min-height:220px;font-family:Consolas,monospace" placeholder="-- title: ユーザー登録&#10;INSERT INTO USERS ...;"></textarea>
+  <div class="toolbar"><button id="doPasteBtn" class="primary">取り込む</button></div>
+</div></div>
+<div id="toast"></div>
+<script>
+"use strict";
+/* ===== Pure functions (Node-testable) ===== */
+var ENVS=["本番","検証","開発"], STATUSES=["下書き","レビュー済","実行済","保管"];
+var KEYWORDS=["INSERT","INTO","VALUES","UPDATE","SET","DELETE","FROM","WHERE","MERGE","USING","ON","WHEN","MATCHED","THEN","NOT","SELECT","AND","OR","JOIN","LEFT","RIGHT","INNER","OUTER","FULL","CROSS","GROUP","BY","ORDER","HAVING","LIMIT","OFFSET","UNION","ALL","DISTINCT","AS","IN","IS","NULL","LIKE","BETWEEN","EXISTS","CASE","END","ELSE","COMMIT","ROLLBACK","BEGIN","TRUNCATE","TABLE","DROP","ALTER","CREATE","INDEX","VIEW","PRIMARY","KEY","RETURNING","DUAL"];
+function escapeHtml(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function uid(){return "id"+Date.now().toString(36)+Math.random().toString(36).slice(2,9);}
+function filenameFromTitle(title){var s=String(title||"untitled").trim().replace(/[\\/:*?"<>|]/g,"_").replace(/\s+/g,"_");if(!s)s="untitled";if(!/\.sql$/i.test(s))s+=".sql";return s;}
+/* scan: returns segments with type code|string|comment */
+function scanSql(sql){sql=String(sql||"");var segs=[],i=0,start=0;
+ function push(type,end){if(end>start)segs.push({type:type,text:sql.slice(start,end),start:start,end:end});}
+ while(i<sql.length){var c=sql[i],n=sql[i+1]||"";
+  if(c==="'"||c==='"'){push("code",i);var q=c;j=i+1;while(j<sql.length){if(sql[j]===q){if(sql[j+1]===q){j+=2;continue;}j++;break;}j++;}segs.push({type:"string",text:sql.slice(i,j),start:i,end:j});i=j;start=j;continue;}
+  if(c==="-"&&n==="-"){push("code",i);var j=sql.indexOf("\n",i);if(j<0)j=sql.length;segs.push({type:"comment",text:sql.slice(i,j),start:i,end:j});i=j;start=j;continue;}
+  if(c==="/"&&n==="*"){push("code",i);var j2=sql.indexOf("*/",i+2);j2=j2<0?sql.length:j2+2;segs.push({type:"comment",text:sql.slice(i,j2),start:i,end:j2});i=j2;start=j2;continue;}
+  i++;}
+ push("code",sql.length);return segs;}
+function stripStringsComments(sql){return scanSql(sql).map(function(s){return s.type==="code"?s.text:s.text.replace(/[^\n]/g," ");}).join("");}
+function splitStatements(sql){sql=String(sql||"");var segs=scanSql(sql),out=[],curStart=0;
+ segs.forEach(function(s){if(s.type!=="code")return;for(var k=0;k<s.text.length;k++){if(s.text[k]===";"){var end=s.start+k+1;var text=sql.slice(curStart,end);if(text.replace(/[\s;]/g,""))out.push({text:text.trim(),start:curStart+ (text.length-text.trimStart().length),end:end});curStart=end;}}});
+ var rest=sql.slice(curStart);if(rest.replace(/[\s;]/g,""))out.push({text:rest.trim(),start:curStart+(rest.length-rest.trimStart().length),end:sql.length});
+ return out;}
+function detectType(stmt){var code=stripStringsComments(String(stmt||"")).trim();var m=code.match(/^\(?\s*([A-Za-z]+)/);if(!m)return"その他";var w=m[1].toUpperCase();
+ if(["INSERT","UPDATE","DELETE","MERGE","SELECT","WITH"].indexOf(w)>=0)return w==="WITH"?"SELECT":w;
+ if(["TRUNCATE","DROP","ALTER","CREATE"].indexOf(w)>=0)return w;
+ if(["COMMIT","ROLLBACK","BEGIN"].indexOf(w)>=0)return w;return"その他";}
+function hasKeyword(code,kw){return new RegExp("\\b"+kw+"\\b","i").test(code);}
+function extractTables(sql){var code=stripStringsComments(sql),out=[],seen={};
+ function add(t){if(!t)return;t=t.replace(/["`[\]]/g,"");var key=t.toUpperCase();if(!seen[key]&&!/^(SELECT|VALUES|DUAL)$/i.test(t)){seen[key]=1;out.push(t);}}
+ var re=/\b(?:INSERT\s+INTO|MERGE\s+INTO|UPDATE|DELETE\s+FROM|TRUNCATE\s+TABLE|DROP\s+TABLE(?:\s+IF\s+EXISTS)?|ALTER\s+TABLE|FROM|JOIN)\s+([A-Za-z_][\w$#]*(?:\.[A-Za-z_][\w$#]*)?)/gi,m;
+ while((m=re.exec(code)))add(m[1]);return out;}
+function extractColumns(sql){var out=[],seen={};function add(c){c=String(c).trim().replace(/["`]/g,"");if(c&&/^[A-Za-z_][\w$#]*(\.[A-Za-z_][\w$#]*)?$/.test(c)&&!seen[c.toUpperCase()]){seen[c.toUpperCase()]=1;out.push(c);}}
+ splitStatements(sql).forEach(function(st){var code=stripStringsComments(st.text),type=detectType(st.text),m;
+  if(type==="INSERT"&&(m=code.match(/\bINSERT\s+INTO\s+[A-Za-z_][\w$#.]*(?:\s+AS\s+\w+)?\s*\(([^)]*)\)/i)))m[1].split(",").forEach(add);
+  if((type==="UPDATE"||type==="MERGE")&&(m=code.match(/\bSET\b([\s\S]*?)(?:\bWHERE\b|\bWHEN\b|;|$)/i))){m[1].split(",").forEach(function(part){var mm=part.match(/^\s*([A-Za-z_][\w$#]*(?:\.[A-Za-z_][\w$#]*)?)\s*=/);if(mm)add(mm[1]);});}
+ });return out;}
+function analyzeSql(sql,opts){opts=opts||{};var checks=[],stmts=splitStatements(sql);
+ stmts.forEach(function(st,idx){var type=detectType(st.text),code=stripStringsComments(st.text);
+  if(opts.noWhere!==false&&(type==="UPDATE"||type==="DELETE")&&!hasKeyword(code,"WHERE"))
+    checks.push({level:"danger",code:"NO_WHERE",statementIndex:idx,message:(idx+1)+"文目: "+type+" に WHERE がありません（全件対象の危険）"});
+  if(opts.where11!==false&&/\bWHERE\s+(?:1\s*=\s*1|'1'\s*=\s*'1'|TRUE)\b/i.test(code))
+    checks.push({level:"warn",code:"WHERE_1_1",statementIndex:idx,message:(idx+1)+"文目: WHERE 1=1 は全件対象と同等です"});
+  if(opts.ddl!==false&&["TRUNCATE","DROP","ALTER","CREATE"].indexOf(type)>=0)
+    checks.push({level:"warn",code:"DDL",statementIndex:idx,message:(idx+1)+"文目: "+type+" は DDL です（DMLではありません。暗黙コミットに注意）"});
+  if(type==="COMMIT"||type==="ROLLBACK"||type==="BEGIN")
+    checks.push({level:"info",code:"TX",statementIndex:idx,message:(idx+1)+"文目: "+type+" が含まれています（トランザクション制御）"});
+  if(opts.like!==false&&/\bLIKE\s+'%/i.test(st.text))
+    checks.push({level:"info",code:"LIKE_LEADING_PCT",statementIndex:idx,message:(idx+1)+"文目: LIKE の先頭%はインデックスが効きにくい場合があります"});
+ });
+ var trimmed=String(sql||"").trim();
+ if(trimmed&&!trimmed.endsWith(";"))checks.push({level:"warn",code:"NO_SEMICOLON",statementIndex:stmts.length-1,message:"末尾にセミコロン（;）がありません"});
+ if(trimmed&&!checks.some(function(c){return c.code==="TX";})&&stmts.some(function(s){return["INSERT","UPDATE","DELETE","MERGE"].indexOf(detectType(s.text))>=0;}))
+   checks.push({level:"info",code:"NO_COMMIT",statementIndex:-1,message:"COMMIT / ROLLBACK がありません（実行環境の自動コミット設定を確認）"});
+ return{checks:checks,statements:stmts.map(function(s,i){return{text:s.text,start:s.start,end:s.end,type:detectType(s.text),index:i};}),tables:extractTables(sql),columns:extractColumns(sql)};}
+function extractPlaceholders(sql){var out=[],seen={};
+ function add(name){if(name&&!seen[name]){seen[name]=1;out.push(name);}}
+ scanSql(sql).forEach(function(seg){var m;
+  if(seg.type==="code"){var re=/\$\{([A-Za-z_][\w]*)\}|(?<!:):([A-Za-z_][\w]*)/g;
+   while((m=re.exec(seg.text)))add(m[1]||m[2]);}
+  else if(seg.type==="string"){var re2=/\$\{([A-Za-z_][\w]*)\}/g;
+   while((m=re2.exec(seg.text)))add(m[1]);}});
+ return out;}
+function substitutePlaceholders(sql,values){values=values||{};
+ function render(name,original){if(!(name in values))return original;var v=values[name];
+  if(v&&typeof v==="object"){if(v.value===""||v.value==null)return original;
+   if(v.type==="number"){var num=String(v.value).trim();return /^-?\d+(\.\d+)?$/.test(num)?num:original;}
+   if(v.type==="raw")return String(v.value);
+   return "'"+String(v.value).replace(/'/g,"''")+"'";}
+  if(v===""||v==null)return original;return "'"+String(v).replace(/'/g,"''")+"'";}
+ /* :name only outside strings/comments; ${name} also inside strings (value inserted without extra quotes, ' escaped) */
+ return scanSql(sql).map(function(seg){
+  if(seg.type==="string")return seg.text.replace(/\$\{([A-Za-z_][\w]*)\}/g,function(all,name){
+   if(!(name in values))return all;var v=values[name];
+   var raw=(v&&typeof v==="object")?v.value:v;if(raw===""||raw==null)return all;
+   return String(raw).replace(/'/g,"''");});
+  if(seg.type!=="code")return seg.text;
+  return seg.text.replace(/\$\{([A-Za-z_][\w]*)\}|(?<!:):([A-Za-z_][\w]*)/g,function(all,a,b){return render(a||b,all);});}).join("");}
+function formatSql(sql,opts){opts=opts||{};var indent=opts.indent!=null?opts.indent:"  ";
+ var clause=/^(FROM|WHERE|GROUP\s+BY|ORDER\s+BY|HAVING|SET|VALUES|WHEN|USING|UNION(?:\s+ALL)?|LIMIT|RETURNING)$/i;
+ return splitStatements(sql).map(function(st){
+  var tokens=[];scanSql(st.text.replace(/;\s*$/,"")).forEach(function(seg){
+   if(seg.type!=="code"){tokens.push(seg.text);return;}
+   seg.text.split(/(\s+|\(|\)|,)/).forEach(function(t){if(t!=="")tokens.push(t);});});
+  var lines=[],cur="";
+  function flush(){if(cur.trim())lines.push(cur.trim());cur="";}
+  for(var i=0;i<tokens.length;i++){var t=tokens[i];if(/^\s+$/.test(t))continue;
+   var two=(t+" "+(tokens.slice(i+1).find(function(x){return!/^\s+$/.test(x);})||""));
+   var isClause=clause.test(t)||/^(GROUP\s+BY|ORDER\s+BY|UNION\s+ALL)$/i.test(two);
+   var word=t;if(opts.uppercase!==false&&KEYWORDS.indexOf(t.toUpperCase())>=0)word=t.toUpperCase();
+   if(isClause&&cur.trim()){flush();cur=word;}
+   else if(/^(AND|OR)$/i.test(t)&&cur.trim()){flush();cur=indent+word;}
+   else if(t===","){cur=cur.replace(/\s+$/,"")+", ";}
+   else if(t==="("){cur=cur.replace(/\s+$/,"")+"(";}
+   else if(t===")"){cur=cur.replace(/\s+$/,"")+")";}
+   else{cur+=(cur&&!/[\s(]$/.test(cur)?" ":"")+word;if(t.indexOf("--")===0)flush();}
+  }
+  flush();
+  /* indent continuation lines after first clause lightly: keep clause lines as-is */
+  return lines.join("\n")+";";
+ }).join("\n\n");}
+function highlightSql(sql){return scanSql(sql).map(function(seg){
+ if(seg.type==="comment")return '<span class="com">'+escapeHtml(seg.text)+"</span>";
+ if(seg.type==="string")return '<span class="str">'+escapeHtml(seg.text)+"</span>";
+ return escapeHtml(seg.text)
+  .replace(/(\$\{[A-Za-z_]\w*\}|(?<!:):[A-Za-z_]\w*)/g,'<span class="ph">$1</span>')
+  .replace(/\b(\d+(?:\.\d+)?)\b/g,'<span class="num">$1</span>')
+  .replace(new RegExp("\\b("+KEYWORDS.join("|")+")\\b","gi"),'<span class="kw">$1</span>');
+}).join("");}
+function buildCombinedSql(files,opts){opts=opts||{};var date=opts.date||new Date().toISOString().slice(0,10);
+ var parts=files.map(function(f){
+  var head=["-- ========================================","-- タイトル: "+String(f.title||""),
+   "-- ファイル名: "+(f.filename||filenameFromTitle(f.title)),"-- 環境: "+(f.env||"")+" / 状態: "+(f.status||""),
+   "-- 対象: "+[f.schema,f.table].filter(Boolean).join(".")+" / 作成者: "+(f.author||""),
+   "-- 出力日: "+date];
+  if(f.description)head.push("-- 説明: "+String(f.description).replace(/\n/g,"\n--   "));
+  head.push("-- ========================================");
+  var body=String(f.sql||"").trim();if(body&&!body.endsWith(";"))body+=";";
+  return head.join("\n")+"\n"+body;});
+ var out=parts.join("\n\n");
+ if(opts.transaction&&out)out="-- トランザクション開始（OracleではDMLで暗黙開始されるため BEGIN は環境に応じて削除してください）\nBEGIN;\n\n"+out+"\n\nCOMMIT;\n";
+ return out?out+"\n":"";}
+function csvCell(v){v=String(v==null?"":v);return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function buildCsvIndex(files,groups){var gmap={};(groups||[]).forEach(function(g){gmap[g.id]=g.name;});
+ var rows=[["タイトル","ファイル名","用途グループ","説明","スキーマ","テーブル","環境","状態","タグ","作成者","作成日","更新日","文数"]];
+ (files||[]).forEach(function(f){rows.push([f.title,f.filename||filenameFromTitle(f.title),gmap[f.groupId]||"未分類",f.description||"",f.schema||"",f.table||"",f.env||"",f.status||"",(f.tags||[]).join(";"),f.author||"",f.createdAt||"",f.updatedAt||"",splitStatements(f.sql||"").length]);});
+ return "\uFEFF"+rows.map(function(r){return r.map(csvCell).join(",");}).join("\r\n")+"\r\n";}
+function normalizeFile(f,groupIds){if(!f||typeof f!=="object")return null;
+ var now=new Date().toISOString();
+ return{id:String(f.id||uid()),groupId:groupIds&&groupIds.indexOf(f.groupId)>=0?f.groupId:(groupIds?groupIds[0]:""),
+  title:String(f.title||"無題"),filename:String(f.filename||filenameFromTitle(f.title||"無題")),
+  description:String(f.description||""),schema:String(f.schema||""),table:String(f.table||""),
+  env:ENVS.indexOf(f.env)>=0?f.env:"開発",status:STATUSES.indexOf(f.status)>=0?f.status:"下書き",
+  tags:Array.isArray(f.tags)?f.tags.map(String).filter(Boolean):String(f.tags||"").split(",").map(function(s){return s.trim();}).filter(Boolean),
+  author:String(f.author||""),createdAt:String(f.createdAt||now),updatedAt:String(f.updatedAt||now),
+  sql:String(f.sql||""),versions:Array.isArray(f.versions)?f.versions.filter(function(v){return v&&typeof v==="object";}).map(function(v){return{at:String(v.at||now),sql:String(v.sql||""),title:String(v.title||"")};}):[]};}
+function normalizeState(raw){if(!raw||typeof raw!=="object"||!Array.isArray(raw.groups)||!Array.isArray(raw.files))throw new Error("形式が不正です（groups/files が必要）");
+ var groups=raw.groups.filter(function(g){return g&&typeof g==="object"&&g.name;}).map(function(g){return{id:String(g.id||uid()),name:String(g.name)};});
+ if(!groups.some(function(g){return g.name==="未分類";}))groups.push({id:"uncategorized",name:"未分類"});
+ var ids=groups.map(function(g){return g.id;});
+ var files=raw.files.map(function(f){return normalizeFile(f,ids);}).filter(Boolean);
+ var s=(raw.settings&&typeof raw.settings==="object")?raw.settings:{};
+ return{groups:groups,files:files,selectedId:files.some(function(f){return f.id===raw.selectedId;})?raw.selectedId:(files[0]?files[0].id:null),
+  collapsed:(raw.collapsed&&typeof raw.collapsed==="object")?raw.collapsed:{},
+  settings:{uppercase:s.uppercase!==false,indent:typeof s.indent==="string"?s.indent:"  ",
+   checks:{noWhere:!s.checks||s.checks.noWhere!==false,where11:!s.checks||s.checks.where11!==false,ddl:!s.checks||s.checks.ddl!==false,like:!s.checks||s.checks.like!==false}}};}
+function parsePasteImport(text){var parts=[],cur=null;
+ String(text||"").split(/\r?\n/).forEach(function(line){var m=line.match(/^\s*--\s*title\s*:\s*(.+)$/i);
+  if(m){if(cur)parts.push(cur);cur={title:m[1].trim(),lines:[]};}
+  else{if(!cur)cur={title:"貼付SQL",lines:[]};cur.lines.push(line);}});
+ if(cur)parts.push(cur);
+ return parts.map(function(p){return{title:p.title,sql:p.lines.join("\n").trim()};}).filter(function(p){return p.sql;});}
+var TEMPLATES={
+ INSERT:"-- テンプレート: INSERT\nINSERT INTO ${table} (\n  id,\n  name,\n  created_at\n) VALUES (\n  :id,\n  :name,\n  SYSDATE\n);",
+ UPDATE:"-- テンプレート: UPDATE（WHERE必須）\nUPDATE ${table}\nSET name = :name,\n    updated_at = SYSDATE\nWHERE id = :id;",
+ DELETE:"-- テンプレート: DELETE（WHERE必須）\nDELETE FROM ${table}\nWHERE id = :id;",
+ MERGE:"-- テンプレート: MERGE\nMERGE INTO ${table} t\nUSING (SELECT :id AS id, :name AS name FROM DUAL) s\nON (t.id = s.id)\nWHEN MATCHED THEN\n  UPDATE SET t.name = s.name\nWHEN NOT MATCHED THEN\n  INSERT (id, name) VALUES (s.id, s.name);"};
+function sampleState(){var now=new Date().toISOString();
+ function f(o){o.createdAt=now;o.updatedAt=now;o.versions=[];o.filename=filenameFromTitle(o.title);return o;}
+ return normalizeState({groups:[{id:"g-prod",name:"本番データ修正"},{id:"g-master",name:"マスタ登録"},{id:"g-verify",name:"検証"}],
+ files:[
+  f({id:"s1",groupId:"g-prod",title:"【危険例】全ユーザーのステータス更新",description:"WHEREなしUPDATEの検出サンプル。実行しないこと。",schema:"APP",table:"USERS",env:"本番",status:"下書き",tags:["危険例"],author:"sample",sql:"-- WHEREがないため全件更新されます\nUPDATE USERS\nSET status = 'ACTIVE';"}),
+  f({id:"s2",groupId:"g-prod",title:"特定ユーザーのメール修正",description:"問い合わせ対応による個別修正",schema:"APP",table:"USERS",env:"本番",status:"レビュー済",tags:["個別修正"],author:"sample",sql:"UPDATE USERS\nSET email = :email,\n    updated_at = SYSDATE\nWHERE id = :user_id;"}),
+  f({id:"s3",groupId:"g-master",title:"部署マスタ登録",description:"新部署の追加",schema:"APP",table:"DEPARTMENTS",env:"検証",status:"下書き",tags:["マスタ"],author:"sample",sql:"INSERT INTO DEPARTMENTS (id, name, created_at)\nVALUES (${dept_id}, ${dept_name}, SYSDATE);"}),
+  f({id:"s4",groupId:"g-master",title:"商品マスタ upsert（MERGE）",description:"存在すれば更新、なければ登録",schema:"APP",table:"PRODUCTS",env:"開発",status:"下書き",tags:["マスタ","MERGE"],author:"sample",sql:TEMPLATES.MERGE.replace(/\$\{table\}/g,"PRODUCTS")}),
+  f({id:"s5",groupId:"g-verify",title:"移行後の件数検証",description:"件数とサンプル確認",schema:"APP",table:"ORDERS",env:"検証",status:"保管",tags:["検証"],author:"sample",sql:"SELECT COUNT(*) FROM ORDERS WHERE status = 'DONE';\nSELECT * FROM ORDERS WHERE name LIKE '%test%';"}),
+  f({id:"s6",groupId:"g-prod",title:"期限切れセッション削除",description:"90日より古いセッションを削除",schema:"APP",table:"SESSIONS",env:"本番",status:"実行済",tags:["削除系","定期"],author:"sample",sql:"DELETE FROM SESSIONS\nWHERE created_at < SYSDATE - 90;\nCOMMIT;"})
+ ],selectedId:"s1",settings:{uppercase:true,indent:"  ",checks:{noWhere:true,where11:true,ddl:true,like:true}}});}
+if(typeof module!=="undefined"&&module.exports){module.exports={escapeHtml:escapeHtml,filenameFromTitle:filenameFromTitle,scanSql:scanSql,splitStatements:splitStatements,detectType:detectType,extractTables:extractTables,extractColumns:extractColumns,analyzeSql:analyzeSql,extractPlaceholders:extractPlaceholders,substitutePlaceholders:substitutePlaceholders,formatSql:formatSql,highlightSql:highlightSql,buildCombinedSql:buildCombinedSql,buildCsvIndex:buildCsvIndex,csvCell:csvCell,normalizeState:normalizeState,normalizeFile:normalizeFile,parsePasteImport:parsePasteImport,sampleState:sampleState,TEMPLATES:TEMPLATES};}
+/* ===== DOM app ===== */
+if(typeof document!=="undefined"){
+var LS_KEY="dml-manager-v1", state, checkedIds={}, phValues={};
+function $(id){return document.getElementById(id);}
+function toast(msg){var t=$("toast");t.textContent=msg;t.style.display="block";setTimeout(function(){t.style.display="none";},2400);}
+function save(){try{localStorage.setItem(LS_KEY,JSON.stringify(state));}catch(e){}}
+function load(){try{var raw=localStorage.getItem(LS_KEY);state=raw?normalizeState(JSON.parse(raw)):sampleState();}catch(e){state=sampleState();}save();}
+function cur(){return state.files.find(function(f){return f.id===state.selectedId;})||null;}
+function groupName(id){var g=state.groups.find(function(x){return x.id===id;});return g?g.name:"未分類";}
+function download(name,content,type){var blob=new Blob([content],{type:type||"text/plain;charset=utf-8"});var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},300);}
+function copyText(text,msg){function done(){toast(msg||"コピーしました");}
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done,function(){fallback();});else fallback();
+ function fallback(){var ta=document.createElement("textarea");ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");done();}catch(e){toast("コピーに失敗しました");}ta.remove();}}
+function fillSelect(el,vals,allLabel){el.innerHTML=(allLabel?'<option value="">'+escapeHtml(allLabel)+"</option>":"")+vals.map(function(v){return '<option value="'+escapeHtml(v)+'">'+escapeHtml(v)+"</option>";}).join("");}
+function filteredFiles(){var q=$("searchInput").value.trim().toLowerCase(),st=$("statusFilter").value,env=$("envFilter").value,tag=$("tagFilter").value;
+ var list=state.files.filter(function(f){
+  if(st&&f.status!==st)return false;if(env&&f.env!==env)return false;if(tag&&f.tags.indexOf(tag)<0)return false;
+  if(q){var hay=(f.title+" "+f.sql+" "+f.table+" "+f.schema+" "+f.tags.join(" ")+" "+f.description).toLowerCase();if(hay.indexOf(q)<0)return false;}
+  return true;});
+ list.sort($("sortSelect").value==="title"?function(a,b){return a.title.localeCompare(b.title,"ja");}:function(a,b){return String(b.updatedAt).localeCompare(String(a.updatedAt));});
+ return list;}
+function renderTree(){var list=filteredFiles(),html="";
+ state.groups.forEach(function(g){var files=list.filter(function(f){return f.groupId===g.id;});
+  var total=state.files.filter(function(f){return f.groupId===g.id;}).length;
+  var collapsed=!!state.collapsed[g.id];
+  html+='<div class="group"><div class="group-head"><button class="small" data-act="toggle" data-id="'+escapeHtml(g.id)+'" aria-label="開閉">'+(collapsed?"▶":"▼")+'</button>'
+   +'<span class="name" title="'+escapeHtml(g.name)+'">'+escapeHtml(g.name)+'</span><span class="count">'+files.length+" / "+total+'</span>'
+   +'<button class="small" data-act="add" data-id="'+escapeHtml(g.id)+'" title="このグループに新規">＋</button>'
+   +'<button class="small" data-act="exportGroup" data-id="'+escapeHtml(g.id)+'" title="グループ結合出力">出力</button>'
+   +'<button class="small" data-act="renameGroup" data-id="'+escapeHtml(g.id)+'">改名</button>'
+   +'<button class="small" data-act="deleteGroup" data-id="'+escapeHtml(g.id)+'">削除</button></div>';
+  if(!collapsed)files.forEach(function(f){var an=analyzeSql(f.sql,state.settings.checks);var danger=an.checks.some(function(c){return c.level==="danger";});
+   html+='<div class="file'+(f.id===state.selectedId?" active":"")+'" data-file="'+escapeHtml(f.id)+'">'
+    +'<input type="checkbox" data-check="'+escapeHtml(f.id)+'" '+(checkedIds[f.id]?"checked":"")+' aria-label="選択">'
+    +'<div style="flex:1;min-width:0"><div class="t">'+escapeHtml(f.title)+(danger?' <span class="badge danger">危険</span>':"")+'</div>'
+    +'<div class="meta">'+escapeHtml(f.env)+"・"+escapeHtml(f.status)+(f.table?"・"+escapeHtml([f.schema,f.table].filter(Boolean).join(".")):"")+(f.tags.length?"・"+escapeHtml(f.tags.join(", ")):"")+"</div></div></div>";});
+  html+="</div>";});
+ $("tree").innerHTML=html||'<div class="muted">該当なし</div>';
+ $("summary").textContent="グループ "+state.groups.length+" / SQL "+state.files.length+"件";
+ var n=Object.keys(checkedIds).filter(function(k){return checkedIds[k];}).length;
+ $("checkedInfo").textContent=n?"選択中 "+n+"件":"";
+ /* tag filter preserve */
+ var tags=[];state.files.forEach(function(f){f.tags.forEach(function(t){if(tags.indexOf(t)<0)tags.push(t);});});
+ var curTag=$("tagFilter").value;fillSelect($("tagFilter"),tags.sort(),"すべて");$("tagFilter").value=curTag;}
+function renderEditor(){var f=cur();$("emptyState").style.display=f?"none":"block";$("fileForm").style.display=f?"block":"none";
+ if(!f){$("checks").innerHTML="";$("statements").innerHTML="";$("placeholders").innerHTML="";$("substitutedPreview").textContent="";return;}
+ $("fTitle").value=f.title;$("fFilename").value=f.filename;$("fDesc").value=f.description;$("fSchema").value=f.schema;
+ $("fTable").value=f.table;$("fEnv").value=f.env;$("fStatus").value=f.status;$("fTags").value=f.tags.join(", ");$("fAuthor").value=f.author;
+ $("fGroup").innerHTML=state.groups.map(function(g){return '<option value="'+escapeHtml(g.id)+'">'+escapeHtml(g.name)+"</option>";}).join("");$("fGroup").value=f.groupId;
+ $("dateInfo").textContent="作成: "+f.createdAt+" / 更新: "+f.updatedAt+" / グループ: "+groupName(f.groupId);
+ if($("sqlEditor").value!==f.sql)$("sqlEditor").value=f.sql;
+ renderAnalysis();}
+function renderAnalysis(){var f=cur();if(!f)return;var sql=$("sqlEditor").value;
+ var lines=sql.split("\n").length;$("lineNos").textContent=Array.from({length:lines},function(_,i){return i+1;}).join("\n");
+ $("lineNos").scrollTop=$("sqlEditor").scrollTop;
+ $("highlightPreview").innerHTML=highlightSql(sql)||'<span class="muted">（空）</span>';
+ var an=analyzeSql(sql,state.settings.checks);
+ $("checks").innerHTML=an.checks.length?an.checks.map(function(c){
+   var label=c.level==="danger"?"危険":c.level==="warn"?"警告":"情報";
+   return '<div class="check '+c.level+'"><span class="badge '+c.level+'">'+label+'</span><span>'+escapeHtml(c.message)+"</span></div>";}).join("")
+  :'<div class="check"><span class="badge ok">OK</span><span>検出された問題はありません</span></div>';
+ $("tables").innerHTML=an.tables.length?an.tables.map(function(t){return '<span class="badge info">'+escapeHtml(t)+"</span>";}).join(""):'<span class="muted">なし</span>';
+ $("columns").innerHTML=an.columns.length?an.columns.map(function(t){return '<span class="badge">'+escapeHtml(t)+"</span>";}).join(""):'<span class="muted">なし</span>';
+ $("statements").innerHTML=an.statements.length?an.statements.map(function(s){
+   var cls=s.type==="DELETE"||s.type==="TRUNCATE"||s.type==="DROP"?"danger":s.type==="SELECT"?"info":s.type==="UPDATE"?"warn":"ok";
+   return '<button class="stmt" data-stmt="'+s.index+'" data-start="'+s.start+'" data-end="'+s.end+'"><span class="badge '+cls+'">'+escapeHtml(s.type)+'</span><code>'+escapeHtml(s.text.slice(0,220))+"</code></button>";}).join("")
+  :'<div class="muted">文がありません</div>';
+ /* placeholders */
+ var phs=extractPlaceholders(sql);
+ $("placeholders").innerHTML=phs.length?phs.map(function(name){var v=phValues[name]||{value:"",type:"string"};
+   return '<div class="ph-row"><code>:'+escapeHtml(name)+'</code><input data-ph="'+escapeHtml(name)+'" value="'+escapeHtml(v.value)+'" placeholder="値">'
+    +'<select data-phtype="'+escapeHtml(name)+'"><option value="string"'+(v.type==="string"?" selected":"")+'>文字列</option><option value="number"'+(v.type==="number"?" selected":"")+'>数値</option><option value="raw"'+(v.type==="raw"?" selected":"")+'>生SQL</option></select></div>';}).join("")
+  :'<div class="muted">プレースホルダはありません（例: :user_id / ${table}）</div>';
+ $("substitutedPreview").innerHTML=highlightSql(substitutePlaceholders(sql,phValues));
+ /* versions */
+ $("versions").innerHTML=f.versions.length?f.versions.slice().reverse().map(function(v,i){
+   var idx=f.versions.length-1-i;
+   return '<div class="version"><span style="flex:1">'+escapeHtml(v.at)+"<br><span class='muted'>"+escapeHtml(v.sql.slice(0,80))+'</span></span><button class="small" data-restore="'+idx+'">復元</button></div>';}).join("")
+  :'<div class="muted">履歴はまだありません。「履歴として保存」でスナップショットを作成します。</div>';}
+function renderAll(){renderTree();renderEditor();}
+function touch(f){f.updatedAt=new Date().toISOString();}
+function newFile(groupId,sql,title){var now=new Date().toISOString();
+ var f=normalizeFile({id:uid(),groupId:groupId||(cur()?cur().groupId:state.groups[0].id),title:title||"新しいSQL",sql:sql||"",env:"開発",status:"下書き",createdAt:now,updatedAt:now},state.groups.map(function(g){return g.id;}));
+ state.files.unshift(f);state.selectedId=f.id;save();renderAll();$("fTitle").focus();$("fTitle").select();return f;}
+function importSqlFiles(fileList,groupId){var files=Array.from(fileList||[]);if(!files.length)return;
+ var gid=groupId||(cur()?cur().groupId:state.groups[0].id);var done=0;
+ files.forEach(function(file){var reader=new FileReader();
+  reader.onload=function(){var title=file.name.replace(/\.(sql|txt)$/i,"");
+   var now=new Date().toISOString();
+   var f=normalizeFile({id:uid(),groupId:gid,title:title,filename:file.name,sql:String(reader.result||""),env:"開発",status:"下書き",createdAt:now,updatedAt:now},state.groups.map(function(g){return g.id;}));
+   state.files.unshift(f);state.selectedId=f.id;done++;
+   if(done===files.length){save();renderAll();toast(files.length+"件取り込みました（"+groupName(gid)+"）");}};
+  reader.onerror=function(){toast("読込に失敗: "+file.name);};reader.readAsText(file);});}
+/* events */
+function bind(){
+ fillSelect($("statusFilter"),STATUSES,"すべて");fillSelect($("envFilter"),ENVS,"すべて");
+ fillSelect($("fStatus"),STATUSES);fillSelect($("fEnv"),ENVS);
+ ["searchInput","statusFilter","envFilter","tagFilter","sortSelect"].forEach(function(id){$(id).addEventListener("input",renderTree);$(id).addEventListener("change",renderTree);});
+ $("tree").addEventListener("click",function(e){
+  var chk=e.target.closest("[data-check]");if(chk){checkedIds[chk.getAttribute("data-check")]=chk.checked;renderTree();return;}
+  var btn=e.target.closest("[data-act]");
+  if(btn){var id=btn.getAttribute("data-id"),act=btn.getAttribute("data-act"),g=state.groups.find(function(x){return x.id===id;});
+   if(act==="toggle"){state.collapsed[id]=!state.collapsed[id];save();renderTree();}
+   else if(act==="add")newFile(id);
+   else if(act==="exportGroup"){var fs=state.files.filter(function(f){return f.groupId===id;});
+     if(!fs.length){toast("このグループにSQLがありません");return;}
+     download(filenameFromTitle(g.name+"_combined"),buildCombinedSql(fs,{transaction:$("txToggle").checked}));}
+   else if(act==="renameGroup"){var name=prompt("グループ名",g.name);if(name&&name.trim()){g.name=name.trim();save();renderAll();}}
+   else if(act==="deleteGroup"){var cnt=state.files.filter(function(f){return f.groupId===id;}).length;
+     if(g.name==="未分類"){toast("未分類グループは削除できません");return;}
+     if(!confirm("グループ「"+g.name+"」を削除しますか？中のSQL "+cnt+"件は「未分類」へ移動します。"))return;
+     var unc=state.groups.find(function(x){return x.name==="未分類";});
+     state.files.forEach(function(f){if(f.groupId===id)f.groupId=unc.id;});
+     state.groups=state.groups.filter(function(x){return x.id!==id;});save();renderAll();}
+   return;}
+  var row=e.target.closest("[data-file]");if(row){state.selectedId=row.getAttribute("data-file");save();renderAll();}});
+ $("addGroupBtn").onclick=function(){var name=prompt("用途グループ名（例: 本番データ修正 / マスタ登録 / 移行 / 検証 / 削除系）");if(!name||!name.trim())return;
+  state.groups.push({id:uid(),name:name.trim()});save();renderAll();};
+ $("newFileBtn").onclick=function(){newFile();};
+ $("templateSelect").onchange=function(){var v=this.value;this.value="";if(v)newFile(null,TEMPLATES[v],v+"テンプレート");};
+ /* meta fields */
+ function meta(id,fn){$(id).addEventListener("input",function(){var f=cur();if(!f)return;fn(f,this.value);touch(f);save();renderTree();
+   $("dateInfo").textContent="作成: "+f.createdAt+" / 更新: "+f.updatedAt+" / グループ: "+groupName(f.groupId);});}
+ meta("fTitle",function(f,v){f.title=v;f.filename=filenameFromTitle(v);$("fFilename").value=f.filename;});
+ meta("fFilename",function(f,v){f.filename=v;});
+ meta("fDesc",function(f,v){f.description=v;});meta("fSchema",function(f,v){f.schema=v;});
+ meta("fTable",function(f,v){f.table=v;});meta("fAuthor",function(f,v){f.author=v;});
+ meta("fTags",function(f,v){f.tags=v.split(",").map(function(s){return s.trim();}).filter(Boolean);});
+ ["fEnv","fStatus","fGroup"].forEach(function(id){$(id).addEventListener("change",function(){var f=cur();if(!f)return;
+   if(id==="fEnv")f.env=this.value;if(id==="fStatus")f.status=this.value;if(id==="fGroup")f.groupId=this.value;
+   touch(f);save();renderAll();});});
+ $("sqlEditor").addEventListener("input",function(){var f=cur();if(!f)return;f.sql=this.value;touch(f);save();renderAnalysis();renderTree();});
+ $("sqlEditor").addEventListener("scroll",function(){$("lineNos").scrollTop=this.scrollTop;});
+ $("sqlEditor").addEventListener("keydown",function(e){
+  if(e.key==="Tab"){e.preventDefault();var s=this.selectionStart,en=this.selectionEnd;
+   this.setRangeText(state.settings.indent,s,en,"end");this.dispatchEvent(new Event("input"));}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"){e.preventDefault();$("saveVersionBtn").click();}});
+ $("formatBtn").onclick=function(){var f=cur();if(!f)return;
+  $("sqlEditor").value=formatSql($("sqlEditor").value,{uppercase:state.settings.uppercase,indent:state.settings.indent});
+  $("sqlEditor").dispatchEvent(new Event("input"));toast("整形しました");};
+ $("saveVersionBtn").onclick=function(){var f=cur();if(!f)return;
+  f.versions.push({at:new Date().toISOString(),sql:f.sql,title:f.title});touch(f);save();renderAnalysis();toast("履歴として保存しました");};
+ $("copySqlBtn").onclick=function(){var f=cur();if(f)copyText(f.sql,"SQLをコピーしました");};
+ $("downloadBtn").onclick=function(){var f=cur();if(f)download(f.filename||filenameFromTitle(f.title),buildCombinedSql([f],{}));};
+ $("duplicateBtn").onclick=function(){var f=cur();if(!f)return;var now=new Date().toISOString();
+  var copy=JSON.parse(JSON.stringify(f));copy.id=uid();copy.title=f.title+"（コピー）";copy.filename=filenameFromTitle(copy.title);
+  copy.createdAt=now;copy.updatedAt=now;state.files.unshift(normalizeFile(copy,state.groups.map(function(g){return g.id;})));
+  state.selectedId=copy.id;save();renderAll();};
+ $("deleteFileBtn").onclick=function(){var f=cur();if(!f)return;
+  if(!confirm("「"+f.title+"」を削除しますか？"))return;
+  state.files=state.files.filter(function(x){return x.id!==f.id;});
+  state.selectedId=state.files[0]?state.files[0].id:null;save();renderAll();};
+ $("statements").addEventListener("click",function(e){var b=e.target.closest("[data-start]");if(!b)return;
+  var ed=$("sqlEditor");ed.focus();ed.setSelectionRange(+b.getAttribute("data-start"),+b.getAttribute("data-end"));
+  var upto=ed.value.slice(0,+b.getAttribute("data-start"));ed.scrollTop=Math.max(0,(upto.split("\n").length-3)*20);});
+ $("versions").addEventListener("click",function(e){var b=e.target.closest("[data-restore]");if(!b)return;var f=cur();if(!f)return;
+  var v=f.versions[+b.getAttribute("data-restore")];if(!v)return;
+  if(!confirm("この履歴（"+v.at+"）に復元しますか？現在の内容は履歴に退避されます。"))return;
+  f.versions.push({at:new Date().toISOString(),sql:f.sql,title:f.title+"（復元前）"});
+  f.sql=v.sql;touch(f);save();renderAll();toast("復元しました");});
+ $("placeholders").addEventListener("input",function(e){
+  var inp=e.target.closest("[data-ph]"),sel=e.target.closest("[data-phtype]");
+  if(inp){var n=inp.getAttribute("data-ph");phValues[n]=phValues[n]||{value:"",type:"string"};phValues[n].value=inp.value;}
+  if(sel){var n2=sel.getAttribute("data-phtype");phValues[n2]=phValues[n2]||{value:"",type:"string"};phValues[n2].type=sel.value;}
+  var f=cur();if(f)$("substitutedPreview").innerHTML=highlightSql(substitutePlaceholders(f.sql,phValues));});
+ $("copySubBtn").onclick=function(){var f=cur();if(f)copyText(substitutePlaceholders(f.sql,phValues),"置換後SQLをコピーしました");};
+ $("downloadSubBtn").onclick=function(){var f=cur();if(!f)return;
+  var copy=Object.assign({},f,{sql:substitutePlaceholders(f.sql,phValues)});
+  download((f.filename||filenameFromTitle(f.title)).replace(/\.sql$/i,"_substituted.sql"),buildCombinedSql([copy],{}));};
+ $("exportSelectedBtn").onclick=function(){var fs=state.files.filter(function(f){return checkedIds[f.id];});
+  if(!fs.length){toast("左の一覧でチェックして選択してください");return;}
+  download("dml_combined.sql",buildCombinedSql(fs,{transaction:$("txToggle").checked}));toast(fs.length+"件を結合出力しました");};
+ $("importSqlBtn").onclick=function(){$("sqlFileInput").click();};
+ $("sqlFileInput").onchange=function(){importSqlFiles(this.files);this.value="";};
+ var hint=$("dropHint");
+ ["dragover","dragenter"].forEach(function(ev){document.addEventListener(ev,function(e){e.preventDefault();hint.classList.add("over");});});
+ ["dragleave","drop"].forEach(function(ev){document.addEventListener(ev,function(e){e.preventDefault();hint.classList.remove("over");});});
+ document.addEventListener("drop",function(e){if(e.dataTransfer&&e.dataTransfer.files.length)importSqlFiles(e.dataTransfer.files);});
+ /* paste import */
+ $("pasteImportBtn").onclick=function(){
+  $("pasteGroup").innerHTML=state.groups.map(function(g){return '<option value="'+escapeHtml(g.id)+'">'+escapeHtml(g.name)+"</option>";}).join("");
+  if(cur())$("pasteGroup").value=cur().groupId;$("pasteModal").classList.add("open");};
+ $("closePasteBtn").onclick=function(){$("pasteModal").classList.remove("open");};
+ $("doPasteBtn").onclick=function(){var parts=parsePasteImport($("pasteText").value);
+  if(!parts.length){toast("取り込むSQLがありません");return;}
+  parts.forEach(function(p){var now=new Date().toISOString();
+   state.files.unshift(normalizeFile({id:uid(),groupId:$("pasteGroup").value,title:p.title,sql:p.sql,env:"開発",status:"下書き",createdAt:now,updatedAt:now},state.groups.map(function(g){return g.id;})));});
+  state.selectedId=state.files[0].id;save();renderAll();$("pasteModal").classList.remove("open");toast(parts.length+"件取り込みました");};
+ /* settings */
+ function syncSettings(){$("optUppercase").checked=state.settings.uppercase;$("optIndent").value=state.settings.indent;
+  $("chkNoWhere").checked=state.settings.checks.noWhere;$("chkWhere11").checked=state.settings.checks.where11;
+  $("chkDdl").checked=state.settings.checks.ddl;$("chkLike").checked=state.settings.checks.like;}
+ $("settingsBtn").onclick=function(){syncSettings();$("settingsModal").classList.add("open");};
+ $("closeSettingsBtn").onclick=function(){$("settingsModal").classList.remove("open");};
+ $("settingsModal").addEventListener("click",function(e){if(e.target===this)this.classList.remove("open");});
+ $("pasteModal").addEventListener("click",function(e){if(e.target===this)this.classList.remove("open");});
+ $("optUppercase").onchange=function(){state.settings.uppercase=this.checked;save();};
+ $("optIndent").onchange=function(){state.settings.indent=this.value;save();};
+ [["chkNoWhere","noWhere"],["chkWhere11","where11"],["chkDdl","ddl"],["chkLike","like"]].forEach(function(pair){
+  $(pair[0]).onchange=function(){state.settings.checks[pair[1]]=this.checked;save();renderAll();};});
+ $("exportJsonBtn").onclick=function(){download("dml-manager-backup.json",JSON.stringify(state,null,2),"application/json");};
+ $("exportCsvBtn").onclick=function(){download("dml-index.csv",buildCsvIndex(state.files,state.groups),"text/csv;charset=utf-8");};
+ $("importJsonBtn").onclick=function(){$("jsonFileInput").click();};
+ $("jsonFileInput").onchange=function(){var file=this.files[0];this.value="";if(!file)return;
+  var reader=new FileReader();
+  reader.onload=function(){try{var incoming=normalizeState(JSON.parse(String(reader.result)));
+    if($("jsonImportMode").value==="merge"){
+     if(!confirm("JSONのグループ"+incoming.groups.length+"件・SQL"+incoming.files.length+"件を現在のデータに追加（マージ）しますか？"))return;
+     var idMap={};incoming.groups.forEach(function(g){var exist=state.groups.find(function(x){return x.name===g.name;});
+       if(exist)idMap[g.id]=exist.id;else{var ng={id:uid(),name:g.name};state.groups.push(ng);idMap[g.id]=ng.id;}});
+     incoming.files.forEach(function(f){f.id=uid();f.groupId=idMap[f.groupId]||state.groups[0].id;state.files.push(f);});
+    }else{
+     if(!confirm("現在のデータをJSONの内容（SQL"+incoming.files.length+"件）で置換しますか？"))return;
+     state=incoming;}
+    save();renderAll();toast("JSONを取り込みました");
+   }catch(err){toast("JSON取込に失敗（現在のデータを保持）: "+err.message);}};
+  reader.readAsText(file);};
+ $("resetSampleBtn").onclick=function(){if(!confirm("サンプルデータに戻しますか？現在のデータは失われます。"))return;
+  state=sampleState();checkedIds={};phValues={};save();renderAll();$("settingsModal").classList.remove("open");};
+ $("clearAllBtn").onclick=function(){if(!confirm("全てのグループとSQLを削除しますか？"))return;
+  state=normalizeState({groups:[{id:"uncategorized",name:"未分類"}],files:[]});
+  checkedIds={};phValues={};save();renderAll();$("settingsModal").classList.remove("open");};
+}
+load();bind();renderAll();
+}
+</script>
+</body>
+</html>
