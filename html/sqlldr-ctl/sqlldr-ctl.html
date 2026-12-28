@@ -307,6 +307,9 @@ table.preview th{background:var(--accent2)}
 </div>
 
 <div id="toast"></div>
+<script>/* SJIS自動判定(2026-12-28追加): 取込ファイルの文字コードを自動判定する */
+function __decodeImportText(buf){var b=new Uint8Array(buf);if(b.length>=3&&b[0]===0xEF&&b[1]===0xBB&&b[2]===0xBF)return new TextDecoder("utf-8").decode(b.subarray(3));if(b.length>=2&&b[0]===0xFF&&b[1]===0xFE)return new TextDecoder("utf-16le").decode(b.subarray(2));if(b.length>=2&&b[0]===0xFE&&b[1]===0xFF)return new TextDecoder("utf-16be").decode(b.subarray(2));try{return new TextDecoder("utf-8",{fatal:true}).decode(b);}catch(e){return new TextDecoder("shift_jis").decode(b);}}
+</script>
 <script>
 "use strict";
 /* ===== 純粋ロジック（Nodeテスト対象。DOMに触れない） ===== */
@@ -1079,8 +1082,8 @@ if (typeof document !== "undefined") {
   $("jsonFile").addEventListener("change", function () {
     var f = $("jsonFile").files[0]; if (!f) return;
     var reader = new FileReader();
-    reader.onload = function () { $("jsonText").value = String(reader.result || ""); importJsonText($("jsonText").value); };
-    reader.readAsText(f);
+    reader.onload = function () { $("jsonText").value = __decodeImportText(reader.result); importJsonText($("jsonText").value); };
+    reader.readAsArrayBuffer(f);
   });
   $("btnReset").addEventListener("click", function () {
     if (!confirm("現在の定義と保存済み定義をすべて削除して初期状態に戻しますか？")) return;

@@ -248,6 +248,9 @@ details.fillbox summary{cursor:pointer;font-weight:700}
   <div class="close-row"><button data-close="settingsModal">閉じる</button></div>
 </div></div>
 
+<script>/* SJIS自動判定(2026-12-28追加): 取込ファイルの文字コードを自動判定する */
+function __decodeImportText(buf){var b=new Uint8Array(buf);if(b.length>=3&&b[0]===0xEF&&b[1]===0xBB&&b[2]===0xBF)return new TextDecoder("utf-8").decode(b.subarray(3));if(b.length>=2&&b[0]===0xFF&&b[1]===0xFE)return new TextDecoder("utf-16le").decode(b.subarray(2));if(b.length>=2&&b[0]===0xFE&&b[1]===0xFF)return new TextDecoder("utf-16be").decode(b.subarray(2));try{return new TextDecoder("utf-8",{fatal:true}).decode(b);}catch(e){return new TextDecoder("shift_jis").decode(b);}}
+</script>
 <script>
 'use strict';
 /* ============================================================
@@ -1149,7 +1152,7 @@ $('fileJson').addEventListener('change', function(){
   var f = this.files[0]; this.value = '';
   if(!f) return;
   if(!confirm('JSONを読み込むと現在のデータは置き換えられます。よろしいですか？')) return;
-  f.text().then(function(text){
+  f.arrayBuffer().then(__decodeImportText).then(function(text){
     var norm;
     try{ norm = normalizeState(JSON.parse(text)); }
     catch(e){ alert('JSONの解析に失敗しました: ' + e.message); return; }
@@ -1166,7 +1169,7 @@ $('fileJson').addEventListener('change', function(){
 $('fileCsv').addEventListener('change', function(){
   var f = this.files[0]; this.value = '';
   if(!f) return;
-  f.text().then(function(text){
+  f.arrayBuffer().then(__decodeImportText).then(function(text){
     pushUndo();
     var res = importCSV(state, text);
     lastImportConflicts = res.conflicts;

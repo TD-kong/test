@@ -6,6 +6,9 @@
 <meta name="color-scheme" content="light dark">
 <title>機能ID・アセット対応マップ</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Ccircle cx='10' cy='10' r='4' fill='white'/%3E%3Ccircle cx='22' cy='22' r='4' fill='white'/%3E%3Cpath d='M13 13 L19 19' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<script>/* SJIS自動判定(2026-12-28追加): 取込ファイルの文字コードを自動判定する */
+function __decodeImportText(buf){var b=new Uint8Array(buf);if(b.length>=3&&b[0]===0xEF&&b[1]===0xBB&&b[2]===0xBF)return new TextDecoder("utf-8").decode(b.subarray(3));if(b.length>=2&&b[0]===0xFF&&b[1]===0xFE)return new TextDecoder("utf-16le").decode(b.subarray(2));if(b.length>=2&&b[0]===0xFE&&b[1]===0xFF)return new TextDecoder("utf-16be").decode(b.subarray(2));try{return new TextDecoder("utf-8",{fatal:true}).decode(b);}catch(e){return new TextDecoder("shift_jis").decode(b);}}
+</script>
 <script>
 (function(){try{var p=JSON.parse(localStorage.getItem('func-asset-map:ui')||'{}');var t=p.theme||(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}})();
 </script>
@@ -1617,11 +1620,11 @@ function openSettings(){
         try{
           var obj;
           if(isJSON){
-            obj=JSON.parse(String(reader.result));
+            obj=JSON.parse(__decodeImportText(reader.result));
             var err=validateDBShape(obj);
             if(err)throw new Error(err);
           }else{
-            obj=csvToDB(String(reader.result));
+            obj=csvToDB(__decodeImportText(reader.result));
           }
           pendingImport=importPreview(obj);
           showPreview(file.name);
@@ -1633,7 +1636,7 @@ function openSettings(){
         }
       };
       reader.onerror=function(){toast('ファイルの読み込みに失敗しました。既存データは変更されていません。');};
-      reader.readAsText(file,'UTF-8');
+      reader.readAsArrayBuffer(file);
     }
     jsonFile.addEventListener('change',function(){handleFile(jsonFile.files[0],true);jsonFile.value='';});
     csvFile.addEventListener('change',function(){handleFile(csvFile.files[0],false);csvFile.value='';});

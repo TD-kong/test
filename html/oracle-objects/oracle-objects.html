@@ -96,6 +96,9 @@ textarea{width:100%;min-height:70px}
   <button data-close="previewModal" type="button">キャンセル</button></div>
 </div></div>
 
+<script>/* SJIS自動判定(2026-12-28追加): 取込ファイルの文字コードを自動判定する */
+function __decodeImportText(buf){var b=new Uint8Array(buf);if(b.length>=3&&b[0]===0xEF&&b[1]===0xBB&&b[2]===0xBF)return new TextDecoder("utf-8").decode(b.subarray(3));if(b.length>=2&&b[0]===0xFF&&b[1]===0xFE)return new TextDecoder("utf-16le").decode(b.subarray(2));if(b.length>=2&&b[0]===0xFE&&b[1]===0xFF)return new TextDecoder("utf-16be").decode(b.subarray(2));try{return new TextDecoder("utf-8",{fatal:true}).decode(b);}catch(e){return new TextDecoder("shift_jis").decode(b);}}
+</script>
 <script>
 "use strict";
 /* ===== Pure logic (testable in Node) ===== */
@@ -862,7 +865,7 @@ function init(){
   document.getElementById("jsonImportBtn").addEventListener("click",function(){ji.click();});
   ji.addEventListener("change",function(){
     var f=ji.files[0];ji.value="";if(!f)return;
-    f.text().then(function(t){
+    f.arrayBuffer().then(__decodeImportText).then(function(t){
       try{var d=JSON.parse(t);
         if(!d||!Array.isArray(d.objects))throw new Error("形式が違います");
         if(!confirm("現在のデータをJSONの内容で置き換えますか？"))return;

@@ -219,6 +219,9 @@
 </div>
 
 <div id="toast" role="status"></div>
+<script>/* SJIS自動判定(2026-12-28追加): 取込ファイルの文字コードを自動判定する */
+function __decodeImportText(buf){var b=new Uint8Array(buf);if(b.length>=3&&b[0]===0xEF&&b[1]===0xBB&&b[2]===0xBF)return new TextDecoder("utf-8").decode(b.subarray(3));if(b.length>=2&&b[0]===0xFF&&b[1]===0xFE)return new TextDecoder("utf-16le").decode(b.subarray(2));if(b.length>=2&&b[0]===0xFE&&b[1]===0xFF)return new TextDecoder("utf-16be").decode(b.subarray(2));try{return new TextDecoder("utf-8",{fatal:true}).decode(b);}catch(e){return new TextDecoder("shift_jis").decode(b);}}
+</script>
 <script>
 'use strict';
 /* ================= データ ================= */
@@ -1040,9 +1043,9 @@ function readFile(input, handler) {
   input.value = '';
   if (!file) return;
   var reader = new FileReader();
-  reader.onload = function () { handler(String(reader.result)); };
+  reader.onload = function () { handler(__decodeImportText(reader.result)); };
   reader.onerror = function () { alert('ファイルの読み込みに失敗しました'); };
-  reader.readAsText(file, 'UTF-8');
+  reader.readAsArrayBuffer(file);
 }
 function replaceState(next, label) {
   if (!confirm(label + 'を読み込むと、現在のボード（' + state.columns.length + '列・' +

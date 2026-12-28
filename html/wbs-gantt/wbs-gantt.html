@@ -1367,6 +1367,9 @@ button.danger:hover {background:#fee2e2;border-color:#f87171;}
   </div>
 </div>
 
+<script>/* SJIS自動判定(2026-12-28追加): 取込ファイルの文字コードを自動判定する */
+function __decodeImportText(buf){var b=new Uint8Array(buf);if(b.length>=3&&b[0]===0xEF&&b[1]===0xBB&&b[2]===0xBF)return new TextDecoder("utf-8").decode(b.subarray(3));if(b.length>=2&&b[0]===0xFF&&b[1]===0xFE)return new TextDecoder("utf-16le").decode(b.subarray(2));if(b.length>=2&&b[0]===0xFE&&b[1]===0xFF)return new TextDecoder("utf-16be").decode(b.subarray(2));try{return new TextDecoder("utf-8",{fatal:true}).decode(b);}catch(e){return new TextDecoder("shift_jis").decode(b);}}
+</script>
 <script>
 (() => {
   'use strict';
@@ -2590,7 +2593,7 @@ button.danger:hover {background:#fee2e2;border-color:#f87171;}
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const newRoots = csvRowsToTree(parseCsvText(String(reader.result)));
+        const newRoots = csvRowsToTree(parseCsvText(__decodeImportText(reader.result)));
         const count = collectAllNodes(newRoots).length;
         if (!confirm(`CSVを読み込むと現在のタスクデータが置き換わります（${count}件）。カスタム休日・テンプレートはそのままです。よろしいですか？`)) return;
         roots = newRoots;
@@ -2602,7 +2605,7 @@ button.danger:hover {background:#fee2e2;border-color:#f87171;}
         fileImportCsv.value = '';
       }
     };
-    reader.readAsText(file, 'utf-8');
+    reader.readAsArrayBuffer(file);
   });
 
   // JSON Export / Import
@@ -2626,7 +2629,7 @@ button.danger:hover {background:#fee2e2;border-color:#f87171;}
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const data = JSON.parse(String(reader.result));
+        const data = JSON.parse(__decodeImportText(reader.result));
         if (Array.isArray(data)) {
           roots = normalizeTree(data);
         } else if (data && Array.isArray(data.tree)) {
@@ -2644,7 +2647,7 @@ button.danger:hover {background:#fee2e2;border-color:#f87171;}
         fileImport.value = '';
       }
     };
-    reader.readAsText(file, 'utf-8');
+    reader.readAsArrayBuffer(file);
   });
 
   document.getElementById('btnResetSample').addEventListener('click', () => {
