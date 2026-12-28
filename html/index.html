@@ -59,6 +59,7 @@ const TOOLS = [
   {cat:"その他", name:"ブックマーク管理", desc:"ブラウザ書き出しHTMLのインポート、複数タグ管理、AND/OR絞り込み、一括操作、再エクスポート。", href:"bookmarks/bookmarks.html", kw:"ブックマーク タグ インポート"},
   {cat:"その他", name:"サーバのパス・コマンド管理", desc:"よく使うサーバ、パス（Unix/Windows/UNC）、コマンドを管理。ssh/scp/cd/tail等を生成してワンクリックコピー。", href:"server-paths/server-paths.html", kw:"サーバ パス コマンド ssh scp aix"},
   {cat:"開発・解析", name:"JP1定義ファイルビューア", desc:"ajsprint形式の定義ファイルを階層ツリー・関係図・一覧表で表示。SJIS自動判定、CSV/Markdown出力付き。", href:"jp1-viewer/jp1-viewer.html", kw:"jp1 ジョブネット ajsprint 定義 階層"},
+  {cat:"開発・解析", name:"HULFT定義ビューア", desc:"HOST/TGRP/SEND/RCV/JOB/FMT等の管理情報を表示。参照関係図、参照切れチェック、SJIS自動判定、CSV/Markdown出力。", href:"hulft-viewer/hulft-viewer.html", kw:"hulft 配信 集信 転送 utligen 定義"},
 ];
 const cats = ["すべて", ...new Set(TOOLS.map(t => t.cat))];
 let activeCat = "すべて";
