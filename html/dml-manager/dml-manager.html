@@ -128,7 +128,7 @@ pre.preview{margin:0;min-height:340px;max-height:560px;overflow:auto;background:
   <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="chkLike"> LIKE先頭%を注意表示</label>
   <h3>バックアップ・一覧</h3>
   <div class="row">
-    <button id="exportJsonBtn">JSONバックアップ出力</button>
+    <button id="exportJsonBtn">JSONバックアップ出力</button><span class="muted">取込はUTF-8/Shift_JIS自動判定、出力はUTF-8</span>
     <button id="importJsonBtn">JSON取込</button>
     <select id="jsonImportMode"><option value="replace">置換</option><option value="merge">マージ（追加）</option></select>
     <button id="exportCsvBtn">CSVインデックス出力</button>
@@ -399,15 +399,29 @@ function touch(f){f.updatedAt=new Date().toISOString();}
 function newFile(groupId,sql,title){var now=new Date().toISOString();
  var f=normalizeFile({id:uid(),groupId:groupId||(cur()?cur().groupId:state.groups[0].id),title:title||"新しいSQL",sql:sql||"",env:"開発",status:"下書き",createdAt:now,updatedAt:now},state.groups.map(function(g){return g.id;}));
  state.files.unshift(f);state.selectedId=f.id;save();renderAll();$("fTitle").focus();$("fTitle").select();return f;}
+function decodeTextBuffer(buf){var b=new Uint8Array(buf);
+ if(b.length>=3&&b[0]===0xEF&&b[1]===0xBB&&b[2]===0xBF)return{text:new TextDecoder("utf-8").decode(b.subarray(3)),encoding:"UTF-8 (BOM)"};
+ if(b.length>=2&&b[0]===0xFF&&b[1]===0xFE)return{text:new TextDecoder("utf-16le").decode(b.subarray(2)),encoding:"UTF-16LE"};
+ if(b.length>=2&&b[0]===0xFE&&b[1]===0xFF)return{text:new TextDecoder("utf-16be").decode(b.subarray(2)),encoding:"UTF-16BE"};
+ try{return{text:new TextDecoder("utf-8",{fatal:true}).decode(b),encoding:"UTF-8"};}
+ catch(e){return{text:new TextDecoder("shift_jis").decode(b),encoding:"Shift_JIS"};}}
+function readFileText(file,onOk,onErr){var reader=new FileReader();
+ reader.onload=function(){try{onOk(decodeTextBuffer(reader.result));}catch(e){onErr&&onErr(e);}};
+ reader.onerror=function(){onErr&&onErr(reader.error);};
+ reader.readAsArrayBuffer(file);}
 function importSqlFiles(fileList,groupId){var files=Array.from(fileList||[]);if(!files.length)return;
  var gid=groupId||(cur()?cur().groupId:state.groups[0].id);var done=0;
- files.forEach(function(file){var reader=new FileReader();
-  reader.onload=function(){var title=file.name.replace(/\.(sql|txt)$/i,"");
-   var now=new Date().toISOString();
-   var f=normalizeFile({id:uid(),groupId:gid,title:title,filename:file.name,sql:String(reader.result||""),env:"開発",status:"下書き",createdAt:now,updatedAt:now},state.groups.map(function(g){return g.id;}));
+ var encodings={};
+ files.forEach(function(file){
+  readFileText(file,function(decoded){var title=file.name.replace(/\.(sql|txt)$/i,"");
+   var now=new Date().toISOString();encodings[decoded.encoding]=(encodings[decoded.encoding]||0)+1;
+   var f=normalizeFile({id:uid(),groupId:gid,title:title,filename:file.name,sql:decoded.text,env:"開発",status:"下書き",createdAt:now,updatedAt:now},state.groups.map(function(g){return g.id;}));
    state.files.unshift(f);state.selectedId=f.id;done++;
-   if(done===files.length){save();renderAll();toast(files.length+"件取り込みました（"+groupName(gid)+"）");}};
-  reader.onerror=function(){toast("読込に失敗: "+file.name);};reader.readAsText(file);});}
+   if(done===files.length){save();renderAll();
+    var enc=Object.keys(encodings).map(function(k){return k+(encodings[k]>1?"×"+encodings[k]:"");}).join(", ");
+    toast(files.length+"件取り込みました（"+groupName(gid)+" / "+enc+"）");}},
+  function(){done++;toast("読込に失敗: "+file.name);
+   if(done===files.length){save();renderAll();}});});}
 /* events */
 function bind(){
  fillSelect($("statusFilter"),STATUSES,"すべて");fillSelect($("envFilter"),ENVS,"すべて");
@@ -519,8 +533,7 @@ function bind(){
  $("exportCsvBtn").onclick=function(){download("dml-index.csv",buildCsvIndex(state.files,state.groups),"text/csv;charset=utf-8");};
  $("importJsonBtn").onclick=function(){$("jsonFileInput").click();};
  $("jsonFileInput").onchange=function(){var file=this.files[0];this.value="";if(!file)return;
-  var reader=new FileReader();
-  reader.onload=function(){try{var incoming=normalizeState(JSON.parse(String(reader.result)));
+  readFileText(file,function(decoded){try{var incoming=normalizeState(JSON.parse(decoded.text));
     if($("jsonImportMode").value==="merge"){
      if(!confirm("JSONのグループ"+incoming.groups.length+"件・SQL"+incoming.files.length+"件を現在のデータに追加（マージ）しますか？"))return;
      var idMap={};incoming.groups.forEach(function(g){var exist=state.groups.find(function(x){return x.name===g.name;});
@@ -529,9 +542,9 @@ function bind(){
     }else{
      if(!confirm("現在のデータをJSONの内容（SQL"+incoming.files.length+"件）で置換しますか？"))return;
      state=incoming;}
-    save();renderAll();toast("JSONを取り込みました");
-   }catch(err){toast("JSON取込に失敗（現在のデータを保持）: "+err.message);}};
-  reader.readAsText(file);};
+    save();renderAll();toast("JSONを取り込みました（"+decoded.encoding+"）");
+   }catch(err){toast("JSON取込に失敗（現在のデータを保持）: "+err.message);}},
+  function(){toast("読込に失敗: "+file.name);});};
  $("resetSampleBtn").onclick=function(){if(!confirm("サンプルデータに戻しますか？現在のデータは失われます。"))return;
   state=sampleState();checkedIds={};phValues={};save();renderAll();$("settingsModal").classList.remove("open");};
  $("clearAllBtn").onclick=function(){if(!confirm("全てのグループとSQLを削除しますか？"))return;
