@@ -134,6 +134,35 @@
     background: #0858b9;
   }
 
+  .project-filter-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+  #projectFilter {
+    width: 190px;
+    padding-right: 22px;
+  }
+  #btnClearProjectFilter {
+    position: absolute;
+    right: 2px;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: #6b7280;
+    font-size: 13px;
+    line-height: 18px;
+  }
+  #btnClearProjectFilter:hover {
+    background: #e5e7eb;
+    color: #111827;
+  }
+  #btnClearProjectFilter[hidden] {
+    display: none;
+  }
+
   .badge-count {
     display: inline-flex;
     align-items: center;
@@ -964,9 +993,11 @@ button.danger:hover {background:#fee2e2;border-color:#f87171;}
 
     <div class="toolbar-group">
       <span class="lbl">案件</span>
-      <select id="projectFilter">
-        <option value="ALL">すべての案件を表示</option>
-      </select>
+      <span class="project-filter-wrap">
+        <input type="text" id="projectFilter" list="projectFilterCandidates" placeholder="すべての案件を表示" title="案件名を入力すると部分一致で絞り込みます。候補から選ぶとその案件だけを表示します。空欄ですべての案件を表示します。" autocomplete="off">
+        <datalist id="projectFilterCandidates"></datalist>
+        <button type="button" id="btnClearProjectFilter" title="案件の絞り込みを解除" aria-label="案件の絞り込みを解除" hidden>×</button>
+      </span>
       <span class="lbl">タグ</span>
       <span id="tagFilterChips" title="クリックで複数選択して絞り込む"></span>
       <select id="tagFilterMode" title="複数タグの条件">
@@ -1815,6 +1846,8 @@ button.danger:hover {background:#fee2e2;border-color:#f87171;}
   // =========================================================
   const baseDateInput = document.getElementById('baseDateInput');
   const projectFilter = document.getElementById('projectFilter');
+  const projectFilterCandidates = document.getElementById('projectFilterCandidates');
+  const btnClearProjectFilter = document.getElementById('btnClearProjectFilter');
   const tagFilterChips = document.getElementById('tagFilterChips');
   const tagFilterMode = document.getElementById('tagFilterMode');
   // Multi-tag filter state (persisted)
@@ -1973,7 +2006,35 @@ button.danger:hover {background:#fee2e2;border-color:#f87171;}
   document.getElementById('btnNext7').addEventListener('click', () => shiftBase(7));
   document.getElementById('btnNext30').addEventListener('click', () => shiftBase(30));
 
+  // 案件フィルタ: テキスト入力（部分一致）＋候補選択（datalist）。空欄=すべての案件。
+  // 旧select同様、フィルタ値は保存しない（再読込時は空欄=全件）。
+  let projectFilterComposing = false;
+  function syncClearProjectFilter() {
+    btnClearProjectFilter.hidden = !projectFilter.value;
+  }
+  projectFilter.addEventListener('compositionstart', () => { projectFilterComposing = true; });
+  projectFilter.addEventListener('compositionend', () => { projectFilterComposing = false; syncClearProjectFilter(); renderAll(); });
+  projectFilter.addEventListener('input', () => {
+    syncClearProjectFilter();
+    if (!projectFilterComposing) renderAll();
+  });
   projectFilter.addEventListener('change', renderAll);
+  projectFilter.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      projectFilter.value = '';
+      syncClearProjectFilter();
+      renderAll();
+    } else if (e.key === 'Enter' && !projectFilterComposing) {
+      renderAll();
+      projectFilter.blur();
+    }
+  });
+  btnClearProjectFilter.addEventListener('click', () => {
+    projectFilter.value = '';
+    syncClearProjectFilter();
+    renderAll();
+    projectFilter.focus();
+  });
   tagFilterMode.addEventListener('change', () => { saveTagFilter(); renderAll(); });
   tagFilterChips.addEventListener('click', (e) => {
     const chip = e.target.closest('[data-filter-tag]');
@@ -2664,14 +2725,26 @@ button.danger:hover {background:#fee2e2;border-color:#f87171;}
     return [...new Set(String(text || '').split(/[,、\s]+/).map(t => t.trim()).filter(Boolean))];
   }
 
+  // 案件名フィルタ判定。空欄は全件一致。候補から選んだ等で完全一致する案件がある場合は
+  // その案件だけ（名前に含む別案件は出さない）。それ以外は大文字小文字を区別しない部分一致。
+  function matchesProjectName(projectName, query, hasExactMatch) {
+    const q = String(query || '').trim().toLowerCase();
+    if (!q) return true;
+    const name = String(projectName || '').trim().toLowerCase();
+    return hasExactMatch ? name === q : name.includes(q);
+  }
+
   function getVisibleRoots() {
-    const filterVal = projectFilter.value;
+    const filterQuery = projectFilter.value;
+    const normalizedQuery = String(filterQuery || '').trim().toLowerCase();
+    const hasExactMatch = normalizedQuery !== '' &&
+      roots.some(r => String(r.name || '').trim().toLowerCase() === normalizedQuery);
     const incompleteOnly = chkIncompleteOnly.checked;
     const entries = [];
 
     for (let i = 0; i < roots.length; i++) {
       const r = roots[i];
-      if (filterVal !== 'ALL' && r.id !== filterVal) continue;
+      if (!matchesProjectName(r.name, filterQuery, hasExactMatch)) continue;
       if (selectedTags.size || tagNoneSelected) {
         const tags = r.tags || [];
         const tagMatch = selectedTags.size === 0 ? false
@@ -2690,14 +2763,19 @@ button.danger:hover {background:#fee2e2;border-color:#f87171;}
   // =========================================================
   // 7. Rendering
   // =========================================================
+  let projectFilterCandidatesSignature = null;
   function updateProjectFilterOptions() {
-    const prev = projectFilter.value;
-    const opts = ['<option value="ALL">すべての案件を表示</option>'];
-    for (const r of roots) {
-      opts.push(`<option value="${escHtml(r.id)}">${escHtml(r.name)}</option>`);
+    // 候補（第一階層の案件名）が変わった時だけdatalistを作り直す。
+    // 入力中の再描画で候補一覧を閉じさせないため。
+    const names = [...new Set(roots.map(r => r.name).filter(Boolean))];
+    const signature = JSON.stringify(names);
+    if (signature !== projectFilterCandidatesSignature) {
+      projectFilterCandidatesSignature = signature;
+      projectFilterCandidates.innerHTML = names
+        .map(name => `<option value="${escHtml(name)}"></option>`)
+        .join('');
     }
-    projectFilter.innerHTML = opts.join('');
-    projectFilter.value = (prev === 'ALL' || roots.some(r => r.id === prev)) ? prev : 'ALL';
+    syncClearProjectFilter();
     const knownTags = allTags();
     for (const t of [...selectedTags]) {
       if (!knownTags.some(([tag]) => tag === t)) selectedTags.delete(t);
