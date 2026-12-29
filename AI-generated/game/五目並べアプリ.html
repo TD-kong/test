@@ -1,0 +1,838 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>五目並べ</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+
+      :root {
+        --bg: #e9edf0;
+        --bg-grad: #dfe5ea;
+        --panel: #ffffff;
+        --panel-2: #f2f5f7;
+        --ink: #1c2126;
+        --ink-soft: #55606a;
+        --line: #ccd4da;
+        --accent: #b3372c;
+        --accent-ink: #ffffff;
+        --gold: #a97b1f;
+        --board-a: #e7c37c;
+        --board-b: #d9ab55;
+        --board-edge: #8a5a24;
+        --board-line: rgba(74, 48, 16, 0.75);
+        --shadow: 0 18px 40px rgba(20, 30, 40, 0.18);
+        --seg-on: #1c2126;
+        --seg-on-ink: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #12151a;
+          --bg-grad: #0c0e12;
+          --panel: #1b1f26;
+          --panel-2: #232830;
+          --ink: #eceff2;
+          --ink-soft: #9aa5b1;
+          --line: #333b45;
+          --accent: #d84f42;
+          --gold: #d9ab55;
+          --shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+          --seg-on: #eceff2;
+          --seg-on-ink: #16191e;
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html, body { margin: 0; }
+      body {
+        font-family: "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+        background: linear-gradient(180deg, var(--bg), var(--bg-grad));
+        color: var(--ink);
+        min-height: 100vh;
+      }
+
+      .wrap {
+        max-width: 1060px;
+        margin: 0 auto;
+        padding: 20px 16px 40px;
+      }
+
+      header.top {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 16px;
+      }
+      h1 {
+        font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", serif;
+        font-weight: 800;
+        font-size: clamp(28px, 5vw, 40px);
+        margin: 0;
+        letter-spacing: 0.08em;
+      }
+      h1 .dot { color: var(--accent); }
+      .rule-note { color: var(--ink-soft); font-size: 13px; margin: 0; }
+
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 300px;
+        gap: 20px;
+        align-items: start;
+      }
+      @media (max-width: 820px) {
+        .layout { grid-template-columns: minmax(0, 1fr); }
+      }
+
+      /* ---------- Board ---------- */
+      .board-frame {
+        background: linear-gradient(145deg, #9c6a2d, var(--board-edge));
+        border-radius: 14px;
+        padding: clamp(8px, 2vw, 14px);
+        box-shadow: var(--shadow);
+      }
+      .board {
+        position: relative;
+        aspect-ratio: 1 / 1;
+        border-radius: 6px;
+        background:
+          repeating-linear-gradient(93deg, rgba(120, 74, 20, 0.05) 0 3px, transparent 3px 9px),
+          linear-gradient(150deg, var(--board-a), var(--board-b));
+        overflow: hidden;
+        touch-action: manipulation;
+      }
+      .board .lines {
+        position: absolute;
+        inset: calc(100% / 30);
+        background:
+          repeating-linear-gradient(to right, var(--board-line) 0 1.5px, transparent 1.5px calc(100% / 14)),
+          repeating-linear-gradient(to bottom, var(--board-line) 0 1.5px, transparent 1.5px calc(100% / 14));
+        border: 1.5px solid var(--board-line);
+        pointer-events: none;
+      }
+      .board .lines::after {
+        content: "";
+        position: absolute; inset: 0;
+        background:
+          repeating-linear-gradient(to right, transparent 0 calc(100% / 14 - 0.75px), var(--board-line) calc(100% / 14 - 0.75px) calc(100% / 14 + 0.75px), transparent calc(100% / 14 + 0.75px));
+        opacity: 0;
+      }
+      .hoshi {
+        position: absolute;
+        width: 2.2%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: rgba(74, 48, 16, 0.85);
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        z-index: 1;
+      }
+      .cells {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: repeat(15, 1fr);
+        grid-template-rows: repeat(15, 1fr);
+        z-index: 2;
+      }
+      .cell {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        padding: 0;
+        margin: 0;
+        min-height: 0;
+        position: relative;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .cell:disabled { cursor: default; }
+      .stone {
+        position: absolute;
+        inset: 6%;
+        border-radius: 50%;
+        opacity: 0;
+        transform: scale(0.6);
+        transition: opacity 0.12s ease, transform 0.12s ease;
+        pointer-events: none;
+      }
+      .cell.filled .stone { opacity: 1; transform: scale(1); }
+      .stone.black {
+        background: radial-gradient(circle at 34% 30%, #5a6068, #17191d 62%, #000 100%);
+        box-shadow: 0 2px 4px rgba(30, 18, 0, 0.45), inset 0 -2px 4px rgba(0,0,0,0.6);
+      }
+      .stone.white {
+        background: radial-gradient(circle at 34% 30%, #ffffff, #eef0f1 55%, #c9ced2 100%);
+        box-shadow: 0 2px 4px rgba(30, 18, 0, 0.4), inset 0 -2px 4px rgba(0,0,0,0.18);
+      }
+      .cell.last .stone::after {
+        content: "";
+        position: absolute;
+        left: 50%; top: 50%;
+        width: 26%; aspect-ratio: 1;
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        background: var(--accent);
+        box-shadow: 0 0 0 2px rgba(255,255,255,0.25);
+      }
+      .cell.win .stone {
+        box-shadow: 0 0 0 3px var(--accent), 0 0 14px 3px rgba(179, 55, 44, 0.55);
+      }
+      .ghost {
+        position: absolute;
+        inset: 6%;
+        border-radius: 50%;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .ghost.black { background: radial-gradient(circle at 34% 30%, #5a6068, #17191d 70%); }
+      .ghost.white { background: radial-gradient(circle at 34% 30%, #ffffff, #dfe3e6 75%); border: 1px solid rgba(0,0,0,0.2); }
+      @media (hover: hover) and (pointer: fine) {
+        .cells.playable .cell:not(.filled):hover .ghost { opacity: 0.45; }
+      }
+      .coord {
+        position: absolute;
+        font-size: clamp(8px, 1.6vw, 11px);
+        color: rgba(74, 48, 16, 0.85);
+        font-weight: 700;
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      /* ---------- Side panel ---------- */
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .status {
+        border-radius: 10px;
+        background: var(--panel-2);
+        padding: 12px 14px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 64px;
+      }
+      .status .turn-stone {
+        width: 30px; height: 30px;
+        border-radius: 50%;
+        flex: none;
+      }
+      .status .turn-stone.black { background: radial-gradient(circle at 34% 30%, #5a6068, #17191d 65%); box-shadow: 0 2px 4px rgba(0,0,0,0.35); }
+      .status .turn-stone.white { background: radial-gradient(circle at 34% 30%, #fff, #dfe3e6 75%); border: 1px solid var(--line); box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+      .status .turn-stone.none { background: var(--gold); display: grid; place-items: center; color: #fff; font-weight: 900; font-size: 16px; }
+      .status-text { font-weight: 700; font-size: 16px; line-height: 1.35; }
+      .status-sub { font-size: 12px; color: var(--ink-soft); font-weight: 500; }
+      .thinking { display: none; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-soft); }
+      .thinking.on { display: flex; }
+      .thinking .dots span {
+        display: inline-block; width: 5px; height: 5px; border-radius: 50%;
+        background: var(--ink-soft); margin-right: 3px;
+        animation: blink 1s infinite;
+      }
+      .thinking .dots span:nth-child(2) { animation-delay: 0.2s; }
+      .thinking .dots span:nth-child(3) { animation-delay: 0.4s; }
+      @keyframes blink { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) {
+        .thinking .dots span { animation: none; }
+        .stone { transition: none; }
+      }
+
+      .group-label {
+        font-size: 12px;
+        font-weight: 900;
+        letter-spacing: 0.12em;
+        color: var(--ink-soft);
+        margin: 0 0 8px;
+      }
+      .seg {
+        display: flex;
+        background: var(--panel-2);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 3px;
+        gap: 3px;
+      }
+      .seg button {
+        flex: 1;
+        border: 0;
+        background: transparent;
+        color: var(--ink-soft);
+        font: inherit;
+        font-weight: 700;
+        font-size: 14px;
+        border-radius: 8px;
+        padding: 8px 4px;
+        min-height: 40px;
+        cursor: pointer;
+      }
+      .seg button[aria-pressed="true"] {
+        background: var(--seg-on);
+        color: var(--seg-on-ink);
+        box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+      }
+      .seg button:disabled { opacity: 0.45; cursor: default; }
+
+      .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .btn {
+        font: inherit;
+        font-weight: 700;
+        font-size: 15px;
+        border-radius: 10px;
+        padding: 10px 12px;
+        min-height: 44px;
+        cursor: pointer;
+        border: 1px solid var(--line);
+        background: var(--panel-2);
+        color: var(--ink);
+      }
+      .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .btn:disabled { opacity: 0.45; cursor: default; }
+      .btn:active:not(:disabled) { transform: translateY(1px); }
+
+      .score-row { display: flex; gap: 10px; }
+      .score-box {
+        flex: 1;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 10px 12px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: var(--panel-2);
+      }
+      .score-box .mini { width: 20px; height: 20px; border-radius: 50%; flex: none; }
+      .score-box .mini.black { background: radial-gradient(circle at 34% 30%, #5a6068, #17191d 65%); }
+      .score-box .mini.white { background: radial-gradient(circle at 34% 30%, #fff, #dfe3e6 75%); border: 1px solid var(--line); }
+      .score-box .who { font-size: 12px; color: var(--ink-soft); font-weight: 700; }
+      .score-box .num { font-size: 20px; font-weight: 900; margin-left: auto; }
+
+      .history {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--panel-2);
+        max-height: 168px;
+        overflow-y: auto;
+        padding: 8px 10px;
+      }
+      .history ol { margin: 0; padding: 0; list-style: none; }
+      .history li {
+        display: grid;
+        grid-template-columns: 30px 1fr 1fr;
+        gap: 6px;
+        padding: 4px 2px;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+        border-bottom: 1px dashed var(--line);
+      }
+      .history li:last-child { border-bottom: 0; }
+      .history .no { color: var(--ink-soft); }
+      .history .mv { display: flex; align-items: center; gap: 6px; font-weight: 700; }
+      .history .mv i { width: 11px; height: 11px; border-radius: 50%; flex: none; }
+      .history .mv i.b { background: #17191d; border: 1px solid #000; }
+      .history .mv i.w { background: #fff; border: 1px solid #b9c0c7; }
+      .history .empty-note { font-size: 13px; color: var(--ink-soft); padding: 6px 2px; }
+
+      .win-banner {
+        display: none;
+        border-radius: 10px;
+        padding: 12px 14px;
+        font-weight: 900;
+        font-size: 16px;
+        text-align: center;
+        background: var(--accent);
+        color: #fff;
+      }
+      .win-banner.on { display: block; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <h1>五目並べ<span class="dot">。</span></h1>
+        <p class="rule-note">縦・横・斜め、どれか一列に5つ並べれば勝ち（6つ以上の長連も勝ち）</p>
+      </header>
+
+      <div class="layout">
+        <div class="board-frame">
+          <div class="board" id="board">
+            <div class="lines"></div>
+            <div class="cells" id="cells"></div>
+          </div>
+        </div>
+
+        <aside class="panel">
+          <div class="win-banner" id="winBanner" role="status"></div>
+
+          <div class="status">
+            <div class="turn-stone black" id="turnStone"></div>
+            <div>
+              <div class="status-text" id="statusText">黒の番です</div>
+              <div class="status-sub" id="statusSub">先手は黒です</div>
+              <div class="thinking" id="thinking">コンピュータが考え中<span class="dots"><span></span><span></span><span></span></span></div>
+            </div>
+          </div>
+
+          <div>
+            <p class="group-label">対戦モード</p>
+            <div class="seg" role="group" aria-label="対戦モード">
+              <button type="button" id="modeAi" aria-pressed="true">コンピュータと対戦</button>
+              <button type="button" id="mode2p" aria-pressed="false">2人で対戦</button>
+            </div>
+          </div>
+
+          <div id="aiOptions">
+            <p class="group-label">コンピュータの強さ</p>
+            <div class="seg" role="group" aria-label="強さ">
+              <button type="button" data-diff="easy" aria-pressed="false">よわい</button>
+              <button type="button" data-diff="normal" aria-pressed="true">ふつう</button>
+              <button type="button" data-diff="hard" aria-pressed="false">つよい</button>
+            </div>
+            <p class="group-label" style="margin-top:14px;">あなたの手番</p>
+            <div class="seg" role="group" aria-label="手番">
+              <button type="button" data-side="black" aria-pressed="true">先手（黒）</button>
+              <button type="button" data-side="white" aria-pressed="false">後手（白）</button>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button type="button" class="btn" id="undoBtn">待った（1手戻す）</button>
+            <button type="button" class="btn primary" id="resetBtn">はじめから</button>
+          </div>
+
+          <div>
+            <p class="group-label">通算成績（このページを開いている間）</p>
+            <div class="score-row">
+              <div class="score-box"><span class="mini black"></span><span class="who">黒</span><span class="num" id="scoreBlack">0</span></div>
+              <div class="score-box"><span class="mini white"></span><span class="who">白</span><span class="num" id="scoreWhite">0</span></div>
+            </div>
+          </div>
+
+          <div>
+            <p class="group-label">棋譜</p>
+            <div class="history" id="history"><div class="empty-note">まだ手がありません。盤面をタップして石を置きましょう。</div></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+        var SIZE = 15;
+        var EMPTY = 0, BLACK = 1, WHITE = 2;
+        var COLS = "ABCDEFGHIJKLMNO";
+
+        var board, current, history, gameOver, winCells, locked;
+        var mode = "ai";           // "ai" | "2p"
+        var difficulty = "normal"; // easy | normal | hard
+        var humanColor = BLACK;
+        var score = { black: 0, white: 0 };
+        var aiTimer = null;
+
+        var cellsEl = document.getElementById("cells");
+        var boardEl = document.getElementById("board");
+        var statusText = document.getElementById("statusText");
+        var statusSub = document.getElementById("statusSub");
+        var turnStone = document.getElementById("turnStone");
+        var thinkingEl = document.getElementById("thinking");
+        var winBanner = document.getElementById("winBanner");
+        var historyEl = document.getElementById("history");
+        var undoBtn = document.getElementById("undoBtn");
+        var scoreBlackEl = document.getElementById("scoreBlack");
+        var scoreWhiteEl = document.getElementById("scoreWhite");
+        var cellBtns = [];
+
+        /* ---------- sound ---------- */
+        var audioCtx = null;
+        function playStone() {
+          try {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === "suspended") audioCtx.resume();
+            var t = audioCtx.currentTime;
+            var dur = 0.07;
+            var buffer = audioCtx.createBuffer(1, audioCtx.sampleRate * dur, audioCtx.sampleRate);
+            var data = buffer.getChannelData(0);
+            for (var i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+            var src = audioCtx.createBufferSource();
+            src.buffer = buffer;
+            var filter = audioCtx.createBiquadFilter();
+            filter.type = "bandpass"; filter.frequency.value = 1800; filter.Q.value = 1.1;
+            var gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(0.5, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+            src.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+            src.start(t);
+          } catch (e) { /* sound is optional */ }
+        }
+
+        /* ---------- board DOM ---------- */
+        function buildBoard() {
+          var frag = document.createDocumentFragment();
+          for (var y = 0; y < SIZE; y++) {
+            for (var x = 0; x < SIZE; x++) {
+              var b = document.createElement("button");
+              b.type = "button";
+              b.className = "cell";
+              b.setAttribute("aria-label", COLS[x] + (y + 1));
+              b.dataset.x = x; b.dataset.y = y;
+              var ghost = document.createElement("span");
+              ghost.className = "ghost black";
+              var stone = document.createElement("span");
+              stone.className = "stone black";
+              b.appendChild(ghost);
+              b.appendChild(stone);
+              b.addEventListener("click", onCellClick);
+              frag.appendChild(b);
+              cellBtns.push(b);
+            }
+          }
+          cellsEl.appendChild(frag);
+
+          // hoshi (star points)
+          var pts = [[3,3],[11,3],[7,7],[3,11],[11,11]];
+          pts.forEach(function (p) {
+            var d = document.createElement("div");
+            d.className = "hoshi";
+            d.style.left = ((p[0] + 0.5) / SIZE * 100) + "%";
+            d.style.top = ((p[1] + 0.5) / SIZE * 100) + "%";
+            boardEl.appendChild(d);
+          });
+          // coordinate labels (top row letters, left column numbers)
+          for (var i = 0; i < SIZE; i++) {
+            var c1 = document.createElement("div");
+            c1.className = "coord";
+            c1.textContent = COLS[i];
+            c1.style.left = ((i + 0.5) / SIZE * 100) + "%";
+            c1.style.top = "2px";
+            c1.style.transform = "translateX(-50%)";
+            boardEl.appendChild(c1);
+            var c2 = document.createElement("div");
+            c2.className = "coord";
+            c2.textContent = String(i + 1);
+            c2.style.top = ((i + 0.5) / SIZE * 100) + "%";
+            c2.style.left = "3px";
+            c2.style.transform = "translateY(-50%)";
+            boardEl.appendChild(c2);
+          }
+        }
+
+        function idx(x, y) { return y * SIZE + x; }
+        function inBoard(x, y) { return x >= 0 && x < SIZE && y >= 0 && y < SIZE; }
+        function coordName(x, y) { return COLS[x] + (y + 1); }
+        function other(c) { return c === BLACK ? WHITE : BLACK; }
+        function colorName(c) { return c === BLACK ? "黒" : "白"; }
+
+        /* ---------- game flow ---------- */
+        function resetGame() {
+          if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+          board = [];
+          for (var i = 0; i < SIZE * SIZE; i++) board.push(EMPTY);
+          current = BLACK;
+          history = [];
+          gameOver = false;
+          winCells = [];
+          locked = false;
+          thinkingEl.classList.remove("on");
+          winBanner.classList.remove("on");
+          winBanner.textContent = "";
+          render();
+          maybeAiTurn();
+        }
+
+        function isAiTurn() {
+          return mode === "ai" && !gameOver && current !== humanColor;
+        }
+
+        function maybeAiTurn() {
+          if (!isAiTurn()) return;
+          locked = true;
+          thinkingEl.classList.add("on");
+          renderStatus();
+          aiTimer = setTimeout(function () {
+            aiTimer = null;
+            var mv = chooseAiMove();
+            thinkingEl.classList.remove("on");
+            locked = false;
+            if (mv) placeStone(mv.x, mv.y);
+          }, difficulty === "hard" ? 420 : 320);
+        }
+
+        function onCellClick(e) {
+          if (gameOver || locked) return;
+          if (mode === "ai" && current !== humanColor) return;
+          var x = parseInt(e.currentTarget.dataset.x, 10);
+          var y = parseInt(e.currentTarget.dataset.y, 10);
+          if (board[idx(x, y)] !== EMPTY) return;
+          placeStone(x, y);
+        }
+
+        function placeStone(x, y) {
+          board[idx(x, y)] = current;
+          history.push({ x: x, y: y, color: current });
+          playStone();
+          var line = winningLine(x, y, current);
+          if (line) {
+            gameOver = true;
+            winCells = line;
+            if (current === BLACK) score.black++; else score.white++;
+            scoreBlackEl.textContent = score.black;
+            scoreWhiteEl.textContent = score.white;
+          } else if (history.length === SIZE * SIZE) {
+            gameOver = true;
+          }
+          current = other(current);
+          render();
+          if (!gameOver) maybeAiTurn();
+        }
+
+        function winningLine(x, y, color) {
+          var dirs = [[1,0],[0,1],[1,1],[1,-1]];
+          for (var d = 0; d < dirs.length; d++) {
+            var dx = dirs[d][0], dy = dirs[d][1];
+            var line = [{ x: x, y: y }];
+            var nx = x + dx, ny = y + dy;
+            while (inBoard(nx, ny) && board[idx(nx, ny)] === color) { line.push({ x: nx, y: ny }); nx += dx; ny += dy; }
+            nx = x - dx; ny = y - dy;
+            while (inBoard(nx, ny) && board[idx(nx, ny)] === color) { line.unshift({ x: nx, y: ny }); nx -= dx; ny -= dy; }
+            if (line.length >= 5) return line;
+          }
+          return null;
+        }
+
+        function undo() {
+          if (locked || history.length === 0) return;
+          if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+          thinkingEl.classList.remove("on");
+          var steps = 1;
+          if (mode === "ai") {
+            // take back plies until it is the human's turn again (usually 2)
+            steps = 0;
+            while (history.length > 0 && steps < 2) {
+              var top = history.pop();
+              board[idx(top.x, top.y)] = EMPTY;
+              steps++;
+              var next = history.length ? other(history[history.length - 1].color) : BLACK;
+              if (next === humanColor) break;
+            }
+          } else {
+            var mv = history.pop();
+            board[idx(mv.x, mv.y)] = EMPTY;
+          }
+          gameOver = false;
+          winCells = [];
+          winBanner.classList.remove("on");
+          current = history.length ? other(history[history.length - 1].color) : BLACK;
+          render();
+          maybeAiTurn();
+        }
+
+        /* ---------- AI ---------- */
+        function lineScore(count, openEnds) {
+          if (count >= 5) return 1000000;
+          if (openEnds === 0) return 0;
+          if (count === 4) return openEnds === 2 ? 120000 : 12000;
+          if (count === 3) return openEnds === 2 ? 9000 : 900;
+          if (count === 2) return openEnds === 2 ? 700 : 90;
+          if (count === 1) return openEnds === 2 ? 60 : 12;
+          return 0;
+        }
+
+        function pointScore(x, y, color) {
+          var dirs = [[1,0],[0,1],[1,1],[1,-1]];
+          var total = 0;
+          var fours = 0, openThrees = 0;
+          for (var d = 0; d < dirs.length; d++) {
+            var dx = dirs[d][0], dy = dirs[d][1];
+            var count = 1, openEnds = 0;
+            var nx = x + dx, ny = y + dy;
+            while (inBoard(nx, ny) && board[idx(nx, ny)] === color) { count++; nx += dx; ny += dy; }
+            if (inBoard(nx, ny) && board[idx(nx, ny)] === EMPTY) openEnds++;
+            nx = x - dx; ny = y - dy;
+            while (inBoard(nx, ny) && board[idx(nx, ny)] === color) { count++; nx -= dx; ny -= dy; }
+            if (inBoard(nx, ny) && board[idx(nx, ny)] === EMPTY) openEnds++;
+            var s = lineScore(count, openEnds);
+            total += s;
+            if (count === 4 && openEnds > 0) fours++;
+            if (count === 3 && openEnds === 2) openThrees++;
+          }
+          // double threats are decisive
+          if (fours >= 2) total += 300000;
+          else if (fours >= 1 && openThrees >= 1) total += 130000;
+          else if (openThrees >= 2) total += 20000;
+          return total;
+        }
+
+        function candidates() {
+          if (history.length === 0) return [{ x: 7, y: 7 }];
+          var seen = {}, list = [];
+          var R = difficulty === "easy" ? 1 : 2;
+          history.forEach(function (mv) {
+            for (var dy = -R; dy <= R; dy++) {
+              for (var dx = -R; dx <= R; dx++) {
+                var x = mv.x + dx, y = mv.y + dy;
+                if (inBoard(x, y) && board[idx(x, y)] === EMPTY && !seen[idx(x, y)]) {
+                  seen[idx(x, y)] = true;
+                  list.push({ x: x, y: y });
+                }
+              }
+            }
+          });
+          return list;
+        }
+
+        function chooseAiMove() {
+          var me = current, opp = other(current);
+          var atkW = 1.0, defW = 1.0;
+          if (difficulty === "easy") { atkW = 0.9; defW = 0.55; }
+          if (difficulty === "hard") { atkW = 1.05; defW = 1.15; }
+          var scored = candidates().map(function (c) {
+            var atk = pointScore(c.x, c.y, me);
+            var def = pointScore(c.x, c.y, opp);
+            // slight preference for the centre early on
+            var centre = 14 - (Math.abs(c.x - 7) + Math.abs(c.y - 7));
+            return { x: c.x, y: c.y, s: atk * atkW + def * defW + centre * 2 + Math.random() * 4 };
+          });
+          scored.sort(function (a, b) { return b.s - a.s; });
+          if (difficulty === "easy" && scored.length > 1 && Math.random() < 0.35) {
+            var pick = scored[Math.floor(Math.random() * Math.min(4, scored.length))];
+            // never blunder away an immediate win / ignore an open four threat entirely
+            if (scored[0].s >= 12000) return scored[0];
+            return pick;
+          }
+          return scored[0];
+        }
+
+        /* ---------- rendering ---------- */
+        function render() {
+          var last = history.length ? history[history.length - 1] : null;
+          var winSet = {};
+          winCells.forEach(function (c) { winSet[idx(c.x, c.y)] = true; });
+          for (var i = 0; i < cellBtns.length; i++) {
+            var v = board[i];
+            var btn = cellBtns[i];
+            var stone = btn.children[1];
+            var ghost = btn.children[0];
+            btn.classList.toggle("filled", v !== EMPTY);
+            btn.classList.toggle("last", !!last && idx(last.x, last.y) === i && !gameOver);
+            btn.classList.toggle("win", !!winSet[i]);
+            if (v !== EMPTY) stone.className = "stone " + (v === BLACK ? "black" : "white");
+            ghost.className = "ghost " + (current === BLACK ? "black" : "white");
+            btn.disabled = v !== EMPTY || gameOver;
+          }
+          cellsEl.classList.toggle("playable", !gameOver && !locked && !(mode === "ai" && current !== humanColor));
+          renderStatus();
+          renderHistory();
+          undoBtn.disabled = history.length === 0 || locked;
+        }
+
+        function renderStatus() {
+          if (gameOver) {
+            turnStone.className = "turn-stone none";
+            turnStone.textContent = winCells.length ? "勝" : "分";
+            if (winCells.length) {
+              var winner = history[history.length - 1].color;
+              statusText.textContent = colorName(winner) + "の勝ちです";
+              statusSub.textContent = mode === "ai"
+                ? (winner === humanColor ? "お見事です。もう一局どうぞ。" : "あと少しでした。もう一局どうぞ。")
+                : "おつかれさまでした。もう一局どうぞ。";
+              winBanner.textContent = "🎉 " + colorName(winner) + "の勝ち！ 五つ並びました";
+              winBanner.classList.add("on");
+            } else {
+              statusText.textContent = "引き分けです";
+              statusSub.textContent = "盤面がいっぱいになりました";
+              winBanner.textContent = "引き分けです";
+              winBanner.classList.add("on");
+            }
+            return;
+          }
+          turnStone.className = "turn-stone " + (current === BLACK ? "black" : "white");
+          turnStone.textContent = "";
+          statusText.textContent = colorName(current) + "の番です";
+          if (mode === "ai") {
+            statusSub.textContent = current === humanColor
+              ? "あなた（" + colorName(humanColor) + "）の手番です"
+              : "コンピュータ（" + colorName(other(humanColor)) + "）の手番です";
+          } else {
+            statusSub.textContent = history.length === 0 ? "先手は黒です" : (history.length + 1) + "手目";
+          }
+        }
+
+        function renderHistory() {
+          if (history.length === 0) {
+            historyEl.innerHTML = '<div class="empty-note">まだ手がありません。盤面をタップして石を置きましょう。</div>';
+            return;
+          }
+          var html = "<ol>";
+          for (var i = 0; i < history.length; i += 2) {
+            var b = history[i];
+            var w = history[i + 1];
+            html += "<li><span class='no'>" + (i / 2 + 1) + ".</span>" +
+              "<span class='mv'><i class='b'></i>" + coordName(b.x, b.y) + "</span>" +
+              (w ? "<span class='mv'><i class='w'></i>" + coordName(w.x, w.y) + "</span>" : "<span></span>") +
+              "</li>";
+          }
+          html += "</ol>";
+          historyEl.innerHTML = html;
+          historyEl.scrollTop = historyEl.scrollHeight;
+        }
+
+        /* ---------- controls ---------- */
+        function setPressed(buttons, match) {
+          buttons.forEach(function (b) { b.setAttribute("aria-pressed", match(b) ? "true" : "false"); });
+        }
+        var diffBtns = Array.prototype.slice.call(document.querySelectorAll("[data-diff]"));
+        var sideBtns = Array.prototype.slice.call(document.querySelectorAll("[data-side]"));
+        var modeAiBtn = document.getElementById("modeAi");
+        var mode2pBtn = document.getElementById("mode2p");
+        var aiOptions = document.getElementById("aiOptions");
+
+        modeAiBtn.addEventListener("click", function () {
+          mode = "ai";
+          modeAiBtn.setAttribute("aria-pressed", "true");
+          mode2pBtn.setAttribute("aria-pressed", "false");
+          aiOptions.style.display = "";
+          resetGame();
+        });
+        mode2pBtn.addEventListener("click", function () {
+          mode = "2p";
+          mode2pBtn.setAttribute("aria-pressed", "true");
+          modeAiBtn.setAttribute("aria-pressed", "false");
+          aiOptions.style.display = "none";
+          resetGame();
+        });
+        diffBtns.forEach(function (b) {
+          b.addEventListener("click", function () {
+            difficulty = b.dataset.diff;
+            setPressed(diffBtns, function (x) { return x === b; });
+          });
+        });
+        sideBtns.forEach(function (b) {
+          b.addEventListener("click", function () {
+            humanColor = b.dataset.side === "black" ? BLACK : WHITE;
+            setPressed(sideBtns, function (x) { return x === b; });
+            resetGame();
+          });
+        });
+        document.getElementById("resetBtn").addEventListener("click", resetGame);
+        undoBtn.addEventListener("click", undo);
+
+        buildBoard();
+        resetGame();
+      })();
+    </script>
+  </body>
+</html>

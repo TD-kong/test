@@ -1,0 +1,13 @@
+# Manual checklist
+- [ ] 360px幅でページ全体に横スクロールがない
+- [ ] 下部固定バーがsafe-areaを避けて操作可能
+- [ ] 長いURL/属性値が折り返される
+- [ ] 複数ファイル選択・複数ドロップ
+- [ ] UTF-8 BOM / UTF-16LE / UTF-16BE / Shift_JIS宣言
+- [ ] 空HTML・破損HTML・5MB超HTML
+- [ ] 危険URL・script・iframe・イベント属性が実行されない
+- [ ] JSON/CSV/ZIP出力とJSONインポート
+- [ ] 履歴削除Undo・全件削除・別タブ同期
+- [ ] GitHub PagesのリポジトリサブパスでCSS/JSが読み込まれる
+- [ ] GAS Webアプリの認証と読み書き
+- [ ] キーボードフォーカス、aria-live、ライト/ダークテーマ

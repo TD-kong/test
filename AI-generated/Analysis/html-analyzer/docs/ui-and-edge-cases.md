@@ -1,0 +1,2 @@
+# UI and edge cases
+Designed from 360px upward, with page horizontal overflow disabled and inner table scrolling only. Mobile actions are fixed at the bottom with safe-area padding. Files above 5MB require confirmation. Rendering is paged in 100-row batches. DOMParser recovers malformed markup. Encoding detection uses BOM and declared meta charset; unknown encodings fall back to UTF-8. Long URLs wrap naturally. Modal-less help uses a simple accessible alert. No parsed HTML is executed or injected.
