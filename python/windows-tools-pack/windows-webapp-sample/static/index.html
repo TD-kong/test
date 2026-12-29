@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>タスク管理（社内サンプル）</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>タスク管理</h1>
+  <p class="sub">社内サンプルWebアプリ（Python + sqlite3）</p>
+  <p id="counts" class="counts"></p>
+</header>
+
+<main>
+  <section class="card">
+    <h2 id="formTitle">タスクを追加</h2>
+    <form id="taskForm">
+      <input type="hidden" id="fId">
+      <label>タイトル <span class="req">必須</span>
+        <input type="text" id="fTitle" required maxlength="200" placeholder="例：週次レポートを作成">
+      </label>
+      <label>説明
+        <textarea id="fDesc" rows="2" maxlength="1000" placeholder="詳細・メモ"></textarea>
+      </label>
+      <div class="row">
+        <label>状態
+          <select id="fStatus">
+            <option>未着手</option><option>進行中</option><option>完了</option>
+          </select>
+        </label>
+        <label>優先度
+          <select id="fPriority">
+            <option>高</option><option selected>中</option><option>低</option>
+          </select>
+        </label>
+        <label>担当者
+          <input type="text" id="fAssignee" maxlength="50" placeholder="例：山田">
+        </label>
+        <label>期限
+          <input type="date" id="fDue">
+        </label>
+      </div>
+      <div class="actions">
+        <button type="submit" id="submitBtn">追加する</button>
+        <button type="button" id="cancelBtn" hidden>編集をやめる</button>
+      </div>
+      <p id="formError" class="error" role="alert"></p>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="filters">
+      <input type="search" id="q" placeholder="検索（タイトル・説明・担当者）">
+      <select id="filterStatus">
+        <option value="">状態：すべて</option>
+        <option>未着手</option><option>進行中</option><option>完了</option>
+      </select>
+      <select id="filterPriority">
+        <option value="">優先度：すべて</option>
+        <option>高</option><option>中</option><option>低</option>
+      </select>
+      <button type="button" id="reloadBtn">再読み込み</button>
+    </div>
+    <ul id="taskList" class="task-list"></ul>
+    <p id="emptyMsg" class="empty" hidden>タスクがありません。</p>
+  </section>
+</main>
+
+<footer>
+  <p>データは <code>data/app.db</code>（sqlite3）に保存されます。</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

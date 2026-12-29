@@ -1,0 +1,1752 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>工数要員管理ツール</title>
+<style>
+:root{
+  --bg:#f4f6f8; --panel:#fff; --panel2:#eef1f4; --text:#1c2733; --muted:#63707d;
+  --border:#d5dce3; --accent:#1769c2; --accent-text:#fff;
+  --ok-bg:#e2f2e4; --ok-text:#1d6b2a;
+  --near-bg:#fdf0d3; --near-text:#8a5a00;
+  --over-bg:#fbdcdc; --over-text:#a11616;
+  --idle-bg:#eceff2; --idle-text:#8a95a1;
+  --danger:#c62828; --shadow:0 10px 32px rgba(15,30,45,.22);
+  --radius:8px;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#141a20; --panel:#1d252e; --panel2:#26313c; --text:#e6edf3; --muted:#9fb0bf;
+    --border:#374654; --accent:#3d8bdb;
+    --ok-bg:#1e3a26; --ok-text:#8fd79c;
+    --near-bg:#453612; --near-text:#f2cd72;
+    --over-bg:#4a1f1f; --over-text:#ff9d9d;
+    --idle-bg:#242e38; --idle-text:#7d8b99;
+    --danger:#ff7b72; --shadow:0 10px 32px rgba(0,0,0,.55);
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif;
+  font-size:14px; line-height:1.45;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+}
+button,input,select,textarea{font:inherit;color:inherit}
+button{
+  min-height:36px; padding:5px 12px; border:1px solid var(--border); border-radius:var(--radius);
+  background:var(--panel); cursor:pointer; white-space:nowrap;
+}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-text);font-weight:600}
+button.danger{color:var(--danger);border-color:var(--danger)}
+button.icon-only{width:38px;padding:5px 0;text-align:center;font-size:16px}
+button.small{min-height:30px;padding:2px 8px;font-size:12.5px}
+input,select,textarea{
+  min-height:36px;padding:5px 8px;border:1px solid var(--border);border-radius:var(--radius);
+  background:var(--panel);
+}
+textarea{min-height:56px;resize:vertical;width:100%}
+input[type="color"]{padding:2px;width:52px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+
+.toolbar{
+  position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;gap:6px;align-items:center;
+  padding:8px 10px;background:var(--panel);border-bottom:1px solid var(--border);
+}
+.tabs{display:flex;gap:2px;background:var(--panel2);border-radius:var(--radius);padding:2px}
+.tabs button{border:none;background:transparent;min-height:34px;font-weight:600;color:var(--muted)}
+.tabs button.active{background:var(--panel);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.spacer{flex:1}
+.controls{
+  display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;
+  background:var(--panel);border-bottom:1px solid var(--border);
+}
+.controls .group{display:flex;gap:4px;align-items:center;flex-wrap:wrap;max-width:100%}
+.controls select,.controls input{max-width:100%}
+.controls label{font-size:12px;color:var(--muted)}
+.controls input[type="search"]{width:150px}
+.legend{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--muted);align-items:center}
+.legend .sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:3px;border:1px solid var(--border)}
+main{padding:10px}
+.hint{font-size:12px;color:var(--muted);margin:0 2px 8px}
+.empty{padding:36px 16px;text-align:center;color:var(--muted);background:var(--panel);border:1px dashed var(--border);border-radius:var(--radius)}
+
+.grid-wrap{overflow:auto;max-height:calc(100vh - 190px);max-height:calc(100dvh - 190px);
+  border:1px solid var(--border);border-radius:var(--radius);background:var(--panel)}
+table.grid{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%}
+table.grid th,table.grid td{
+  border-bottom:1px solid var(--border);border-right:1px solid var(--border);
+  padding:4px 6px;text-align:center;vertical-align:middle;min-width:66px;
+}
+table.grid thead th{
+  position:sticky;top:0;z-index:5;background:var(--panel2);font-size:12px;font-weight:600;
+  padding:6px 4px;white-space:nowrap;
+}
+table.grid thead th.cur{color:var(--accent);box-shadow:inset 0 -3px 0 var(--accent)}
+table.grid .rowhead{
+  position:sticky;left:0;z-index:4;background:var(--panel);text-align:left;
+  min-width:228px;max-width:228px;width:228px;
+}
+table.grid thead .rowhead{z-index:6;background:var(--panel2)}
+tr.member-row td,tr.project-row td{font-weight:600}
+tr.breakdown td{background:color-mix(in srgb,var(--panel) 88%,var(--panel2))}
+tr.breakdown .rowhead{padding-left:34px;font-weight:400}
+.rowhead .name{font-weight:700;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.rowhead .name>span:not(.dot):not(.chip){min-width:64px;flex:1 1 auto}
+.chip{white-space:nowrap}
+.rowhead .sub{font-size:11.5px;color:var(--muted);font-weight:400;white-space:normal;word-break:break-all}
+.expand-btn{min-height:28px;width:26px;padding:0;border:none;background:transparent;font-size:13px;color:var(--muted)}
+.row-actions{float:right;display:flex;gap:2px}
+.row-actions button{min-height:28px;width:28px;padding:0;border:none;background:transparent;color:var(--muted)}
+.row-actions button:hover{color:var(--accent)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none;border:1px solid rgba(0,0,0,.2)}
+.chip{display:inline-block;font-size:11px;padding:0 6px;border-radius:999px;background:var(--panel2);color:var(--muted);font-weight:400}
+.chip.warn{background:var(--over-bg);color:var(--over-text);font-weight:700}
+td.cell{cursor:pointer;font-variant-numeric:tabular-nums}
+td.cell:hover{box-shadow:inset 0 0 0 2px var(--accent)}
+td.cell .pct{display:block;font-size:10.5px;font-weight:400;opacity:.85}
+td.cell .cnt{display:block;font-size:10.5px;font-weight:400;color:var(--muted)}
+td.heat-ok{background:var(--ok-bg);color:var(--ok-text)}
+td.heat-near{background:var(--near-bg);color:var(--near-text)}
+td.heat-over{background:var(--over-bg);color:var(--over-text)}
+td.heat-idle{background:var(--idle-bg);color:var(--idle-text)}
+td.cell.zero{color:var(--idle-text)}
+td.budget-cell{min-width:118px;font-size:12px;font-weight:400;text-align:left}
+.bar{height:7px;border-radius:4px;background:var(--panel2);overflow:hidden;margin-top:3px}
+.bar>i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.bar.over>i{background:var(--danger)}
+.warn-mark{color:var(--danger);font-weight:700}
+
+/* summary */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:10px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px}
+.card .k{font-size:12px;color:var(--muted)}
+.card .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.card .v small{font-size:12px;color:var(--muted);font-weight:400}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:12px;margin-bottom:10px}
+.panel h3{margin:0 0 8px;font-size:14px}
+.panel h3 .sub{font-size:12px;color:var(--muted);font-weight:400}
+table.plain{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+table.plain th,table.plain td{border-bottom:1px solid var(--border);padding:5px 8px;text-align:right;white-space:nowrap}
+table.plain th:first-child,table.plain td:first-child{text-align:left}
+.table-scroll{overflow-x:auto}
+.chart{display:flex;align-items:flex-end;gap:14px;overflow-x:auto;padding:6px 2px 0}
+.chart .col{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:52px}
+.chart .bars{display:flex;align-items:flex-end;gap:3px;height:130px}
+.chart .b{width:16px;border-radius:3px 3px 0 0;min-height:2px}
+.chart .b.cap{background:var(--border)}
+.chart .b.asg{background:var(--accent)}
+.chart .b.asg.over{background:var(--danger)}
+.chart .lab{font-size:11px;color:var(--muted);white-space:nowrap}
+.chart .val{font-size:11px;font-variant-numeric:tabular-nums}
+ul.warn-list{margin:0;padding-left:18px}
+ul.warn-list li{margin:3px 0}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:760px){.cols2{grid-template-columns:1fr}}
+
+/* modal */
+.modal-back{
+  position:fixed;inset:0;z-index:50;background:rgba(10,18,26,.5);
+  display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:22px 10px;
+}
+.modal{
+  background:var(--panel);border-radius:12px;box-shadow:var(--shadow);width:100%;max-width:520px;
+  padding:16px;max-height:calc(100dvh - 44px);overflow-y:auto;
+}
+.modal h2{margin:0 0 12px;font-size:16px}
+.modal .foot{display:flex;gap:6px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.modal .foot .left{margin-right:auto}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form-grid .full{grid-column:1/-1}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+.field input,.field select{width:100%}
+.field .note{font-size:11.5px;color:var(--muted);margin-top:2px}
+.radio-row{display:flex;gap:14px;align-items:center}
+.radio-row label{display:flex;gap:5px;align-items:center;font-size:13px;color:var(--text);min-height:36px}
+.settings-sec{border-top:1px solid var(--border);padding:12px 0 4px}
+.settings-sec:first-of-type{border-top:none;padding-top:0}
+.settings-sec h3{margin:0 0 8px;font-size:13px;color:var(--muted)}
+.settings-sec .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.settings-sec p{font-size:12px;color:var(--muted);margin:4px 0 8px}
+#toast{
+  position:fixed;left:50%;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  transform:translateX(-50%) translateY(20px);z-index:60;background:var(--text);color:var(--bg);
+  padding:9px 16px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;
+  max-width:92vw;text-align:center;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (max-width:640px){
+  table.grid .rowhead{min-width:168px;max-width:168px;width:168px}
+  .controls input[type="search"]{width:110px}
+  .form-grid{grid-template-columns:1fr}
+  main{padding:8px}
+}
+@media print{.toolbar,.controls{display:none}.grid-wrap{max-height:none;overflow:visible}}
+</style>
+</head>
+<body>
+<header class="toolbar">
+  <nav class="tabs" id="tabs">
+    <button type="button" data-tab="members">要員別</button>
+    <button type="button" data-tab="projects">案件別</button>
+    <button type="button" data-tab="summary">サマリ</button>
+  </nav>
+  <div class="spacer"></div>
+  <label style="font-size:12px;color:var(--muted)">単位
+    <select id="unitSelect" title="工数の表示・入力単位">
+      <option value="manMonth">人月</option>
+      <option value="manDay">人日</option>
+      <option value="hour">時間</option>
+    </select>
+  </label>
+  <button type="button" id="addMemberBtn">＋ 要員</button>
+  <button type="button" id="addProjectBtn">＋ 案件</button>
+  <button type="button" id="settingsBtn" class="icon-only" title="設定（単位換算・JSON/CSV入出力・初期化）" aria-label="設定">⚙</button>
+</header>
+<div class="controls">
+  <div class="group">
+    <button type="button" id="prevBtn" class="icon-only" title="前の期間へ" aria-label="前の期間へ">◀</button>
+    <input type="month" id="startMonthInput" title="表示開始月">
+    <select id="spanSelect" title="表示月数">
+      <option value="6">6か月</option>
+      <option value="12">12か月</option>
+      <option value="18">18か月</option>
+    </select>
+    <button type="button" id="nextBtn" class="icon-only" title="次の期間へ" aria-label="次の期間へ">▶</button>
+    <button type="button" id="todayBtn" title="今月を含む期間を表示">今月</button>
+  </div>
+  <div class="group">
+    <input type="search" id="searchInput" placeholder="検索（名前・案件・顧客）" title="検索">
+    <select id="teamFilter" title="所属で絞り込み"></select>
+    <select id="skillFilter" title="スキルで絞り込み"></select>
+    <select id="statusFilter" title="案件状態で絞り込み">
+      <option value="">案件状態：すべて</option>
+      <option value="予定">予定</option>
+      <option value="進行中">進行中</option>
+      <option value="完了">完了</option>
+    </select>
+  </div>
+  <div class="legend" id="legend">
+    <span><span class="sw" style="background:var(--idle-bg)"></span>未アサイン</span>
+    <span><span class="sw" style="background:var(--ok-bg)"></span>通常</span>
+    <span><span class="sw" style="background:var(--near-bg)"></span>上限の80%以上</span>
+    <span><span class="sw" style="background:var(--over-bg)"></span>上限超過</span>
+  </div>
+</div>
+<main id="main"></main>
+<div id="modalRoot"></div>
+<div id="toast" role="status"></div>
+<script>/* SJIS自動判定(2026-12-28追加): 取込ファイルの文字コードを自動判定する */
+function __decodeImportText(buf){var b=new Uint8Array(buf);if(b.length>=3&&b[0]===0xEF&&b[1]===0xBB&&b[2]===0xBF)return new TextDecoder("utf-8").decode(b.subarray(3));if(b.length>=2&&b[0]===0xFF&&b[1]===0xFE)return new TextDecoder("utf-16le").decode(b.subarray(2));if(b.length>=2&&b[0]===0xFE&&b[1]===0xFF)return new TextDecoder("utf-16be").decode(b.subarray(2));try{return new TextDecoder("utf-8",{fatal:true}).decode(b);}catch(e){return new TextDecoder("shift_jis").decode(b);}}
+</script>
+<script>
+"use strict";
+/* 工数要員管理ツール — 単一HTML / 外部ライブラリ・通信なし / localStorage自動保存
+   工数は内部で常に「人月」で保持し、表示・入力時に単位換算する。 */
+var App = (function () {
+
+/* ---------- 基本ユーティリティ ---------- */
+var EPS = 1e-9;
+function uid(prefix){ return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function isMonthStr(s){ return typeof s === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(s); }
+function monthAdd(s, n){
+  var y = +s.slice(0,4), m = +s.slice(5,7) - 1 + n;
+  y += Math.floor(m/12); m = ((m % 12) + 12) % 12;
+  return y + "-" + String(m+1).padStart(2,"0");
+}
+function monthCmp(a,b){ return a < b ? -1 : a > b ? 1 : 0; }
+function monthsRange(start, count){
+  var out = []; for (var i=0;i<count;i++) out.push(monthAdd(start,i)); return out;
+}
+function curMonth(){
+  var d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0");
+}
+function fmtMonth(s){ return s.slice(0,4) + "/" + s.slice(5,7); }
+function trimNum(v, digits){
+  var r = Math.round(v * Math.pow(10,digits)) / Math.pow(10,digits);
+  var s = r.toFixed(digits);
+  if (s.indexOf(".") >= 0) s = s.replace(/0+$/,"").replace(/\.$/,"");
+  return s === "-0" ? "0" : s;
+}
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+
+/* ---------- 状態 ---------- */
+var LS_KEY = "kosu-youin-kanri-v1";
+var state = null;
+var expandedMembers = {};   // memberId -> true
+var expandedProjects = {};  // projectId -> true
+
+function defaultSettings(){ return { unit:"manMonth", daysPerMonth:20, hoursPerDay:8 }; }
+function defaultView(){
+  return { tab:"members", startMonth: monthAdd(curMonth(),-1), span:12,
+           search:"", team:"", skill:"", status:"" };
+}
+function emptyState(){
+  return { schemaVersion:1, members:[], projects:[], allocations:{},
+           settings:defaultSettings(), view:defaultView() };
+}
+
+function sampleState(){
+  var m0 = curMonth();
+  var M = function(n){ return monthAdd(m0,n); };
+  var members = [
+    {id:"m1",name:"田中 健一",team:"開発1課",role:"PM",skills:["Java","SQL","要件定義"],monthlyCost:900000,capacity:100,startMonth:"",endMonth:"",note:""},
+    {id:"m2",name:"佐藤 美咲",team:"開発1課",role:"PL",skills:["Java","React"],monthlyCost:800000,capacity:100,startMonth:"",endMonth:"",note:""},
+    {id:"m3",name:"鈴木 大輔",team:"開発2課",role:"SE",skills:["Python","AWS"],monthlyCost:700000,capacity:100,startMonth:"",endMonth:"",note:""},
+    {id:"m4",name:"高橋 由美",team:"開発2課",role:"SE",skills:["React","TypeScript"],monthlyCost:650000,capacity:100,startMonth:"",endMonth:"",note:""},
+    {id:"m5",name:"伊藤 翔",team:"インフラ課",role:"SE",skills:["AWS","ネットワーク"],monthlyCost:700000,capacity:100,startMonth:"",endMonth:"",note:""},
+    {id:"m6",name:"渡辺 葵",team:"開発1課",role:"PG",skills:["Java"],monthlyCost:500000,capacity:100,startMonth:M(1),endMonth:"",note:"来月参画予定"},
+    {id:"m7",name:"山本 拓也",team:"QA課",role:"QA",skills:["テスト自動化","Python"],monthlyCost:600000,capacity:80,startMonth:"",endMonth:"",note:"週4日勤務"},
+    {id:"m8",name:"中村 さくら",team:"開発2課",role:"SE",skills:["Python","データ分析"],monthlyCost:680000,capacity:100,startMonth:"",endMonth:"",note:"アサイン先募集中"}
+  ];
+  var projects = [
+    {id:"p1",name:"基幹システム刷新",customer:"A商事",startMonth:M(-1),endMonth:M(5),budget:30,status:"進行中",color:"#1769c2",note:""},
+    {id:"p2",name:"ECサイト構築",customer:"B小売",startMonth:M(0),endMonth:M(4),budget:7.5,status:"進行中",color:"#2e9e5b",note:"予算超過見込み"},
+    {id:"p3",name:"社内ポータル刷新",customer:"自社",startMonth:M(1),endMonth:M(5),budget:8,status:"予定",color:"#e08a00",note:""},
+    {id:"p4",name:"インフラ移行",customer:"C製造",startMonth:M(-2),endMonth:M(2),budget:10,status:"進行中",color:"#8e44ad",note:""}
+  ];
+  var allocations = {};
+  function put(mid,pid,offsets,vals){
+    offsets.forEach(function(o,i){ if (vals[i] > 0) allocations[mid+"|"+pid+"|"+M(o)] = vals[i]; });
+  }
+  var six = [-1,0,1,2,3,4];
+  put("m1","p1",six,[0.5,0.5,0.5,0.5,0.5,0.5]);
+  put("m1","p2",six,[0,0.2,0.2,0.2,0.2,0]);
+  put("m2","p1",six,[0.7,0.7,0.7,0.6,0.6,0.5]);
+  put("m2","p2",six,[0,0.5,0.5,0.5,0.4,0]);       // 合計1.2人月 → 過負荷
+  put("m3","p2",six,[0,0.8,0.8,0.8,0.8,0]);
+  put("m3","p3",six,[0,0,0,0,0.2,0.5]);
+  put("m4","p2",six,[0,0.6,0.6,0.6,0.6,0]);
+  put("m4","p3",six,[0,0,0.3,0.3,0.3,0.4]);
+  put("m5","p4",six,[0.8,0.8,0.8,0.6,0,0]);
+  put("m5","p1",six,[0,0.2,0.2,0.2,0.3,0.3]);
+  put("m6","p1",six,[0,0,0.5,0.8,0.8,0.8]);        // 参画開始月から
+  put("m7","p1",six,[0.4,0.4,0.4,0.4,0.4,0.4]);
+  put("m7","p4",six,[0.2,0.2,0.2,0,0,0]);
+  // m8 中村さくらは未アサイン（空き要員の例）
+  var s = emptyState();
+  s.members = members; s.projects = projects; s.allocations = allocations;
+  return s;
+}
+
+/* ---------- 単位換算（内部は常に人月） ---------- */
+function unitLabel(unit){
+  return unit === "manDay" ? "人日" : unit === "hour" ? "時間" : "人月";
+}
+function unitFactor(settings){ // 1人月 = factor 単位
+  if (settings.unit === "manDay") return settings.daysPerMonth;
+  if (settings.unit === "hour") return settings.daysPerMonth * settings.hoursPerDay;
+  return 1;
+}
+function toDisplay(manMonth, settings){ return manMonth * unitFactor(settings); }
+function fromDisplay(value, settings){ return value / unitFactor(settings); }
+function fmtAlloc(manMonth, settings){
+  var v = toDisplay(manMonth, settings);
+  var digits = settings.unit === "manMonth" ? 2 : settings.unit === "manDay" ? 1 : 1;
+  return trimNum(v, digits);
+}
+
+/* ---------- 集計 ---------- */
+function allocKey(mid,pid,month){ return mid + "|" + pid + "|" + month; }
+function getAlloc(st,mid,pid,month){ return st.allocations[allocKey(mid,pid,month)] || 0; }
+function memberById(st,id){ return st.members.find(function(m){return m.id===id;}) || null; }
+function projectById(st,id){ return st.projects.find(function(p){return p.id===id;}) || null; }
+function memberMonthTotal(st,mid,month){
+  var t = 0;
+  st.projects.forEach(function(p){ t += getAlloc(st,mid,p.id,month); });
+  return t;
+}
+function projectMonthTotal(st,pid,month){
+  var t = 0, count = 0;
+  st.members.forEach(function(m){
+    var v = getAlloc(st,m.id,pid,month);
+    if (v > EPS){ t += v; count++; }
+  });
+  return { total:t, count:count };
+}
+function projectCumulative(st,pid){
+  var t = 0;
+  Object.keys(st.allocations).forEach(function(k){
+    var parts = k.split("|");
+    if (parts[1] === pid) t += st.allocations[k];
+  });
+  return t;
+}
+function memberActive(m,month){
+  if (m.startMonth && monthCmp(month,m.startMonth) < 0) return false;
+  if (m.endMonth && monthCmp(month,m.endMonth) > 0) return false;
+  return true;
+}
+function projectActive(p,month){
+  if (p.startMonth && monthCmp(month,p.startMonth) < 0) return false;
+  if (p.endMonth && monthCmp(month,p.endMonth) > 0) return false;
+  return true;
+}
+function capacityMM(m){ return (m.capacity == null ? 100 : m.capacity) / 100; }
+function heatClass(total, cap){
+  if (total <= EPS) return "heat-idle";
+  if (total > cap + EPS) return "heat-over";
+  if (cap > EPS && total >= cap * 0.8) return "heat-near";
+  return "heat-ok";
+}
+function monthSummary(st,month){
+  var headcount = 0, capacity = 0, assigned = 0, over = 0, idle = 0;
+  st.members.forEach(function(m){
+    var total = memberMonthTotal(st,m.id,month);
+    assigned += total;
+    if (memberActive(m,month)){
+      headcount++; capacity += capacityMM(m);
+      if (total <= EPS) idle++;
+    }
+    if (total > capacityMM(m) + EPS) over++;
+  });
+  return { month:month, headcount:headcount, capacity:capacity, assigned:assigned,
+           rate: capacity > EPS ? assigned/capacity : 0,
+           unassigned: Math.max(0, capacity - assigned), over:over, idle:idle };
+}
+function collectWarnings(st, months){
+  var over = [], idle = [], outside = [];
+  months.forEach(function(month){
+    st.members.forEach(function(m){
+      var total = memberMonthTotal(st,m.id,month);
+      if (total > capacityMM(m) + EPS)
+        over.push({member:m, month:month, total:total, cap:capacityMM(m)});
+      if (memberActive(m,month) && total <= EPS)
+        idle.push({member:m, month:month});
+      st.projects.forEach(function(p){
+        var v = getAlloc(st,m.id,p.id,month);
+        if (v > EPS && (!memberActive(m,month) || !projectActive(p,month))){
+          var reasons = [];
+          if (!memberActive(m,month)) reasons.push("要員の参画期間外");
+          if (!projectActive(p,month)) reasons.push("案件期間外");
+          outside.push({member:m, project:p, month:month, value:v, reason:reasons.join("・")});
+        }
+      });
+    });
+  });
+  var overBudget = st.projects.filter(function(p){
+    return p.budget != null && projectCumulative(st,p.id) > p.budget + EPS;
+  }).map(function(p){ return {project:p, cumulative:projectCumulative(st,p.id)}; });
+  return { over:over, idle:idle, outside:outside, overBudget:overBudget };
+}
+
+/* ---------- CSV（RFC4180 / BOM / 数式インジェクション対策） ---------- */
+var CSV_HEADERS = ["要員ID","要員名","所属","役職","スキル","月額コスト","稼働率上限(%)","参画開始月","離脱月","要員備考",
+  "案件ID","案件名","顧客","案件開始月","案件終了月","予算工数(人月)","案件状態","案件色","案件備考","対象月","工数(人月)"];
+function guardFormula(s){
+  s = String(s == null ? "" : s);
+  if (/^[=+\-@\t\r]/.test(s)) return "'" + s;
+  if (/^'[=+\-@\t\r]/.test(s)) return "'" + s; // 復元時に1つ外すため
+  return s;
+}
+function unguardFormula(s){
+  if (/^'[=+\-@\t\r]/.test(s)) return s.slice(1);
+  return s;
+}
+function csvEscape(v){
+  var s = guardFormula(v);
+  if (/[",\r\n]/.test(s)) return '"' + s.replace(/"/g,'""') + '"';
+  return s;
+}
+function buildCSV(st){
+  var rows = [CSV_HEADERS.join(",")];
+  var memberSeen = {}, projectSeen = {};
+  function memberCells(m){
+    return [m.id,m.name,m.team||"",m.role||"",(m.skills||[]).join(";"),
+      m.monthlyCost == null ? "" : m.monthlyCost,
+      m.capacity == null ? 100 : m.capacity,
+      m.startMonth||"",m.endMonth||"",m.note||""];
+  }
+  function projectCells(p){
+    return [p.id,p.name,p.customer||"",p.startMonth||"",p.endMonth||"",
+      p.budget == null ? "" : p.budget,p.status||"進行中",p.color||"",p.note||""];
+  }
+  var keys = Object.keys(st.allocations).sort();
+  keys.forEach(function(k){
+    var parts = k.split("|");
+    var m = memberById(st,parts[0]), p = projectById(st,parts[1]);
+    if (!m || !p) return;
+    memberSeen[m.id] = true; projectSeen[p.id] = true;
+    rows.push(memberCells(m).concat(projectCells(p),[parts[2],trimNum(st.allocations[k],6)]).map(csvEscape).join(","));
+  });
+  // アサインのない要員・案件も行として残し、往復で消えないようにする
+  st.members.forEach(function(m){
+    if (memberSeen[m.id]) return;
+    rows.push(memberCells(m).concat(["","","","","","","","","","",""]).map(csvEscape).join(","));
+  });
+  st.projects.forEach(function(p){
+    if (projectSeen[p.id]) return;
+    rows.push(["","","","","","","","","",""].concat(projectCells(p),["",""]).map(csvEscape).join(","));
+  });
+  return "\ufeff" + rows.join("\r\n") + "\r\n";
+}
+function parseCSV(text){
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  var rows = [], row = [], cell = "", inQuotes = false, i = 0, line = 1, rowStartLine = 1;
+  var rowLines = [];
+  function endCell(){ row.push(unguardFormula(cell)); cell = ""; }
+  function endRow(){ endCell(); rows.push(row); rowLines.push(rowStartLine); row = []; }
+  while (i < text.length){
+    var c = text[i];
+    if (inQuotes){
+      if (c === '"'){
+        if (text[i+1] === '"'){ cell += '"'; i += 2; continue; }
+        inQuotes = false; i++; continue;
+      }
+      if (c === "\n") line++;
+      cell += c; i++; continue;
+    }
+    if (c === '"' && cell === ""){ inQuotes = true; i++; continue; }
+    if (c === ","){ endCell(); i++; continue; }
+    if (c === "\r"){ if (text[i+1] === "\n") i++; endRow(); line++; rowStartLine = line; i++; continue; }
+    if (c === "\n"){ endRow(); line++; rowStartLine = line; i++; continue; }
+    cell += c; i++;
+  }
+  if (inQuotes) throw new Error(rowStartLine + "行目: 引用符が閉じていません");
+  if (cell !== "" || row.length) endRow();
+  // 末尾の空行を除去
+  while (rows.length && rows[rows.length-1].every(function(v){return v==="";})){
+    rows.pop(); rowLines.pop();
+  }
+  return { rows:rows, rowLines:rowLines };
+}
+function numOrNull(s, lineNo, label){
+  if (s === "" || s == null) return null;
+  var v = Number(s);
+  if (!isFinite(v)) throw new Error(lineNo + "行目: " + label + " が数値ではありません（" + s + "）");
+  return v;
+}
+function monthOrEmpty(s, lineNo, label){
+  if (!s) return "";
+  if (!isMonthStr(s)) throw new Error(lineNo + "行目: " + label + " は YYYY-MM 形式で入力してください（" + s + "）");
+  return s;
+}
+var PROJECT_STATUSES = ["予定","進行中","完了"];
+function parseCSVToData(text){
+  var parsed = parseCSV(text);
+  var rows = parsed.rows, rowLines = parsed.rowLines;
+  if (!rows.length) throw new Error("CSVが空です");
+  var header = rows[0];
+  if (header.length !== CSV_HEADERS.length || !CSV_HEADERS.every(function(h,i){return header[i]===h;}))
+    throw new Error("1行目: ヘッダーが想定と異なります。CSV出力したファイルをそのまま読み込んでください");
+  var members = {}, projects = {}, allocations = {};
+  var memberOrder = [], projectOrder = [];
+  function sameMember(a,b){
+    return JSON.stringify(a) === JSON.stringify(b);
+  }
+  for (var r = 1; r < rows.length; r++){
+    var c = rows[r], ln = rowLines[r];
+    if (c.every(function(v){return v==="";})) continue;
+    if (c.length !== CSV_HEADERS.length)
+      throw new Error(ln + "行目: 列数が " + c.length + " です（" + CSV_HEADERS.length + "列必要）");
+    var hasMember = c[1] !== "", hasProject = c[11] !== "";
+    if (!hasMember && !hasProject)
+      throw new Error(ln + "行目: 要員名と案件名のどちらかが必要です");
+    var member = null, project = null;
+    if (hasMember){
+      var capacity = numOrNull(c[6],ln,"稼働率上限");
+      if (capacity != null && (capacity < 0 || capacity > 300))
+        throw new Error(ln + "行目: 稼働率上限は0〜300で入力してください");
+      var cost = numOrNull(c[5],ln,"月額コスト");
+      if (cost != null && cost < 0) throw new Error(ln + "行目: 月額コストが負です");
+      member = {
+        id: c[0] || ("csv-m-" + c[1]), name:c[1], team:c[2], role:c[3],
+        skills: c[4] ? c[4].split(";").map(function(s){return s.trim();}).filter(Boolean) : [],
+        monthlyCost: cost, capacity: capacity == null ? 100 : capacity,
+        startMonth: monthOrEmpty(c[7],ln,"参画開始月"), endMonth: monthOrEmpty(c[8],ln,"離脱月"),
+        note:c[9]
+      };
+      if (member.startMonth && member.endMonth && monthCmp(member.startMonth,member.endMonth) > 0)
+        throw new Error(ln + "行目: 参画開始月が離脱月より後です");
+      if (members[member.id]){
+        if (!sameMember(members[member.id],member))
+          throw new Error(ln + "行目: 要員ID「" + member.id + "」の属性が他の行と食い違っています");
+      } else { members[member.id] = member; memberOrder.push(member.id); }
+    }
+    if (hasProject){
+      var budget = numOrNull(c[15],ln,"予算工数");
+      if (budget != null && budget < 0) throw new Error(ln + "行目: 予算工数が負です");
+      var status = c[16] || "進行中";
+      if (PROJECT_STATUSES.indexOf(status) < 0)
+        throw new Error(ln + "行目: 案件状態は 予定/進行中/完了 のいずれかです（" + status + "）");
+      var color = c[17] || "#1769c2";
+      if (!/^#[0-9a-fA-F]{6}$/.test(color))
+        throw new Error(ln + "行目: 案件色は #RRGGBB 形式で入力してください（" + color + "）");
+      project = {
+        id: c[10] || ("csv-p-" + c[11]), name:c[11], customer:c[12],
+        startMonth: monthOrEmpty(c[13],ln,"案件開始月"), endMonth: monthOrEmpty(c[14],ln,"案件終了月"),
+        budget: budget, status:status, color:color, note:c[18]
+      };
+      if (project.startMonth && project.endMonth && monthCmp(project.startMonth,project.endMonth) > 0)
+        throw new Error(ln + "行目: 案件開始月が終了月より後です");
+      if (projects[project.id]){
+        if (!sameMember(projects[project.id],project))
+          throw new Error(ln + "行目: 案件ID「" + project.id + "」の属性が他の行と食い違っています");
+      } else { projects[project.id] = project; projectOrder.push(project.id); }
+    }
+    var month = c[19], valueStr = c[20];
+    if (month === "" && valueStr === ""){
+      if (hasMember && hasProject)
+        throw new Error(ln + "行目: 要員と案件の両方がある行には対象月と工数が必要です");
+      continue;
+    }
+    if (!hasMember || !hasProject)
+      throw new Error(ln + "行目: 工数を入れる行には要員名と案件名の両方が必要です");
+    if (!isMonthStr(month))
+      throw new Error(ln + "行目: 対象月は YYYY-MM 形式で入力してください（" + month + "）");
+    var value = numOrNull(valueStr,ln,"工数");
+    if (value == null || value < 0)
+      throw new Error(ln + "行目: 工数は0以上の数値で入力してください");
+    if (value > 0) allocations[allocKey(member.id,project.id,month)] = value;
+  }
+  return {
+    members: memberOrder.map(function(id){return members[id];}),
+    projects: projectOrder.map(function(id){return projects[id];}),
+    allocations: allocations
+  };
+}
+
+/* ---------- JSON検証・正規化 ---------- */
+function normalizeData(raw){
+  if (!raw || typeof raw !== "object") throw new Error("データ形式が不正です");
+  if (!Array.isArray(raw.members) || !Array.isArray(raw.projects) ||
+      !raw.allocations || typeof raw.allocations !== "object")
+    throw new Error("members / projects / allocations が必要です");
+  var members = raw.members.map(function(m,i){
+    if (!m || !m.id || !m.name) throw new Error("要員データ（" + (i+1) + "件目）にIDと名前が必要です");
+    return {
+      id:String(m.id), name:String(m.name), team:String(m.team||""), role:String(m.role||""),
+      skills: Array.isArray(m.skills) ? m.skills.map(String) : [],
+      monthlyCost: (m.monthlyCost == null || m.monthlyCost === "") ? null : Number(m.monthlyCost),
+      capacity: (m.capacity == null || m.capacity === "") ? 100 : Number(m.capacity),
+      startMonth: isMonthStr(m.startMonth) ? m.startMonth : "",
+      endMonth: isMonthStr(m.endMonth) ? m.endMonth : "",
+      note:String(m.note||"")
+    };
+  });
+  var projects = raw.projects.map(function(p,i){
+    if (!p || !p.id || !p.name) throw new Error("案件データ（" + (i+1) + "件目）にIDと名前が必要です");
+    return {
+      id:String(p.id), name:String(p.name), customer:String(p.customer||""),
+      startMonth: isMonthStr(p.startMonth) ? p.startMonth : "",
+      endMonth: isMonthStr(p.endMonth) ? p.endMonth : "",
+      budget: (p.budget == null || p.budget === "") ? null : Number(p.budget),
+      status: PROJECT_STATUSES.indexOf(p.status) >= 0 ? p.status : "進行中",
+      color: /^#[0-9a-fA-F]{6}$/.test(p.color||"") ? p.color : "#1769c2",
+      note:String(p.note||"")
+    };
+  });
+  var mIds = {}, pIds = {};
+  members.forEach(function(m){ mIds[m.id] = true; });
+  projects.forEach(function(p){ pIds[p.id] = true; });
+  var allocations = {};
+  Object.keys(raw.allocations).forEach(function(k){
+    var parts = k.split("|");
+    var v = Number(raw.allocations[k]);
+    if (parts.length !== 3 || !mIds[parts[0]] || !pIds[parts[1]] || !isMonthStr(parts[2]) ||
+        !isFinite(v) || v < 0)
+      throw new Error("アサインデータが不正です: " + k);
+    if (v > 0) allocations[k] = v;
+  });
+  var settings = defaultSettings();
+  if (raw.settings){
+    if (["manMonth","manDay","hour"].indexOf(raw.settings.unit) >= 0) settings.unit = raw.settings.unit;
+    var d = Number(raw.settings.daysPerMonth), h = Number(raw.settings.hoursPerDay);
+    if (isFinite(d) && d > 0) settings.daysPerMonth = d;
+    if (isFinite(h) && h > 0) settings.hoursPerDay = h;
+  }
+  var view = defaultView();
+  if (raw.view){
+    if (["members","projects","summary"].indexOf(raw.view.tab) >= 0) view.tab = raw.view.tab;
+    if (isMonthStr(raw.view.startMonth)) view.startMonth = raw.view.startMonth;
+    if ([6,12,18].indexOf(raw.view.span) >= 0) view.span = raw.view.span;
+    view.search = String(raw.view.search||""); view.team = String(raw.view.team||"");
+    view.skill = String(raw.view.skill||""); view.status = String(raw.view.status||"");
+  }
+  return { schemaVersion:1, members:members, projects:projects,
+           allocations:allocations, settings:settings, view:view };
+}
+
+/* ---------- 保存・読込 ---------- */
+function save(){
+  try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e){ /* 保存不可環境では黙って続行 */ }
+}
+function load(){
+  try {
+    var raw = localStorage.getItem(LS_KEY);
+    if (raw) return normalizeData(JSON.parse(raw));
+  } catch(e){ /* 壊れていたらサンプルへ */ }
+  return null;
+}
+
+/* ---------- DOMヘルパ（XSS安全: 文字列はtextContentで入れる） ---------- */
+function el(tag, cls, text){
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+function btn(label, cls, title, onClick){
+  var b = el("button", cls || "", label);
+  b.type = "button";
+  if (title) b.title = title;
+  if (onClick) b.addEventListener("click", onClick);
+  return b;
+}
+var toastTimer = null;
+function toast(msg){
+  var t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2600);
+}
+
+/* ---------- フィルタ ---------- */
+function filteredMembers(){
+  var v = state.view, q = v.search.trim().toLowerCase();
+  return state.members.filter(function(m){
+    if (v.team && m.team !== v.team) return false;
+    if (v.skill && (m.skills||[]).indexOf(v.skill) < 0) return false;
+    if (q){
+      var hay = (m.name + " " + m.team + " " + m.role + " " + (m.skills||[]).join(" ")).toLowerCase();
+      if (hay.indexOf(q) < 0) return false;
+    }
+    return true;
+  });
+}
+function filteredProjects(){
+  var v = state.view, q = v.search.trim().toLowerCase();
+  return state.projects.filter(function(p){
+    if (v.status && p.status !== v.status) return false;
+    if (q){
+      var hay = (p.name + " " + (p.customer||"")).toLowerCase();
+      if (hay.indexOf(q) < 0) return false;
+    }
+    return true;
+  });
+}
+function visibleMonths(){ return monthsRange(state.view.startMonth, state.view.span); }
+
+/* ---------- グリッド共通 ---------- */
+function gridHead(months, firstLabel, extraLabel){
+  var thead = el("thead"), tr = el("tr");
+  tr.appendChild(el("th","rowhead",firstLabel));
+  months.forEach(function(month){
+    var th = el("th", month === curMonth() ? "cur" : "", fmtMonth(month));
+    if (month === curMonth()) th.title = "今月";
+    tr.appendChild(th);
+  });
+  if (extraLabel) tr.appendChild(el("th","",extraLabel));
+  thead.appendChild(tr);
+  return thead;
+}
+function allocCell(value, month, title, onClick, heat, subText){
+  var td = el("td","cell" + (heat ? " " + heat : "") + (value <= EPS ? " zero" : ""));
+  td.title = title;
+  td.appendChild(document.createTextNode(value > EPS ? fmtAlloc(value, state.settings) : "—"));
+  if (subText){
+    var s = el("span", heat ? "pct" : "cnt", subText);
+    td.appendChild(s);
+  }
+  td.addEventListener("click", onClick);
+  return td;
+}
+function outsideMark(member, project, month){
+  if (getAlloc(state,member.id,project.id,month) <= EPS) return "";
+  var reasons = [];
+  if (!memberActive(member,month)) reasons.push("要員の参画期間外");
+  if (!projectActive(project,month)) reasons.push("案件期間外");
+  return reasons.join("・");
+}
+
+/* ---------- 要員別グリッド ---------- */
+function renderMemberGrid(main){
+  var months = visibleMonths();
+  var members = filteredMembers();
+  main.appendChild(el("p","hint",
+    "合計セルをクリックでアサイン追加・編集、▶で案件別内訳を開きます。数値は" +
+    unitLabel(state.settings.unit) + "、下段は稼働率上限に対する割合です。⚠は参画期間・案件期間の外へのアサインです。"));
+  if (!state.members.length){
+    main.appendChild(el("div","empty","要員がまだいません。「＋ 要員」から追加してください。"));
+    return;
+  }
+  if (!members.length){
+    main.appendChild(el("div","empty","絞り込み条件に合う要員がいません。"));
+    return;
+  }
+  var wrap = el("div","grid-wrap");
+  var table = el("table","grid");
+  table.appendChild(gridHead(months,"要員"));
+  var tbody = el("tbody");
+  var projects = filteredProjects();
+  members.forEach(function(m){
+    var tr = el("tr","member-row");
+    var head = el("td","rowhead");
+    var actions = el("span","row-actions");
+    actions.appendChild(btn("✎","","要員を編集",function(){ memberModal(m); }));
+    actions.appendChild(btn("🗑","","要員を削除",function(){ deleteMember(m); }));
+    head.appendChild(actions);
+    var nameRow = el("div","name");
+    var expanded = !!expandedMembers[m.id];
+    nameRow.appendChild(btn(expanded ? "▼" : "▶","expand-btn",
+      expanded ? "内訳を閉じる" : "案件別内訳を開く",function(){
+        expandedMembers[m.id] = !expandedMembers[m.id]; render();
+      }));
+    nameRow.appendChild(el("span","",m.name));
+    if (m.capacity !== 100) nameRow.appendChild(el("span","chip","上限" + m.capacity + "%"));
+    head.appendChild(nameRow);
+    var sub = [m.team,m.role].filter(Boolean).join(" / ");
+    if ((m.skills||[]).length) sub += (sub ? " ・ " : "") + m.skills.join(", ");
+    if (m.startMonth || m.endMonth)
+      sub += (sub ? " ・ " : "") + (m.startMonth ? fmtMonth(m.startMonth) : "") + "〜" + (m.endMonth ? fmtMonth(m.endMonth) : "");
+    head.appendChild(el("div","sub",sub));
+    tr.appendChild(head);
+    months.forEach(function(month){
+      var total = memberMonthTotal(state,m.id,month);
+      var cap = capacityMM(m);
+      var pct = cap > EPS ? Math.round(total/cap*100) + "%" : "";
+      var inactive = !memberActive(m,month);
+      var title = m.name + " " + fmtMonth(month) + " 合計 " + fmtAlloc(total,state.settings) +
+        unitLabel(state.settings.unit) + "（上限 " + fmtAlloc(cap,state.settings) + unitLabel(state.settings.unit) + "）" +
+        (inactive ? " ※参画期間外" : "") + " — クリックでアサイン編集";
+      tr.appendChild(allocCell(total, month, title, function(){
+        allocModal({memberId:m.id, month:month});
+      }, heatClass(total,cap), total > EPS ? pct : (inactive ? "期間外" : "")));
+    });
+    tbody.appendChild(tr);
+    if (expanded){
+      var assigned = projects.filter(function(p){
+        return months.some(function(month){ return getAlloc(state,m.id,p.id,month) > EPS; });
+      });
+      if (!assigned.length){
+        var tr0 = el("tr","breakdown");
+        var td0 = el("td","rowhead","（この期間のアサインなし）");
+        td0.style.color = "var(--muted)";
+        tr0.appendChild(td0);
+        months.forEach(function(){ tr0.appendChild(el("td","","")); });
+        tbody.appendChild(tr0);
+      }
+      assigned.forEach(function(p){
+        var trb = el("tr","breakdown");
+        var headb = el("td","rowhead");
+        var nameb = el("div","name");
+        var dot = el("span","dot"); dot.style.background = p.color;
+        nameb.appendChild(dot);
+        nameb.appendChild(el("span","",p.name));
+        headb.appendChild(nameb);
+        trb.appendChild(headb);
+        months.forEach(function(month){
+          var v = getAlloc(state,m.id,p.id,month);
+          var warn = outsideMark(m,p,month);
+          var td = allocCell(v, month,
+            m.name + " × " + p.name + " " + fmtMonth(month) + ": " +
+            fmtAlloc(v,state.settings) + unitLabel(state.settings.unit) +
+            (warn ? " ⚠" + warn : "") + " — クリックで編集",
+            function(){ allocModal({memberId:m.id, projectId:p.id, month:month}); },
+            "", warn ? "⚠" : "");
+          if (warn) td.querySelector(".cnt").className = "pct warn-mark";
+          trb.appendChild(td);
+        });
+        tbody.appendChild(trb);
+      });
+    }
+  });
+  table.appendChild(tbody);
+  wrap.appendChild(table);
+  main.appendChild(wrap);
+}
+
+/* ---------- 案件別グリッド ---------- */
+function renderProjectGrid(main){
+  var months = visibleMonths();
+  var projects = filteredProjects();
+  main.appendChild(el("p","hint",
+    "合計セルをクリックでアサイン追加・編集、▶で要員別内訳を開きます。数値は" +
+    unitLabel(state.settings.unit) + "、下段はアサイン人数です。右端は予算工数に対する全期間の累計消化です。"));
+  if (!state.projects.length){
+    main.appendChild(el("div","empty","案件がまだいません。「＋ 案件」から追加してください。"));
+    return;
+  }
+  if (!projects.length){
+    main.appendChild(el("div","empty","絞り込み条件に合う案件がいません。"));
+    return;
+  }
+  var wrap = el("div","grid-wrap");
+  var table = el("table","grid");
+  table.appendChild(gridHead(months,"案件","予算消化（全期間）"));
+  var tbody = el("tbody");
+  projects.forEach(function(p){
+    var cumulative = projectCumulative(state,p.id);
+    var overBudget = p.budget != null && cumulative > p.budget + EPS;
+    var tr = el("tr","project-row");
+    var head = el("td","rowhead");
+    var actions = el("span","row-actions");
+    actions.appendChild(btn("✎","","案件を編集",function(){ projectModal(p); }));
+    actions.appendChild(btn("🗑","","案件を削除",function(){ deleteProject(p); }));
+    head.appendChild(actions);
+    var nameRow = el("div","name");
+    var expanded = !!expandedProjects[p.id];
+    nameRow.appendChild(btn(expanded ? "▼" : "▶","expand-btn",
+      expanded ? "内訳を閉じる" : "要員別内訳を開く",function(){
+        expandedProjects[p.id] = !expandedProjects[p.id]; render();
+      }));
+    var dot = el("span","dot"); dot.style.background = p.color;
+    nameRow.appendChild(dot);
+    nameRow.appendChild(el("span","",p.name));
+    nameRow.appendChild(el("span","chip",p.status));
+    if (overBudget) nameRow.appendChild(el("span","chip warn","予算超過"));
+    head.appendChild(nameRow);
+    var sub = p.customer || "";
+    if (p.startMonth || p.endMonth)
+      sub += (sub ? " ・ " : "") + (p.startMonth ? fmtMonth(p.startMonth) : "") + "〜" + (p.endMonth ? fmtMonth(p.endMonth) : "");
+    head.appendChild(el("div","sub",sub));
+    tr.appendChild(head);
+    months.forEach(function(month){
+      var r = projectMonthTotal(state,p.id,month);
+      var inactive = !projectActive(p,month);
+      tr.appendChild(allocCell(r.total, month,
+        p.name + " " + fmtMonth(month) + " 合計 " + fmtAlloc(r.total,state.settings) +
+        unitLabel(state.settings.unit) + "（" + r.count + "名）" +
+        (inactive ? " ※案件期間外" : "") + " — クリックでアサイン編集",
+        function(){ allocModal({projectId:p.id, month:month}); },
+        "", r.total > EPS ? r.count + "名" : (inactive ? "期間外" : "")));
+    });
+    var btd = el("td","budget-cell");
+    if (p.budget != null){
+      var pct = p.budget > EPS ? cumulative/p.budget*100 : 0;
+      btd.appendChild(el("div","",
+        trimNum(cumulative,2) + " / " + trimNum(p.budget,2) + " 人月（" + Math.round(pct) + "%）"));
+      var bar = el("div","bar" + (overBudget ? " over" : ""));
+      var fill = el("i"); fill.style.width = Math.min(100,pct) + "%";
+      bar.appendChild(fill);
+      btd.appendChild(bar);
+      if (overBudget)
+        btd.appendChild(el("div","warn-mark","⚠ " + trimNum(cumulative-p.budget,2) + " 人月超過"));
+    } else {
+      btd.appendChild(el("div","","累計 " + trimNum(cumulative,2) + " 人月"));
+      btd.appendChild(el("div","sub","予算未設定"));
+    }
+    tr.appendChild(btd);
+    tbody.appendChild(tr);
+    if (expanded){
+      var assigned = state.members.filter(function(m){
+        return months.some(function(month){ return getAlloc(state,m.id,p.id,month) > EPS; });
+      });
+      if (!assigned.length){
+        var tr0 = el("tr","breakdown");
+        var td0 = el("td","rowhead","（この期間のアサインなし）");
+        td0.style.color = "var(--muted)";
+        tr0.appendChild(td0);
+        months.forEach(function(){ tr0.appendChild(el("td","","")); });
+        tr0.appendChild(el("td","",""));
+        tbody.appendChild(tr0);
+      }
+      assigned.forEach(function(m){
+        var trb = el("tr","breakdown");
+        var headb = el("td","rowhead");
+        var nameb = el("div","name");
+        nameb.appendChild(el("span","",m.name));
+        headb.appendChild(nameb);
+        headb.appendChild(el("div","sub",[m.team,m.role].filter(Boolean).join(" / ")));
+        trb.appendChild(headb);
+        months.forEach(function(month){
+          var v = getAlloc(state,m.id,p.id,month);
+          var warn = outsideMark(m,p,month);
+          var td = allocCell(v, month,
+            m.name + " × " + p.name + " " + fmtMonth(month) + ": " +
+            fmtAlloc(v,state.settings) + unitLabel(state.settings.unit) +
+            (warn ? " ⚠" + warn : "") + " — クリックで編集",
+            function(){ allocModal({memberId:m.id, projectId:p.id, month:month}); },
+            "", warn ? "⚠" : "");
+          if (warn) td.querySelector(".cnt").className = "pct warn-mark";
+          trb.appendChild(td);
+        });
+        trb.appendChild(el("td","",""));
+        tbody.appendChild(trb);
+      });
+    }
+  });
+  table.appendChild(tbody);
+  wrap.appendChild(table);
+  main.appendChild(wrap);
+}
+
+/* ---------- サマリ ---------- */
+function groupByMember(list){
+  var map = {}, order = [];
+  list.forEach(function(w){
+    if (!map[w.member.id]){ map[w.member.id] = {member:w.member, items:[]}; order.push(w.member.id); }
+    map[w.member.id].items.push(w);
+  });
+  return order.map(function(id){ return map[id]; });
+}
+function renderSummary(main){
+  var months = visibleMonths();
+  var summaries = months.map(function(month){ return monthSummary(state,month); });
+  var cur = summaries.find(function(s){ return s.month === curMonth(); }) || summaries[0];
+  var warnings = collectWarnings(state, months);
+
+  var cards = el("div","cards");
+  function card(k, v, small){
+    var c = el("div","card");
+    c.appendChild(el("div","k",k));
+    var val = el("div","v",v);
+    if (small) val.appendChild(el("small",""," " + small));
+    c.appendChild(val);
+    cards.appendChild(c);
+  }
+  card(fmtMonth(cur.month) + " の要員数", String(cur.headcount), "名");
+  card("総キャパシティ", trimNum(cur.capacity,2), "人月");
+  card("アサイン済", trimNum(cur.assigned,2), "人月");
+  card("稼働率", Math.round(cur.rate*100) + "%", "");
+  card("未アサイン", trimNum(cur.unassigned,2), "人月");
+  card("過負荷", String(cur.over), "名");
+  main.appendChild(cards);
+
+  // 月別推移チャート（キャパシティ vs アサイン済）
+  var chartPanel = el("section","panel");
+  chartPanel.appendChild(el("h3","","月別キャパシティとアサイン済工数"));
+  var chart = el("div","chart");
+  var maxV = Math.max.apply(null, summaries.map(function(s){
+    return Math.max(s.capacity, s.assigned);
+  }).concat([1]));
+  summaries.forEach(function(s){
+    var col = el("div","col");
+    col.appendChild(el("div","val",trimNum(s.assigned,1) + " / " + trimNum(s.capacity,1)));
+    var bars = el("div","bars");
+    var bCap = el("div","b cap");
+    bCap.style.height = Math.max(2, s.capacity/maxV*130) + "px";
+    bCap.title = fmtMonth(s.month) + " キャパシティ " + trimNum(s.capacity,2) + "人月";
+    var bAsg = el("div","b asg" + (s.assigned > s.capacity + EPS ? " over" : ""));
+    bAsg.style.height = Math.max(2, s.assigned/maxV*130) + "px";
+    bAsg.title = fmtMonth(s.month) + " アサイン済 " + trimNum(s.assigned,2) + "人月";
+    bars.appendChild(bCap); bars.appendChild(bAsg);
+    col.appendChild(bars);
+    col.appendChild(el("div","lab",fmtMonth(s.month)));
+    chart.appendChild(col);
+  });
+  chartPanel.appendChild(chart);
+  var legend = el("p","hint","灰：総キャパシティ（人月）／青：アサイン済（人月）。赤はキャパシティ超過です。");
+  legend.style.marginTop = "8px";
+  chartPanel.appendChild(legend);
+  main.appendChild(chartPanel);
+
+  // 月別テーブル
+  var tablePanel = el("section","panel");
+  tablePanel.appendChild(el("h3","","月別サマリ"));
+  var scroll = el("div","table-scroll");
+  var table = el("table","plain");
+  var thead = el("thead"), htr = el("tr");
+  ["月","総要員数","総キャパシティ(人月)","アサイン済(人月)","稼働率","未アサイン(人月)","過負荷人数","空き人数"]
+    .forEach(function(h){ htr.appendChild(el("th","",h)); });
+  thead.appendChild(htr); table.appendChild(thead);
+  var tbody = el("tbody");
+  summaries.forEach(function(s){
+    var tr = el("tr");
+    [fmtMonth(s.month) + (s.month === curMonth() ? "（今月）" : ""),
+     s.headcount + "名", trimNum(s.capacity,2), trimNum(s.assigned,2),
+     Math.round(s.rate*100) + "%", trimNum(s.unassigned,2),
+     s.over + "名", s.idle + "名"].forEach(function(v,i){
+      var td = el("td","",String(v));
+      if ((i === 6 && s.over > 0)) td.className = "warn-mark";
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  scroll.appendChild(table);
+  tablePanel.appendChild(scroll);
+  main.appendChild(tablePanel);
+
+  var cols = el("div","cols2");
+  // 過負荷リスト
+  var overPanel = el("section","panel");
+  var oh = el("h3","","⚠ 過負荷（上限超過）");
+  oh.appendChild(el("span","sub"," 表示期間内"));
+  overPanel.appendChild(oh);
+  if (!warnings.over.length){
+    overPanel.appendChild(el("p","hint","過負荷の要員はいません。"));
+  } else {
+    var ul = el("ul","warn-list");
+    groupByMember(warnings.over).forEach(function(g){
+      var li = el("li");
+      li.appendChild(el("strong","",g.member.name));
+      li.appendChild(document.createTextNode("：" + g.items.map(function(w){
+        return fmtMonth(w.month) + " " + trimNum(w.total,2) + "人月（上限" + trimNum(w.cap,2) + "）";
+      }).join("、")));
+      ul.appendChild(li);
+    });
+    overPanel.appendChild(ul);
+  }
+  cols.appendChild(overPanel);
+  // 空き要員リスト
+  var idlePanel = el("section","panel");
+  var ih = el("h3","","空き要員（未アサイン）");
+  ih.appendChild(el("span","sub"," 表示期間内"));
+  idlePanel.appendChild(ih);
+  if (!warnings.idle.length){
+    idlePanel.appendChild(el("p","hint","空き要員はいません。"));
+  } else {
+    var ul2 = el("ul","warn-list");
+    groupByMember(warnings.idle).forEach(function(g){
+      var li = el("li");
+      li.appendChild(el("strong","",g.member.name));
+      var team = [g.member.team,g.member.role].filter(Boolean).join(" / ");
+      li.appendChild(document.createTextNode(
+        (team ? "（" + team + "）" : "") + "：" +
+        g.items.map(function(w){ return fmtMonth(w.month); }).join("、")));
+      ul2.appendChild(li);
+    });
+    idlePanel.appendChild(ul2);
+  }
+  cols.appendChild(idlePanel);
+  main.appendChild(cols);
+
+  // 期間外アサイン
+  if (warnings.outside.length){
+    var outPanel = el("section","panel");
+    outPanel.appendChild(el("h3","","⚠ 期間外アサイン"));
+    var ul3 = el("ul","warn-list");
+    warnings.outside.forEach(function(w){
+      ul3.appendChild(el("li","",
+        fmtMonth(w.month) + " " + w.member.name + " × " + w.project.name + " " +
+        trimNum(w.value,2) + "人月（" + w.reason + "）"));
+    });
+    outPanel.appendChild(ul3);
+    main.appendChild(outPanel);
+  }
+
+  // 案件予算消化
+  var budgetPanel = el("section","panel");
+  budgetPanel.appendChild(el("h3","","案件別 予算消化（全期間累計）"));
+  if (!state.projects.length){
+    budgetPanel.appendChild(el("p","hint","案件がありません。"));
+  } else {
+    state.projects.forEach(function(p){
+      var cumulative = projectCumulative(state,p.id);
+      var row = el("div");
+      row.style.marginBottom = "10px";
+      var head = el("div");
+      head.style.display = "flex"; head.style.gap = "6px"; head.style.alignItems = "center";
+      var dot = el("span","dot"); dot.style.background = p.color;
+      head.appendChild(dot);
+      head.appendChild(el("strong","",p.name));
+      head.appendChild(el("span","chip",p.status));
+      var info = p.budget != null
+        ? trimNum(cumulative,2) + " / " + trimNum(p.budget,2) + " 人月（" +
+          Math.round(p.budget > EPS ? cumulative/p.budget*100 : 0) + "%）"
+        : "累計 " + trimNum(cumulative,2) + " 人月（予算未設定）";
+      head.appendChild(el("span","",info));
+      if (p.budget != null && cumulative > p.budget + EPS)
+        head.appendChild(el("span","chip warn","⚠ " + trimNum(cumulative-p.budget,2) + "人月超過"));
+      row.appendChild(head);
+      if (p.budget != null){
+        var bar = el("div","bar" + (cumulative > p.budget + EPS ? " over" : ""));
+        var fill = el("i");
+        fill.style.width = Math.min(100, p.budget > EPS ? cumulative/p.budget*100 : 0) + "%";
+        bar.appendChild(fill);
+        row.appendChild(bar);
+      }
+      budgetPanel.appendChild(row);
+    });
+  }
+  main.appendChild(budgetPanel);
+
+  // 月額コスト概算（コスト入力済み要員のアサイン分）
+  var costPanel = el("section","panel");
+  costPanel.appendChild(el("h3","","月別コスト概算"));
+  var costNote = el("p","hint","月額コスト × アサイン人月 の合計です（コスト未入力の要員は除外）。");
+  costPanel.appendChild(costNote);
+  var cscroll = el("div","table-scroll");
+  var ctable = el("table","plain");
+  var chead = el("thead"), chtr = el("tr");
+  chtr.appendChild(el("th","","月"));
+  months.forEach(function(month){ chtr.appendChild(el("th","",fmtMonth(month))); });
+  chead.appendChild(chtr); ctable.appendChild(chead);
+  var ctbody = el("tbody"), ctr = el("tr");
+  ctr.appendChild(el("td","","コスト"));
+  months.forEach(function(month){
+    var cost = 0;
+    state.members.forEach(function(m){
+      if (m.monthlyCost != null) cost += m.monthlyCost * memberMonthTotal(state,m.id,month);
+    });
+    ctr.appendChild(el("td","",cost > 0 ? "¥" + Math.round(cost).toLocaleString("ja-JP") : "—"));
+  });
+  ctbody.appendChild(ctr); ctable.appendChild(ctbody);
+  cscroll.appendChild(ctable);
+  costPanel.appendChild(cscroll);
+  main.appendChild(costPanel);
+}
+
+/* ---------- モーダル共通 ---------- */
+function openModal(title, bodyEl, footButtons){
+  closeModal();
+  var back = el("div","modal-back");
+  var modal = el("div","modal");
+  modal.setAttribute("role","dialog");
+  modal.setAttribute("aria-label",title);
+  modal.appendChild(el("h2","",title));
+  modal.appendChild(bodyEl);
+  if (footButtons && footButtons.length){
+    var foot = el("div","foot");
+    footButtons.forEach(function(b){ foot.appendChild(b); });
+    modal.appendChild(foot);
+  }
+  back.appendChild(modal);
+  back.addEventListener("mousedown",function(e){ if (e.target === back) closeModal(); });
+  document.getElementById("modalRoot").appendChild(back);
+  var first = modal.querySelector("input,select,textarea,button.primary,button");
+  if (first) first.focus();
+  return modal;
+}
+function closeModal(){
+  document.getElementById("modalRoot").textContent = "";
+}
+if (typeof document !== "undefined") document.addEventListener("keydown",function(e){
+  if (e.key === "Escape") closeModal();
+});
+function confirmDialog(message, okLabel){
+  return new Promise(function(resolve){
+    var body = el("div");
+    body.appendChild(el("p","",message));
+    var cancel = btn("キャンセル","","",function(){ closeModal(); resolve(false); });
+    var ok = btn(okLabel || "実行する","danger","",function(){ closeModal(); resolve(true); });
+    openModal("確認", body, [cancel, ok]);
+    ok.focus();
+  });
+}
+function field(label, input, note, full){
+  var f = el("div","field" + (full ? " full" : ""));
+  f.appendChild(el("label","",label));
+  f.appendChild(input);
+  if (note) f.appendChild(el("div","note",note));
+  return f;
+}
+function textInput(value, placeholder){
+  var i = el("input"); i.type = "text"; i.value = value || "";
+  if (placeholder) i.placeholder = placeholder;
+  return i;
+}
+function numberInput(value, step, min){
+  var i = el("input"); i.type = "number"; i.step = step || "any";
+  if (min != null) i.min = min;
+  i.value = (value == null || value === "") ? "" : value;
+  return i;
+}
+function monthInput(value){
+  var i = el("input"); i.type = "month"; i.value = value || "";
+  return i;
+}
+function selectInput(options, value){
+  var s = el("select");
+  options.forEach(function(o){
+    var opt = el("option","",o.label); opt.value = o.value;
+    if (o.value === value) opt.selected = true;
+    s.appendChild(opt);
+  });
+  return s;
+}
+
+/* ---------- 要員CRUD ---------- */
+function memberModal(existing){
+  var m = existing || {name:"",team:"",role:"",skills:[],monthlyCost:null,capacity:100,
+                       startMonth:"",endMonth:"",note:""};
+  var nameI = textInput(m.name,"例：田中 健一");
+  var teamI = textInput(m.team,"例：開発1課");
+  var roleI = textInput(m.role,"例：SE / PL / PM");
+  var skillsI = textInput((m.skills||[]).join(", "),"カンマ区切り 例：Java, React");
+  var costI = numberInput(m.monthlyCost,"1000","0");
+  var capI = numberInput(m.capacity,"5","0");
+  var startI = monthInput(m.startMonth);
+  var endI = monthInput(m.endMonth);
+  var noteI = el("textarea"); noteI.value = m.note || "";
+  var grid = el("div","form-grid");
+  grid.appendChild(field("名前 *",nameI,"",true));
+  grid.appendChild(field("所属／チーム",teamI));
+  grid.appendChild(field("役職",roleI));
+  grid.appendChild(field("スキルタグ",skillsI,"カンマ区切り",true));
+  grid.appendChild(field("月額コスト（円・任意）",costI));
+  grid.appendChild(field("稼働率上限（%）",capI,"通常100。週4日勤務なら80"));
+  grid.appendChild(field("参画開始月（任意）",startI));
+  grid.appendChild(field("離脱月（任意）",endI));
+  grid.appendChild(field("備考",noteI,"",true));
+  var saveBtn = btn(existing ? "保存" : "追加","primary","",function(){
+    var name = nameI.value.trim();
+    if (!name){ toast("名前を入力してください"); nameI.focus(); return; }
+    var cap = capI.value === "" ? 100 : Number(capI.value);
+    if (!isFinite(cap) || cap < 0 || cap > 300){ toast("稼働率上限は0〜300で入力してください"); return; }
+    if (startI.value && endI.value && monthCmp(startI.value,endI.value) > 0){
+      toast("参画開始月が離脱月より後です"); return;
+    }
+    var data = {
+      name:name, team:teamI.value.trim(), role:roleI.value.trim(),
+      skills: skillsI.value.split(",").map(function(s){return s.trim();}).filter(Boolean),
+      monthlyCost: costI.value === "" ? null : Number(costI.value),
+      capacity: cap, startMonth:startI.value, endMonth:endI.value, note:noteI.value.trim()
+    };
+    if (existing) Object.assign(existing,data);
+    else state.members.push(Object.assign({id:uid("m")},data));
+    save(); closeModal(); render();
+    toast(existing ? "要員を保存しました" : "要員を追加しました");
+  });
+  var foot = [];
+  if (existing){
+    var del = btn("削除","danger left","この要員を削除",function(){
+      closeModal(); deleteMember(existing);
+    });
+    foot.push(del);
+  }
+  foot.push(btn("キャンセル","","",closeModal));
+  foot.push(saveBtn);
+  openModal(existing ? "要員を編集" : "要員を追加", grid, foot);
+}
+function deleteMember(m){
+  var count = Object.keys(state.allocations).filter(function(k){
+    return k.split("|")[0] === m.id;
+  }).length;
+  confirmDialog("要員「" + m.name + "」を削除しますか？" +
+    (count ? "アサイン" + count + "件も一緒に削除されます。" : ""), "削除する")
+  .then(function(ok){
+    if (!ok) return;
+    state.members = state.members.filter(function(x){ return x.id !== m.id; });
+    Object.keys(state.allocations).forEach(function(k){
+      if (k.split("|")[0] === m.id) delete state.allocations[k];
+    });
+    save(); render(); toast("要員を削除しました");
+  });
+}
+
+/* ---------- 案件CRUD ---------- */
+function projectModal(existing){
+  var p = existing || {name:"",customer:"",startMonth:curMonth(),endMonth:monthAdd(curMonth(),5),
+                       budget:null,status:"進行中",color:"#1769c2",note:""};
+  var nameI = textInput(p.name,"例：基幹システム刷新");
+  var custI = textInput(p.customer,"任意");
+  var startI = monthInput(p.startMonth);
+  var endI = monthInput(p.endMonth);
+  var budgetI = numberInput(p.budget,"0.5","0");
+  var statusI = selectInput(PROJECT_STATUSES.map(function(s){return {value:s,label:s};}),p.status);
+  var colorI = el("input"); colorI.type = "color"; colorI.value = p.color || "#1769c2";
+  var noteI = el("textarea"); noteI.value = p.note || "";
+  var grid = el("div","form-grid");
+  grid.appendChild(field("案件名 *",nameI,"",true));
+  grid.appendChild(field("顧客（任意）",custI));
+  grid.appendChild(field("状態",statusI));
+  grid.appendChild(field("開始月",startI));
+  grid.appendChild(field("終了月",endI));
+  grid.appendChild(field("予算工数（人月・任意）",budgetI));
+  grid.appendChild(field("色",colorI));
+  grid.appendChild(field("備考",noteI,"",true));
+  var saveBtn = btn(existing ? "保存" : "追加","primary","",function(){
+    var name = nameI.value.trim();
+    if (!name){ toast("案件名を入力してください"); nameI.focus(); return; }
+    if (startI.value && endI.value && monthCmp(startI.value,endI.value) > 0){
+      toast("開始月が終了月より後です"); return;
+    }
+    var data = {
+      name:name, customer:custI.value.trim(), startMonth:startI.value, endMonth:endI.value,
+      budget: budgetI.value === "" ? null : Number(budgetI.value),
+      status:statusI.value, color:colorI.value, note:noteI.value.trim()
+    };
+    if (existing) Object.assign(existing,data);
+    else state.projects.push(Object.assign({id:uid("p")},data));
+    save(); closeModal(); render();
+    toast(existing ? "案件を保存しました" : "案件を追加しました");
+  });
+  var foot = [];
+  if (existing){
+    foot.push(btn("削除","danger left","この案件を削除",function(){
+      closeModal(); deleteProject(existing);
+    }));
+  }
+  foot.push(btn("キャンセル","","",closeModal));
+  foot.push(saveBtn);
+  openModal(existing ? "案件を編集" : "案件を追加", grid, foot);
+}
+function deleteProject(p){
+  var count = Object.keys(state.allocations).filter(function(k){
+    return k.split("|")[1] === p.id;
+  }).length;
+  confirmDialog("案件「" + p.name + "」を削除しますか？" +
+    (count ? "アサイン" + count + "件も一緒に削除されます。" : ""), "削除する")
+  .then(function(ok){
+    if (!ok) return;
+    state.projects = state.projects.filter(function(x){ return x.id !== p.id; });
+    Object.keys(state.allocations).forEach(function(k){
+      if (k.split("|")[1] === p.id) delete state.allocations[k];
+    });
+    save(); render(); toast("案件を削除しました");
+  });
+}
+
+/* ---------- アサイン編集（単月／範囲一括） ---------- */
+function allocModal(opts){
+  if (!state.members.length){ toast("先に要員を追加してください"); return; }
+  if (!state.projects.length){ toast("先に案件を追加してください"); return; }
+  var memberId = opts.memberId || state.members[0].id;
+  var projectId = opts.projectId || state.projects[0].id;
+  var month = opts.month || curMonth();
+  var memberI = selectInput(state.members.map(function(m){
+    return {value:m.id,label:m.name + (m.team ? "（" + m.team + "）" : "")};
+  }), memberId);
+  var projectI = selectInput(state.projects.map(function(p){
+    return {value:p.id,label:p.name};
+  }), projectId);
+  var monthI = monthInput(month);
+  var fromI = monthInput(month);
+  var toI = monthInput(monthAdd(month,2));
+  var valueI = numberInput("","0.05","0");
+  var unitNote = el("div","note","");
+  var warnNote = el("div","note","");
+  warnNote.style.color = "var(--danger)";
+
+  var modeWrap = el("div","radio-row");
+  var radioSingle = el("input"); radioSingle.type = "radio"; radioSingle.name = "allocMode"; radioSingle.checked = true;
+  var radioRange = el("input"); radioRange.type = "radio"; radioRange.name = "allocMode";
+  var labS = el("label"); labS.appendChild(radioSingle); labS.appendChild(document.createTextNode("単月"));
+  var labR = el("label"); labR.appendChild(radioRange); labR.appendChild(document.createTextNode("範囲に一括入力"));
+  modeWrap.appendChild(labS); modeWrap.appendChild(labR);
+
+  var grid = el("div","form-grid");
+  grid.appendChild(field("要員",memberI));
+  grid.appendChild(field("案件",projectI));
+  var modeField = field("入力方法",modeWrap,"",true);
+  grid.appendChild(modeField);
+  var monthField = field("対象月",monthI);
+  var fromField = field("開始月",fromI);
+  var toField = field("終了月",toI);
+  fromField.style.display = "none"; toField.style.display = "none";
+  grid.appendChild(monthField);
+  grid.appendChild(fromField);
+  grid.appendChild(toField);
+  var valueField = field("工数（" + unitLabel(state.settings.unit) + "）",valueI,
+    "0にすると削除されます");
+  valueField.appendChild(unitNote);
+  valueField.appendChild(warnNote);
+  grid.appendChild(valueField);
+
+  function refresh(){
+    var isRange = radioRange.checked;
+    monthField.style.display = isRange ? "none" : "";
+    fromField.style.display = isRange ? "" : "none";
+    toField.style.display = isRange ? "" : "none";
+    var cur = getAlloc(state,memberI.value,projectI.value,monthI.value || month);
+    if (!isRange && document.activeElement !== valueI)
+      valueI.value = cur > EPS ? trimNum(toDisplay(cur,state.settings),4) : "";
+    var m = memberById(state,memberI.value), p = projectById(state,projectI.value);
+    var targetMonth = isRange ? fromI.value : monthI.value;
+    var warns = [];
+    if (m && targetMonth && !memberActive(m,targetMonth)) warns.push("要員の参画期間外です");
+    if (p && targetMonth && !projectActive(p,targetMonth)) warns.push("案件期間外です");
+    warnNote.textContent = warns.length ? "⚠ " + warns.join("・") + "（保存はできます）" : "";
+    if (m && targetMonth){
+      var total = memberMonthTotal(state,m.id,targetMonth);
+      unitNote.textContent = fmtMonth(targetMonth) + " の " + m.name + " 合計は現在 " +
+        fmtAlloc(total,state.settings) + unitLabel(state.settings.unit) +
+        "（上限 " + fmtAlloc(capacityMM(m),state.settings) + unitLabel(state.settings.unit) + "）";
+    }
+  }
+  [memberI,projectI,monthI,fromI,toI].forEach(function(i){
+    i.addEventListener("change",refresh);
+  });
+  radioSingle.addEventListener("change",refresh);
+  radioRange.addEventListener("change",refresh);
+
+  var saveBtn = btn("保存","primary","",function(){
+    var raw = valueI.value === "" ? 0 : Number(valueI.value);
+    if (!isFinite(raw) || raw < 0){ toast("工数は0以上の数値で入力してください"); return; }
+    var manMonth = fromDisplay(raw,state.settings);
+    var targets;
+    if (radioRange.checked){
+      if (!isMonthStr(fromI.value) || !isMonthStr(toI.value)){
+        toast("開始月と終了月を入力してください"); return;
+      }
+      if (monthCmp(fromI.value,toI.value) > 0){ toast("開始月が終了月より後です"); return; }
+      targets = [];
+      var curM = fromI.value;
+      while (monthCmp(curM,toI.value) <= 0 && targets.length < 60){
+        targets.push(curM); curM = monthAdd(curM,1);
+      }
+    } else {
+      if (!isMonthStr(monthI.value)){ toast("対象月を入力してください"); return; }
+      targets = [monthI.value];
+    }
+    targets.forEach(function(mm){
+      var k = allocKey(memberI.value,projectI.value,mm);
+      if (manMonth > EPS) state.allocations[k] = Math.round(manMonth*1000000)/1000000;
+      else delete state.allocations[k];
+    });
+    save(); closeModal(); render();
+    toast(targets.length > 1
+      ? targets.length + "か月分に一括入力しました"
+      : (manMonth > EPS ? "アサインを保存しました" : "アサインを削除しました"));
+  });
+  var foot = [btn("キャンセル","","",closeModal), saveBtn];
+  openModal("アサイン編集", grid, foot);
+  refresh();
+  valueI.focus(); valueI.select();
+}
+
+/* ---------- ダウンロード／ファイル読込 ---------- */
+function download(filename, text, mime){
+  var blob = new Blob([text],{type:mime});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+}
+function pickFile(accept, onText){
+  var input = document.createElement("input");
+  input.type = "file"; input.accept = accept;
+  input.style.display = "none";
+  input.addEventListener("change",function(){
+    var file = input.files && input.files[0];
+    input.remove();
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){ onText(__decodeImportText(reader.result), file.name); };
+    reader.onerror = function(){ toast("ファイルを読めませんでした"); };
+    reader.readAsArrayBuffer(file);
+  });
+  document.body.appendChild(input);
+  input.click();
+}
+function stamp(){
+  var d = new Date();
+  return d.getFullYear() + String(d.getMonth()+1).padStart(2,"0") + String(d.getDate()).padStart(2,"0");
+}
+function exportJSON(){
+  var data = clone(state);
+  data.exportedAt = new Date().toISOString();
+  download("kosu-youin-" + stamp() + ".json", JSON.stringify(data,null,2), "application/json");
+  toast("JSONを出力しました");
+}
+function importJSON(){
+  pickFile(".json,application/json",function(text){
+    var next;
+    try { next = normalizeData(JSON.parse(text)); }
+    catch(e){ toast("JSON読込エラー: " + e.message); return; }
+    confirmDialog("現在のデータを置き換えますか？（要員" + next.members.length + "名・案件" +
+      next.projects.length + "件・アサイン" + Object.keys(next.allocations).length + "件）","置き換える")
+    .then(function(ok){
+      if (!ok) return;
+      state = next; expandedMembers = {}; expandedProjects = {};
+      save(); closeModal(); syncControls(); render();
+      toast("JSONを読み込みました");
+    });
+  });
+}
+function exportCSV(){
+  download("kosu-youin-" + stamp() + ".csv", buildCSV(state), "text/csv;charset=utf-8");
+  toast("CSVを出力しました");
+}
+function importCSV(){
+  pickFile(".csv,text/csv",function(text){
+    var data;
+    try { data = parseCSVToData(text); }
+    catch(e){ toast("CSV読込エラー: " + e.message); return; }
+    confirmDialog("現在のデータを置き換えますか？（要員" + data.members.length + "名・案件" +
+      data.projects.length + "件・アサイン" + Object.keys(data.allocations).length + "件）","置き換える")
+    .then(function(ok){
+      if (!ok) return;
+      state.members = data.members;
+      state.projects = data.projects;
+      state.allocations = data.allocations;
+      expandedMembers = {}; expandedProjects = {};
+      save(); closeModal(); syncControls(); render();
+      toast("CSVを読み込みました");
+    });
+  });
+}
+
+/* ---------- 設定モーダル ---------- */
+function settingsModal(){
+  var body = el("div");
+  // 単位・換算基準
+  var sec1 = el("div","settings-sec");
+  sec1.appendChild(el("h3","","単位と換算基準"));
+  var unitI = selectInput([
+    {value:"manMonth",label:"人月"},{value:"manDay",label:"人日"},{value:"hour",label:"時間"}
+  ], state.settings.unit);
+  var daysI = numberInput(state.settings.daysPerMonth,"1","1");
+  var hoursI = numberInput(state.settings.hoursPerDay,"0.5","0.5");
+  var grid = el("div","form-grid");
+  grid.appendChild(field("表示・入力単位",unitI));
+  grid.appendChild(field("標準稼働日数（日／月）",daysI));
+  grid.appendChild(field("時間／日",hoursI));
+  var applyBtn = btn("適用","primary","換算基準を適用",function(){
+    var d = Number(daysI.value), h = Number(hoursI.value);
+    if (!isFinite(d) || d <= 0 || !isFinite(h) || h <= 0){
+      toast("換算基準は正の数値で入力してください"); return;
+    }
+    state.settings.unit = unitI.value;
+    state.settings.daysPerMonth = d;
+    state.settings.hoursPerDay = h;
+    save(); syncControls(); render();
+    toast("単位設定を適用しました（内部データは人月のままです）");
+  });
+  grid.appendChild(field("",applyBtn));
+  sec1.appendChild(grid);
+  sec1.appendChild(el("p","","工数は内部で常に人月で保持します。単位を変えてもデータは変わりません。"));
+  body.appendChild(sec1);
+  // 入出力
+  var sec2 = el("div","settings-sec");
+  sec2.appendChild(el("h3","","バックアップ・入出力"));
+  var row1 = el("div","row");
+  row1.appendChild(btn("JSON出力","","全データ（設定含む）をJSONで保存",exportJSON));
+  row1.appendChild(btn("JSON読込","","JSONバックアップから復元",importJSON));
+  sec2.appendChild(row1);
+  var row2 = el("div","row");
+  row2.appendChild(btn("CSV出力","","アサインと要員・案件属性をCSVで保存（Excel対応）",exportCSV));
+  row2.appendChild(btn("CSV読込","","CSVから復元（現在のデータを置き換え）",importCSV));
+  sec2.appendChild(row2);
+  sec2.appendChild(el("p","","CSVは出力したものをそのまま読み戻せます（要員・案件属性、アサインなしの要員・案件も含む）。読込エラー時は現在のデータを保持します。"));
+  body.appendChild(sec2);
+  // 初期化
+  var sec3 = el("div","settings-sec");
+  sec3.appendChild(el("h3","","初期化"));
+  var row3 = el("div","row");
+  row3.appendChild(btn("サンプルに戻す","","サンプルデータで置き換え",function(){
+    confirmDialog("現在のデータをサンプルデータで置き換えますか？","置き換える").then(function(ok){
+      if (!ok) return;
+      var keepUnit = clone(state.settings);
+      state = sampleState(); state.settings = keepUnit;
+      expandedMembers = {}; expandedProjects = {};
+      save(); closeModal(); syncControls(); render();
+      toast("サンプルデータに戻しました");
+    });
+  }));
+  row3.appendChild(btn("全データ削除","danger","要員・案件・アサインをすべて削除",function(){
+    confirmDialog("要員・案件・アサインをすべて削除しますか？この操作は戻せません。","すべて削除").then(function(ok){
+      if (!ok) return;
+      state.members = []; state.projects = []; state.allocations = {};
+      expandedMembers = {}; expandedProjects = {};
+      save(); closeModal(); syncControls(); render();
+      toast("全データを削除しました");
+    });
+  }));
+  sec3.appendChild(row3);
+  body.appendChild(sec3);
+  openModal("設定", body, [btn("閉じる","primary","",closeModal)]);
+}
+
+/* ---------- 描画・コントロール同期 ---------- */
+function syncControls(){
+  document.querySelectorAll("#tabs button").forEach(function(b){
+    b.classList.toggle("active", b.dataset.tab === state.view.tab);
+  });
+  document.getElementById("unitSelect").value = state.settings.unit;
+  document.getElementById("startMonthInput").value = state.view.startMonth;
+  document.getElementById("spanSelect").value = String(state.view.span);
+  document.getElementById("searchInput").value = state.view.search;
+  document.getElementById("statusFilter").value = state.view.status;
+  // 所属・スキル選択肢を再構築
+  var teams = [], skills = [];
+  state.members.forEach(function(m){
+    if (m.team && teams.indexOf(m.team) < 0) teams.push(m.team);
+    (m.skills||[]).forEach(function(s){ if (skills.indexOf(s) < 0) skills.push(s); });
+  });
+  teams.sort(); skills.sort();
+  var teamSel = document.getElementById("teamFilter");
+  teamSel.textContent = "";
+  var optAll = el("option","","所属：すべて"); optAll.value = ""; teamSel.appendChild(optAll);
+  teams.forEach(function(t){
+    var o = el("option","",t); o.value = t; teamSel.appendChild(o);
+  });
+  teamSel.value = teams.indexOf(state.view.team) >= 0 ? state.view.team : "";
+  state.view.team = teamSel.value;
+  var skillSel = document.getElementById("skillFilter");
+  skillSel.textContent = "";
+  var optAll2 = el("option","","スキル：すべて"); optAll2.value = ""; skillSel.appendChild(optAll2);
+  skills.forEach(function(s){
+    var o = el("option","",s); o.value = s; skillSel.appendChild(o);
+  });
+  skillSel.value = skills.indexOf(state.view.skill) >= 0 ? state.view.skill : "";
+  state.view.skill = skillSel.value;
+  document.getElementById("legend").style.display =
+    state.view.tab === "members" ? "" : "none";
+}
+function render(){
+  syncControls();
+  var main = document.getElementById("main");
+  main.textContent = "";
+  if (state.view.tab === "projects") renderProjectGrid(main);
+  else if (state.view.tab === "summary") renderSummary(main);
+  else renderMemberGrid(main);
+}
+function updateView(patch){
+  Object.assign(state.view, patch);
+  save(); render();
+}
+
+/* ---------- 初期化 ---------- */
+function init(){
+  state = load() || sampleState();
+  save();
+  document.querySelectorAll("#tabs button").forEach(function(b){
+    b.addEventListener("click",function(){ updateView({tab:b.dataset.tab}); });
+  });
+  document.getElementById("unitSelect").addEventListener("change",function(e){
+    state.settings.unit = e.target.value; save(); render();
+  });
+  document.getElementById("addMemberBtn").addEventListener("click",function(){ memberModal(null); });
+  document.getElementById("addProjectBtn").addEventListener("click",function(){ projectModal(null); });
+  document.getElementById("settingsBtn").addEventListener("click",settingsModal);
+  document.getElementById("prevBtn").addEventListener("click",function(){
+    updateView({startMonth:monthAdd(state.view.startMonth,-state.view.span)});
+  });
+  document.getElementById("nextBtn").addEventListener("click",function(){
+    updateView({startMonth:monthAdd(state.view.startMonth,state.view.span)});
+  });
+  document.getElementById("todayBtn").addEventListener("click",function(){
+    updateView({startMonth:monthAdd(curMonth(),-1)});
+  });
+  document.getElementById("startMonthInput").addEventListener("change",function(e){
+    if (isMonthStr(e.target.value)) updateView({startMonth:e.target.value});
+  });
+  document.getElementById("spanSelect").addEventListener("change",function(e){
+    updateView({span:Number(e.target.value)});
+  });
+  document.getElementById("searchInput").addEventListener("input",function(e){
+    state.view.search = e.target.value; save(); render();
+    var input = document.getElementById("searchInput");
+    input.focus();
+    input.setSelectionRange(input.value.length,input.value.length);
+  });
+  document.getElementById("teamFilter").addEventListener("change",function(e){
+    updateView({team:e.target.value});
+  });
+  document.getElementById("skillFilter").addEventListener("change",function(e){
+    updateView({skill:e.target.value});
+  });
+  document.getElementById("statusFilter").addEventListener("change",function(e){
+    updateView({status:e.target.value});
+  });
+  render();
+}
+if (typeof document !== "undefined" && document.getElementById("main")) init();
+
+/* テスト用に純粋関数を公開 */
+return {
+  monthAdd:monthAdd, monthsRange:monthsRange, curMonth:curMonth,
+  toDisplay:toDisplay, fromDisplay:fromDisplay, fmtAlloc:fmtAlloc,
+  memberMonthTotal:memberMonthTotal, projectMonthTotal:projectMonthTotal,
+  projectCumulative:projectCumulative, monthSummary:monthSummary,
+  collectWarnings:collectWarnings, heatClass:heatClass,
+  buildCSV:buildCSV, parseCSVToData:parseCSVToData, parseCSV:parseCSV,
+  normalizeData:normalizeData, sampleState:sampleState, guardFormula:guardFormula
+};
+})();
+</script>
+</body>
+</html>

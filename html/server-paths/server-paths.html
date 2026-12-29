@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>サーバのパス・コマンド管理</title>
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--ink:#1c2733;--muted:#64748b;--line:#dbe2ea;--accent:#2563eb;--accent2:#1d4ed8;--danger:#dc2626;--warn-bg:#fef2f2;--ok:#15803d;--chip:#eef2ff;--code:#0f172a;--code-ink:#e2e8f0}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+header{background:#16283f;color:#fff;padding:18px 20px 14px}
+header h1{margin:0;font-size:22px}
+header p{margin:4px 0 0;color:#b9c8da;font-size:13px}
+.wrap{max-width:1180px;margin:0 auto;padding:16px}
+.toolbar{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.toolbar input[type=search]{flex:1 1 240px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;font-size:15px}
+select,input[type=text],input[type=number],textarea{padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;background:#fff;color:var(--ink);font-family:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:8px 13px;font-size:14px;font-family:inherit}
+button:hover{border-color:var(--accent);color:var(--accent2)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.primary:hover{background:var(--accent2);color:#fff}
+button.danger-btn{color:var(--danger)}
+button.danger-btn:hover{border-color:var(--danger);color:var(--danger)}
+button.icon-only{font-size:18px;padding:6px 12px;line-height:1.2}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.filters label{font-size:13px;color:var(--muted);display:flex;gap:5px;align-items:center}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0 12px}
+.tabs button{border-radius:999px;padding:8px 18px}
+.tabs button.active{background:var(--accent);border-color:var(--accent);color:#fff}
+section h2{font-size:16px;margin:20px 0 10px;color:#334155}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.card.danger-card{border-color:#fca5a5;background:#fffafa}
+.card-head{display:flex;align-items:flex-start;gap:8px}
+.card-head h3{margin:0;font-size:16px;flex:1;word-break:break-all}
+.star{border:none;background:none;font-size:20px;padding:0 2px;color:#cbd5e1;line-height:1}
+.star.on{color:#f59e0b}
+.star:hover{color:#f59e0b}
+.badges{display:flex;flex-wrap:wrap;gap:5px}
+.badge{font-size:11px;background:var(--chip);color:#3730a3;border-radius:999px;padding:2px 9px}
+.badge.env-prod{background:#fee2e2;color:#991b1b}
+.badge.env-ver{background:#fef9c3;color:#854d0e}
+.badge.env-dev{background:#dcfce7;color:#166534}
+.badge.danger-badge{background:var(--danger);color:#fff;font-weight:700}
+.badge.tag{background:#f1f5f9;color:#475569}
+.code{background:var(--code);color:var(--code-ink);border-radius:8px;padding:9px 11px;font-family:Consolas,"Courier New",monospace;font-size:13px;word-break:break-all;white-space:pre-wrap}
+.meta{font-size:13px;color:var(--muted);word-break:break-all}
+.memo{font-size:13px;white-space:pre-wrap;word-break:break-all}
+.note{font-size:12px;color:var(--muted)}
+.warn{font-size:13px;color:var(--danger);background:var(--warn-bg);border:1px solid #fecaca;border-radius:8px;padding:8px 11px}
+.actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+.actions button{padding:6px 11px;font-size:13px}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:28px;text-align:center;color:var(--muted)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.panel h2{margin-top:0}
+.gen-form{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.gen-form label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.gen-row{display:grid;grid-template-columns:170px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.gen-row .label{font-size:13px;font-weight:600;color:#334155}
+@media(max-width:640px){.gen-row{grid-template-columns:1fr auto}.gen-row .label{grid-column:1/-1}}
+.overlay{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto;z-index:50}
+.overlay.open{display:flex}
+.modal{background:#fff;border-radius:14px;max-width:640px;width:100%;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.modal h2{margin:0 0 14px;font-size:18px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:4px}
+.field input[type=text],.field input[type=number],.field select,.field textarea{width:100%}
+.field textarea{min-height:74px;resize:vertical;font-family:inherit}
+.field textarea.mono{font-family:Consolas,"Courier New",monospace}
+.field .help{font-size:12px;color:var(--muted);margin-top:3px}
+.check{display:flex;gap:8px;align-items:center;font-size:14px}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap}
+.settings-group{border-top:1px solid var(--line);padding:14px 0}
+.settings-group h3{margin:0 0 8px;font-size:14px}
+.settings-group .row{display:flex;flex-wrap:wrap;gap:8px}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:#16283f;color:#fff;padding:11px 20px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:100;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:24px 16px 36px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🖥 サーバのパス・コマンド管理</h1>
+  <p>よく使うサーバ接続先・パス・コマンドを登録して、ワンクリックでコピー。データはこのブラウザ内（localStorage）にだけ保存されます。</p>
+</header>
+<div class="wrap">
+  <div class="toolbar">
+    <input type="search" id="search" placeholder="🔍 サーバ・パス・コマンドを横断検索（名前・ホスト・パス・タグ・メモ）" aria-label="横断検索">
+    <button type="button" class="primary" data-add="server">＋ サーバ</button>
+    <button type="button" class="primary" data-add="path">＋ パス</button>
+    <button type="button" class="primary" data-add="command">＋ コマンド</button>
+    <button type="button" id="bulkBtn">一括取込</button>
+    <button type="button" class="icon-only" id="settingsBtn" title="設定（入出力・カテゴリ・初期化）" aria-label="設定">⚙</button>
+  </div>
+  <div class="filters">
+    <label>環境
+      <select id="filterEnv"><option value="">すべて</option><option>本番</option><option>検証</option><option>開発</option></select>
+    </label>
+    <label>カテゴリ
+      <select id="filterCategory"><option value="">すべて</option></select>
+    </label>
+    <label>タグ
+      <select id="filterTag"><option value="">すべて</option></select>
+    </label>
+    <label><input type="checkbox" id="filterFav"> ★のみ</label>
+    <label>並び順
+      <select id="sortSel">
+        <option value="freq">よく使う順（コピー回数）</option>
+        <option value="recent">最近使った順</option>
+        <option value="name">名前順</option>
+        <option value="updated">更新順</option>
+      </select>
+    </label>
+    <span class="note" id="countNote"></span>
+  </div>
+
+  <nav class="tabs" id="tabs">
+    <button type="button" data-tab="all" class="active">すべて</button>
+    <button type="button" data-tab="server">サーバ</button>
+    <button type="button" data-tab="path">パス</button>
+    <button type="button" data-tab="command">コマンド</button>
+    <button type="button" data-tab="generator">⚡ コマンド生成</button>
+  </nav>
+
+  <main id="main"></main>
+</div>
+<footer>⚠ パスワードはこのツールに保存しないでください（パスワード欄は意図的にありません）。危険なコマンドには ⚠ が付きます。コピー前に内容を確認してください。</footer>
+
+<div class="overlay" id="overlay"><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
+<input type="file" id="fileInput" accept=".json,.csv,.txt" style="display:none">
+<div id="toast" role="status"></div>
+
+<script>/* SJIS自動判定(2026-12-28追加): 取込ファイルの文字コードを自動判定する */
+function __decodeImportText(buf){var b=new Uint8Array(buf);if(b.length>=3&&b[0]===0xEF&&b[1]===0xBB&&b[2]===0xBF)return new TextDecoder("utf-8").decode(b.subarray(3));if(b.length>=2&&b[0]===0xFF&&b[1]===0xFE)return new TextDecoder("utf-16le").decode(b.subarray(2));if(b.length>=2&&b[0]===0xFE&&b[1]===0xFF)return new TextDecoder("utf-16be").decode(b.subarray(2));try{return new TextDecoder("utf-8",{fatal:true}).decode(b);}catch(e){return new TextDecoder("shift_jis").decode(b);}}
+</script>
+<script>
+"use strict";
+/* ================= 純粋関数（Nodeテスト対象） ================= */
+function detectPathType(p){
+  var s=String(p==null?"":p).trim();
+  if(!s) return "unknown";
+  if(/^\\\\/.test(s)) return "unc";                       /* \\server\share */
+  if(/^[A-Za-z]:[\\/]/.test(s)||/^[A-Za-z]:$/.test(s)) return "windows";
+  if(s.charAt(0)==="/") return "unix";
+  if(s.indexOf("\\")>=0) return "windows";
+  return "unix";
+}
+function quoteUnix(s){
+  s=String(s);
+  if(/^[A-Za-z0-9_\-\.\/:@%+=,]+$/.test(s)) return s;
+  return "'"+s.replace(/'/g,"'\\''")+"'";
+}
+function quoteWin(s){
+  s=String(s);
+  if(/^[A-Za-z0-9_\-\.\\:]+$/.test(s)) return s;
+  return '"'+s.replace(/"/g,'""')+'"';
+}
+function cdCommand(pathStr){
+  var s=String(pathStr==null?"":pathStr).trim();
+  var t=detectPathType(s);
+  if(t==="unc") return "pushd "+quoteWin(s);
+  if(t==="windows") return "cd /d "+quoteWin(s);
+  return "cd "+quoteUnix(s);
+}
+function hostPart(server){
+  if(!server) return "";
+  var host=String(server.hostname||"").trim();
+  var user=String(server.user||"").trim();
+  return user? user+"@"+host : host;
+}
+function sshCommand(server){
+  if(!server||!server.hostname) return "";
+  var port=parseInt(server.port,10);
+  var cmd="ssh ";
+  if(port&&port!==22) cmd+="-p "+port+" ";
+  return cmd+hostPart(server);
+}
+function sftpCommand(server){
+  if(!server||!server.hostname) return "";
+  var port=parseInt(server.port,10);
+  var cmd="sftp ";
+  if(port&&port!==22) cmd+="-P "+port+" ";
+  return cmd+hostPart(server);
+}
+function scpCommand(server,remotePath,localPath,direction){
+  if(!server||!server.hostname||!remotePath) return "";
+  var port=parseInt(server.port,10);
+  var opt=(port&&port!==22)? "-P "+port+" " : "";
+  var remote=hostPart(server)+":"+remotePath;
+  var local=localPath||".";
+  if(direction==="upload") return "scp "+opt+quoteUnix(local)+" "+remote;
+  return "scp "+opt+remote+" "+quoteUnix(local);
+}
+function extractPlaceholders(template){
+  var seen={},out=[],m,re=/\{([A-Za-z0-9_]+)\}/g;
+  var s=String(template||"");
+  while((m=re.exec(s))!==null){ if(!seen[m[1]]){seen[m[1]]=1;out.push(m[1]);} }
+  return out;
+}
+function fillPlaceholders(template,values){
+  values=values||{};
+  return String(template||"").replace(/\{([A-Za-z0-9_]+)\}/g,function(all,key){
+    return Object.prototype.hasOwnProperty.call(values,key)&&values[key]!==""&&values[key]!=null
+      ? String(values[key]) : all;
+  });
+}
+var DANGER_PATTERNS=[
+  /\brm\b/,/\bkill(all)?\b/,/\bshutdown\b/,/\breboot\b/,/\bhalt\b/,/\bpoweroff\b/,
+  /\binit\s+[06]\b/,/\bmkfs\b/,/\bdd\b/,/\bformat\b/,/\bdel\b/,/\brd\s+\/s/i,
+  /\bdrop\s+(table|database|user|index)\b/i,/\btruncate\s+table\b/i,
+  /\bdelete\s+from\b/i,/\bchmod\s+(-R\s+)?777\b/,/\bchown\s+-R\b/,
+  /:\s*\(\s*\)\s*\{/,/\bmv\s+\/\s/,/\b>\s*\/dev\/(sd|hd|nvme)/
+];
+function detectDanger(cmd){
+  var s=String(cmd||"");
+  for(var i=0;i<DANGER_PATTERNS.length;i++){ if(DANGER_PATTERNS[i].test(s)) return true; }
+  return false;
+}
+function todayStr(d){
+  d=d||new Date();
+  function z(n){return (n<10?"0":"")+n;}
+  return d.getFullYear()+z(d.getMonth()+1)+z(d.getDate());
+}
+function generateCommands(server,pathObj,localPath){
+  var out=[];
+  var pathStr=pathObj? String(pathObj.path||"").trim() : "";
+  var type=pathStr? detectPathType(pathStr) : "unix";
+  var isWinPath=(type==="windows"||type==="unc");
+  if(server&&server.hostname){
+    out.push({label:"SSH接続",cmd:sshCommand(server)});
+    out.push({label:"SFTP接続",cmd:sftpCommand(server)});
+    if(pathStr&&!isWinPath){
+      out.push({label:"SCP ダウンロード",cmd:scpCommand(server,pathStr,localPath||".","download")});
+      out.push({label:"SCP アップロード",cmd:scpCommand(server,pathStr,localPath||".","upload")});
+    }
+  }
+  if(pathStr){
+    out.push({label:"パスそのもの",cmd:pathStr});
+    out.push({label:"cd（移動）",cmd:cdCommand(pathStr)});
+    if(isWinPath){
+      out.push({label:"dir（一覧）",cmd:"dir "+quoteWin(pathStr)});
+    }else{
+      out.push({label:"ls -l（一覧）",cmd:"ls -l "+quoteUnix(pathStr)});
+      var isLog=(pathObj&&pathObj.category==="ログ")||/\.log($|\.)/i.test(pathStr);
+      if(isLog) out.push({label:"tail -f（ログ追跡）",cmd:"tail -f "+quoteUnix(pathStr)});
+      else out.push({label:"tail -f（ログ追跡）",cmd:"tail -f "+quoteUnix(pathStr.replace(/\/?$/,"/"))+"*.log"});
+    }
+  }
+  if(server){
+    if(server.os==="AIX") out.push({label:"df -g（空き容量・AIX）",cmd:"df -g"});
+    else if(server.os==="Windows") out.push({label:"ドライブ空き容量",cmd:"wmic logicaldisk get caption,freespace,size"});
+    else out.push({label:"df -h（空き容量）",cmd:"df -h"});
+    if(server.os==="AIX") out.push({label:"errpt（エラー確認）",cmd:"errpt -a | head -n 100"});
+    if(server.os!=="Windows") out.push({label:"ps（プロセス確認）",cmd:"ps -ef | head -n 50"});
+  }
+  return out;
+}
+/* ---- CSV ---- */
+var CSV_COLUMNS=["type","id","name","hostname","environment","os","user","port","path","command","category","serverId","pathId","tags","favorite","danger","memo","copyCount","lastUsedAt","updatedAt"];
+function csvEscape(v){
+  var s=String(v==null?"":v);
+  return /[",\n\r]/.test(s)? '"'+s.replace(/"/g,'""')+'"' : s;
+}
+function entityToRow(type,e){
+  return {type:type,id:e.id||"",name:e.name||e.title||"",hostname:e.hostname||"",
+    environment:e.environment||"",os:e.os||"",user:e.user||"",port:e.port||"",
+    path:e.path||"",command:e.command||"",category:e.category||"",
+    serverId:e.serverId||"",pathId:e.pathId||"",
+    tags:(e.tags||[]).join("|"),favorite:e.favorite?"1":"0",danger:e.danger?"1":"0",
+    memo:e.memo||"",copyCount:e.copyCount||0,lastUsedAt:e.lastUsedAt||"",updatedAt:e.updatedAt||""};
+}
+function toCSV(data){
+  var lines=[CSV_COLUMNS.join(",")];
+  (data.pathCategories||[]).forEach(function(c){lines.push(CSV_COLUMNS.map(function(k){return csvEscape(k==="type"?"pathCategory":k==="name"?c:"");}).join(","));});
+  (data.commandCategories||[]).forEach(function(c){lines.push(CSV_COLUMNS.map(function(k){return csvEscape(k==="type"?"commandCategory":k==="name"?c:"");}).join(","));});
+  (data.servers||[]).forEach(function(e){var r=entityToRow("server",e);lines.push(CSV_COLUMNS.map(function(k){return csvEscape(r[k]);}).join(","));});
+  (data.paths||[]).forEach(function(e){var r=entityToRow("path",e);lines.push(CSV_COLUMNS.map(function(k){return csvEscape(r[k]);}).join(","));});
+  (data.commands||[]).forEach(function(e){var r=entityToRow("command",e);lines.push(CSV_COLUMNS.map(function(k){return csvEscape(r[k]);}).join(","));});
+  return lines.join("\r\n")+"\r\n";
+}
+function parseCSV(text){
+  var rows=[],row=[],field="",inQ=false,i,c;
+  var s=String(text||"").replace(/^\uFEFF/,"");
+  for(i=0;i<s.length;i++){
+    c=s.charAt(i);
+    if(inQ){
+      if(c==='"'){ if(s.charAt(i+1)==='"'){field+='"';i++;} else inQ=false; }
+      else field+=c;
+    }else if(c==='"'){ inQ=true; }
+    else if(c===","){ row.push(field);field=""; }
+    else if(c==="\n"||c==="\r"){
+      if(c==="\r"&&s.charAt(i+1)==="\n") i++;
+      row.push(field);field="";
+      if(row.length>1||row[0]!=="") rows.push(row);
+      row=[];
+    }else field+=c;
+  }
+  if(field!==""||row.length){ row.push(field); if(row.length>1||row[0]!=="") rows.push(row); }
+  return rows;
+}
+function fromCSV(text){
+  var rows=parseCSV(text);
+  if(!rows.length) throw new Error("CSVが空です");
+  var head=rows[0].map(function(h){return h.trim();});
+  if(head.indexOf("type")<0||head.indexOf("name")<0) throw new Error("CSVの見出し行（type,name,...）が見つかりません");
+  var data={servers:[],paths:[],commands:[],pathCategories:[],commandCategories:[]};
+  for(var i=1;i<rows.length;i++){
+    var o={};
+    head.forEach(function(h,idx){o[h]=rows[i][idx]==null?"":rows[i][idx];});
+    if(o.type==="pathCategory"){ if(o.name) data.pathCategories.push(o.name); continue; }
+    if(o.type==="commandCategory"){ if(o.name) data.commandCategories.push(o.name); continue; }
+    var base={id:o.id||"",tags:o.tags?o.tags.split("|").filter(Boolean):[],
+      favorite:o.favorite==="1",memo:o.memo||"",copyCount:parseInt(o.copyCount,10)||0,
+      lastUsedAt:o.lastUsedAt||"",updatedAt:o.updatedAt||""};
+    if(o.type==="server"){
+      data.servers.push(Object.assign(base,{name:o.name,hostname:o.hostname,environment:o.environment||"開発",os:o.os||"Linux",user:o.user,port:o.port}));
+    }else if(o.type==="path"){
+      data.paths.push(Object.assign(base,{title:o.name,path:o.path,category:o.category,serverId:o.serverId}));
+    }else if(o.type==="command"){
+      data.commands.push(Object.assign(base,{title:o.name,command:o.command,category:o.category,serverId:o.serverId,pathId:o.pathId,danger:o.danger==="1"||detectDanger(o.command)}));
+    }
+  }
+  return data;
+}
+function toMarkdown(data){
+  var L=["# サーバのパス・コマンド一覧",""];
+  function tags(e){return (e.tags&&e.tags.length)?" `"+e.tags.join("` `")+"`":"";}
+  L.push("## サーバ","");
+  (data.servers||[]).forEach(function(s){
+    L.push("### "+(s.favorite?"★ ":"")+s.name+tags(s));
+    L.push("- ホスト: `"+(s.hostname||"")+"` / 環境: "+(s.environment||"")+" / OS: "+(s.os||"")+(s.user?" / ユーザ: "+s.user:"")+(s.port?" / ポート: "+s.port:""));
+    if(s.hostname) L.push("- SSH: `"+sshCommand(s)+"`");
+    if(s.memo) L.push("- メモ: "+s.memo.replace(/\n/g," "));
+    L.push("");
+  });
+  L.push("## パス","");
+  (data.paths||[]).forEach(function(p){
+    L.push("### "+(p.favorite?"★ ":"")+p.title+tags(p));
+    L.push("- パス: `"+p.path+"`"+(p.category?" / カテゴリ: "+p.category:""));
+    L.push("- cd: `"+cdCommand(p.path)+"`");
+    if(p.memo) L.push("- メモ: "+p.memo.replace(/\n/g," "));
+    L.push("");
+  });
+  L.push("## コマンド","");
+  (data.commands||[]).forEach(function(c){
+    L.push("### "+(c.favorite?"★ ":"")+(c.danger?"⚠ ":"")+c.title+tags(c));
+    L.push("```",""+c.command,"```");
+    if(c.memo) L.push("- メモ: "+c.memo.replace(/\n/g," "));
+    L.push("");
+  });
+  return L.join("\n");
+}
+function titleFromPath(p){
+  var s=String(p||"").trim().replace(/[\\/]+$/,"");
+  var parts=s.split(/[\\/]/).filter(Boolean);
+  return parts.length? parts[parts.length-1] : s;
+}
+if(typeof module!=="undefined"&&module.exports){
+  module.exports={detectPathType:detectPathType,cdCommand:cdCommand,sshCommand:sshCommand,
+    sftpCommand:sftpCommand,scpCommand:scpCommand,extractPlaceholders:extractPlaceholders,
+    fillPlaceholders:fillPlaceholders,detectDanger:detectDanger,generateCommands:generateCommands,
+    toCSV:toCSV,fromCSV:fromCSV,parseCSV:parseCSV,toMarkdown:toMarkdown,titleFromPath:titleFromPath,todayStr:todayStr};
+}
+
+/* ================= アプリ本体 ================= */
+if(typeof document!=="undefined"){
+var STORAGE_KEY="server-paths-v1";
+var ENVS=["本番","検証","開発"];
+var OSES=["AIX","Linux","Windows"];
+function uid(){return "id"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+function nowISO(){return new Date().toISOString();}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function parseTags(s){return String(s||"").split(/[,、\s]+/).map(function(t){return t.trim();}).filter(Boolean);}
+
+function sampleData(){
+  var t=nowISO();
+  var s1={id:"sample-srv1",name:"【サンプル】本番AIXサーバ",hostname:"aix-prod.example.local",environment:"本番",os:"AIX",user:"appuser",port:"22",memo:"サンプルです。実際のホスト名に書き換えてください。パスワードは保存しないこと。",tags:["サンプル","AIX"],favorite:true,copyCount:0,lastUsedAt:"",updatedAt:t};
+  var s2={id:"sample-srv2",name:"【サンプル】検証Linuxサーバ",hostname:"linux-ver.example.local",environment:"検証",os:"Linux",user:"devuser",port:"2222",memo:"サンプルです。",tags:["サンプル"],favorite:false,copyCount:0,lastUsedAt:"",updatedAt:t};
+  return {
+    servers:[s1,s2],
+    paths:[
+      {id:"sample-path1",title:"【サンプル】アプリログ",path:"/var/log/app/app.log",category:"ログ",serverId:s1.id,memo:"サンプル。tail -f で追跡。",tags:["サンプル","ログ"],favorite:true,copyCount:0,lastUsedAt:"",updatedAt:t},
+      {id:"sample-path2",title:"【サンプル】JP1ジョブ定義",path:"/opt/jp1/jobdef",category:"設定",serverId:s1.id,memo:"サンプル。JP1のジョブ定義置き場の例。",tags:["サンプル","JP1"],favorite:false,copyCount:0,lastUsedAt:"",updatedAt:t},
+      {id:"sample-path3",title:"【サンプル】Windows共有フォルダ",path:"\\\\fileserver\\share\\project",category:"共有フォルダ",serverId:"",memo:"サンプル。コピーしてエクスプローラのアドレスバーに貼り付け。",tags:["サンプル","共有"],favorite:false,copyCount:0,lastUsedAt:"",updatedAt:t},
+      {id:"sample-path4",title:"【サンプル】作業フォルダ（Windows）",path:"C:\\work\\project",category:"作業",serverId:"",memo:"サンプル。",tags:["サンプル"],favorite:false,copyCount:0,lastUsedAt:"",updatedAt:t}
+    ],
+    commands:[
+      {id:"sample-cmd1",title:"【サンプル】errptで直近エラーを確認",command:"errpt -a | head -n 100",category:"障害調査",serverId:s1.id,pathId:"",memo:"AIXのエラーログ確認。",tags:["サンプル","AIX"],favorite:true,danger:false,copyCount:0,lastUsedAt:"",updatedAt:t},
+      {id:"sample-cmd2",title:"【サンプル】ログを追跡",command:"tail -f {path}",category:"ログ確認",serverId:s1.id,pathId:"sample-path1",memo:"{path} は連携パスから自動で入ります。",tags:["サンプル","ログ"],favorite:false,danger:false,copyCount:0,lastUsedAt:"",updatedAt:t},
+      {id:"sample-cmd3",title:"【サンプル】プロセス確認",command:"ps -ef | grep {keyword}",category:"運用",serverId:"",pathId:"",memo:"{keyword} に探したいプロセス名を入力。",tags:["サンプル"],favorite:false,danger:false,copyCount:0,lastUsedAt:"",updatedAt:t},
+      {id:"sample-cmd4",title:"【サンプル】ディスク空き容量（AIX）",command:"df -g",category:"運用",serverId:s1.id,pathId:"",memo:"AIXは df -g（GB表示）。",tags:["サンプル","AIX"],favorite:false,danger:false,copyCount:0,lastUsedAt:"",updatedAt:t},
+      {id:"sample-cmd5",title:"【サンプル】日付付きでログを退避",command:"cp {path} {path}.{date}",category:"運用",serverId:"",pathId:"sample-path1",memo:"{date} は今日の日付（YYYYMMDD）が自動で入ります。",tags:["サンプル"],favorite:false,danger:false,copyCount:0,lastUsedAt:"",updatedAt:t}
+    ],
+    pathCategories:["ログ","バッチ","設定","データ","作業","共有フォルダ","その他"],
+    commandCategories:["運用","ログ確認","障害調査","バッチ","DB","その他"]
+  };
+}
+function normalize(d){
+  d=d||{};
+  var out={servers:d.servers||[],paths:d.paths||[],commands:d.commands||[],
+    pathCategories:(d.pathCategories&&d.pathCategories.length)?d.pathCategories:["ログ","バッチ","設定","データ","作業","共有フォルダ","その他"],
+    commandCategories:(d.commandCategories&&d.commandCategories.length)?d.commandCategories:["運用","ログ確認","障害調査","バッチ","DB","その他"]};
+  ["servers","paths","commands"].forEach(function(k){
+    out[k].forEach(function(e){
+      if(!e.id)e.id=uid();
+      if(!Array.isArray(e.tags))e.tags=parseTags(e.tags);
+      e.favorite=!!e.favorite; e.copyCount=e.copyCount||0;
+      e.lastUsedAt=e.lastUsedAt||""; e.updatedAt=e.updatedAt||"";
+      e.memo=e.memo||"";
+    });
+  });
+  out.commands.forEach(function(c){c.danger=!!c.danger||detectDanger(c.command);});
+  return out;
+}
+function load(){
+  try{
+    var raw=localStorage.getItem(STORAGE_KEY);
+    if(raw) return normalize(JSON.parse(raw));
+  }catch(e){}
+  var d=sampleData(); save(d); return d;
+}
+function save(d){ try{localStorage.setItem(STORAGE_KEY,JSON.stringify(d||data));}catch(e){toast("保存に失敗しました（容量不足の可能性）");} }
+var data=load();
+var state={tab:"all",query:"",env:"",category:"",tag:"",favOnly:false,sort:"freq",genServerId:"",genPathId:"",genLocal:"."};
+
+var $=function(id){return document.getElementById(id);};
+var mainEl=$("main"),overlay=$("overlay"),modalEl=$("modal");
+var toastTimer=null;
+function toast(msg){
+  var el=$("toast"); el.textContent=msg; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(function(){el.classList.remove("show");},2600);
+}
+function serverById(id){return data.servers.filter(function(s){return s.id===id;})[0]||null;}
+function pathById(id){return data.paths.filter(function(p){return p.id===id;})[0]||null;}
+function listOf(type){return type==="server"?data.servers:type==="path"?data.paths:data.commands;}
+function nameOf(type,e){return type==="server"?e.name:e.title;}
+
+function copyText(text,entity){
+  function done(){
+    if(entity){entity.copyCount=(entity.copyCount||0)+1;entity.lastUsedAt=nowISO();save();}
+    toast("コピーしました: "+(text.length>60?text.slice(0,60)+"…":text));
+    render();
+  }
+  function fallback(){
+    var ta=document.createElement("textarea");
+    ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.select();
+    try{document.execCommand("copy");done();}
+    catch(e){toast("コピーできませんでした。手動で選択してください");}
+    document.body.removeChild(ta);
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done,fallback);
+  }else fallback();
+}
+
+/* ---------- フィルタ・並び替え ---------- */
+function entityEnv(type,e){
+  if(type==="server")return e.environment||"";
+  var s=serverById(e.serverId); return s?s.environment||"":"";
+}
+function matches(type,e){
+  if(state.favOnly&&!e.favorite)return false;
+  if(state.env&&entityEnv(type,e)!==state.env)return false;
+  if(state.category&&(e.category||"")!==state.category)return false;
+  if(state.tag&&(e.tags||[]).indexOf(state.tag)<0)return false;
+  if(state.query){
+    var hay=JSON.stringify(e).toLowerCase();
+    var linked=serverById(e.serverId);
+    if(linked)hay+=" "+JSON.stringify(linked).toLowerCase();
+    var q=state.query.toLowerCase();
+    if(q.split(/\s+/).some(function(w){return w&&hay.indexOf(w)<0;}))return false;
+  }
+  return true;
+}
+function sorted(type,list){
+  var arr=list.slice();
+  arr.sort(function(a,b){
+    if(state.sort==="name")return String(nameOf(type,a)||"").localeCompare(String(nameOf(type,b)||""),"ja");
+    if(state.sort==="recent")return String(b.lastUsedAt||"").localeCompare(String(a.lastUsedAt||""));
+    if(state.sort==="updated")return String(b.updatedAt||"").localeCompare(String(a.updatedAt||""));
+    var d=(b.copyCount||0)-(a.copyCount||0);
+    if(d)return d;
+    return String(b.lastUsedAt||"").localeCompare(String(a.lastUsedAt||""));
+  });
+  return arr;
+}
+function refreshFilterOptions(){
+  var cats={},tags={};
+  data.paths.concat(data.commands).forEach(function(e){if(e.category)cats[e.category]=1;});
+  data.servers.concat(data.paths,data.commands).forEach(function(e){(e.tags||[]).forEach(function(t){tags[t]=1;});});
+  function fill(sel,values,current){
+    sel.innerHTML='<option value="">すべて</option>'+values.sort().map(function(v){
+      return '<option'+(v===current?" selected":"")+">"+esc(v)+"</option>";}).join("");
+    sel.value=values.indexOf(current)>=0?current:"";
+  }
+  fill($("filterCategory"),Object.keys(cats),state.category);
+  fill($("filterTag"),Object.keys(tags),state.tag);
+  state.category=$("filterCategory").value; state.tag=$("filterTag").value;
+}
+
+/* ---------- カード描画 ---------- */
+function badgesHtml(type,e){
+  var b=[];
+  if(type==="server"){
+    var cls=e.environment==="本番"?"env-prod":e.environment==="検証"?"env-ver":"env-dev";
+    b.push('<span class="badge '+cls+'">'+esc(e.environment||"")+"</span>");
+    if(e.os)b.push('<span class="badge">'+esc(e.os)+"</span>");
+  }
+  if(e.category)b.push('<span class="badge">'+esc(e.category)+"</span>");
+  if(type==="path"){
+    var t=detectPathType(e.path);
+    b.push('<span class="badge">'+(t==="unc"?"UNC":t==="windows"?"Windowsパス":"Unixパス")+"</span>");
+  }
+  if(type==="command"&&e.danger)b.push('<span class="badge danger-badge">⚠ 危険</span>');
+  (e.tags||[]).forEach(function(t){b.push('<span class="badge tag">#'+esc(t)+"</span>");});
+  return b.length?'<div class="badges">'+b.join("")+"</div>":"";
+}
+function usageHtml(e){
+  if(!e.copyCount)return "";
+  var d=e.lastUsedAt?new Date(e.lastUsedAt):null;
+  var when=d&&!isNaN(d)?" / 最終 "+d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate():"";
+  return '<div class="note">コピー '+e.copyCount+"回"+when+"</div>";
+}
+function cardHtml(type,e){
+  var head='<div class="card-head"><h3>'+esc(nameOf(type,e))+'</h3>'+
+    '<button type="button" class="star'+(e.favorite?" on":"")+'" data-act="star" data-type="'+type+'" data-id="'+esc(e.id)+'" title="お気に入り" aria-label="お気に入り切替">'+(e.favorite?"★":"☆")+"</button></div>";
+  var body="",acts=[];
+  function btn(act,label,extra){return '<button type="button" data-act="'+act+'" data-type="'+type+'" data-id="'+esc(e.id)+'"'+(extra||"")+">"+label+"</button>";}
+  if(type==="server"){
+    body='<div class="code">'+esc(hostPart(e)||e.hostname||"")+(e.port&&String(e.port)!=="22"?" :"+esc(e.port):"")+"</div>"+
+      '<div class="meta">ホスト: '+esc(e.hostname||"")+(e.user?" / ユーザ: "+esc(e.user):"")+(e.port?" / ポート: "+esc(e.port):"")+"</div>";
+    acts.push(btn("copy-host","ホスト名をコピー"));
+    acts.push(btn("copy-ssh","sshをコピー"));
+    acts.push(btn("copy-sftp","sftpをコピー"));
+    acts.push(btn("gen-server","⚡生成に使う"));
+  }else if(type==="path"){
+    var srv=serverById(e.serverId);
+    body='<div class="code">'+esc(e.path)+"</div>"+
+      (srv?'<div class="meta">サーバ: '+esc(srv.name)+"（"+esc(srv.hostname||"")+"）</div>":"")+
+      (detectPathType(e.path)!=="unix"?'<div class="note">📁 コピーしてエクスプローラのアドレスバーに貼り付けると開けます（ブラウザからは直接開けません）</div>':"");
+    acts.push(btn("copy-path","パスをコピー"));
+    acts.push(btn("copy-cd","cdをコピー"));
+    acts.push(btn("gen-path","⚡生成に使う"));
+  }else{
+    var srv2=serverById(e.serverId),pth=pathById(e.pathId);
+    var ph=extractPlaceholders(e.command);
+    body='<div class="code">'+esc(e.command)+"</div>"+
+      (e.danger?'<div class="warn">⚠ 破壊的な操作を含む可能性があります。実行前に必ず内容を確認してください。</div>':"")+
+      (srv2||pth?'<div class="meta">'+(srv2?"サーバ: "+esc(srv2.name)+" ":"")+(pth?"パス: "+esc(pth.title):"")+"</div>":"")+
+      (ph.length?'<div class="note">プレースホルダ: '+ph.map(function(p){return "{"+esc(p)+"}";}).join(" ")+"</div>":"");
+    if(ph.length)acts.push(btn("fill","値を入れてコピー"));
+    acts.push(btn("copy-cmd","そのままコピー"));
+  }
+  if(e.memo)body+='<div class="memo">'+esc(e.memo)+"</div>";
+  body+=usageHtml(e);
+  acts.push(btn("edit","編集"),btn("dup","複製"),btn("del","削除",' class="danger-btn"'));
+  return '<article class="card'+(type==="command"&&e.danger?" danger-card":"")+'">'+head+badgesHtml(type,e)+body+
+    '<div class="actions">'+acts.join("")+"</div></article>";
+}
+function sectionHtml(title,type){
+  var list=sorted(type,listOf(type).filter(function(e){return matches(type,e);}));
+  if(!list.length)return "";
+  return "<section><h2>"+esc(title)+"（"+list.length+"）</h2><div class=\"grid\">"+
+    list.map(function(e){return cardHtml(type,e);}).join("")+"</div></section>";
+}
+function generatorHtml(){
+  var srvOpts='<option value="">（サーバ未選択）</option>'+data.servers.map(function(s){
+    return '<option value="'+esc(s.id)+'"'+(s.id===state.genServerId?" selected":"")+">"+esc(s.name)+"（"+esc(s.hostname||"")+"）</option>";}).join("");
+  var pathOpts='<option value="">（パス未選択）</option>'+data.paths.map(function(p){
+    return '<option value="'+esc(p.id)+'"'+(p.id===state.genPathId?" selected":"")+">"+esc(p.title)+" — "+esc(p.path)+"</option>";}).join("");
+  var srv=serverById(state.genServerId),pth=pathById(state.genPathId);
+  var cmds=generateCommands(srv,pth,state.genLocal||".");
+  var rows=cmds.length?cmds.map(function(c,i){
+    return '<div class="gen-row"><div class="label">'+esc(c.label)+'</div><div class="code">'+esc(c.cmd)+
+      '</div><button type="button" data-gen-copy="'+i+'">コピー</button></div>';
+  }).join(""):'<div class="empty">サーバかパスを選ぶと、使えるコマンドがここに並びます。</div>';
+  var winNote=pth&&detectPathType(pth.path)!=="unix"
+    ?'<div class="note" style="margin-top:10px">📁 Windows / UNCパスは、コピーしてエクスプローラのアドレスバーに貼り付けると開けます。</div>':"";
+  return '<div class="panel"><h2>⚡ コマンド生成</h2>'+
+    '<p class="note">サーバとパスを選ぶだけで ssh / scp / sftp / cd / ls / tail / df などを組み立てます。</p>'+
+    '<div class="gen-form">'+
+    '<label>サーバ<select id="genServer">'+srvOpts+"</select></label>"+
+    '<label>パス<select id="genPath">'+pathOpts+"</select></label>"+
+    '<label>ローカル側パス（scp用）<input type="text" id="genLocal" value="'+esc(state.genLocal||".")+'"></label>'+
+    "</div>"+rows+winNote+"</div>";
+}
+function render(){
+  refreshFilterOptions();
+  document.querySelectorAll("#tabs button").forEach(function(b){
+    b.classList.toggle("active",b.getAttribute("data-tab")===state.tab);
+  });
+  var total=data.servers.length+data.paths.length+data.commands.length;
+  $("countNote").textContent="全"+total+"件（サーバ"+data.servers.length+" / パス"+data.paths.length+" / コマンド"+data.commands.length+"）";
+  if(state.tab==="generator"){ mainEl.innerHTML=generatorHtml(); bindGenerator(); return; }
+  var html="";
+  if(state.tab==="all"||state.tab==="server")html+=sectionHtml("🖥 サーバ","server");
+  if(state.tab==="all"||state.tab==="path")html+=sectionHtml("📁 パス","path");
+  if(state.tab==="all"||state.tab==="command")html+=sectionHtml("⌨ コマンド","command");
+  if(!html)html='<div class="empty">条件に合う項目がありません。検索・フィルタを変えるか、上の「＋」ボタンから追加してください。</div>';
+  mainEl.innerHTML=html;
+}
+function bindGenerator(){
+  var gs=$("genServer"),gp=$("genPath"),gl=$("genLocal");
+  if(gs)gs.addEventListener("change",function(){state.genServerId=gs.value;render();});
+  if(gp)gp.addEventListener("change",function(){
+    state.genPathId=gp.value;
+    var p=pathById(gp.value);
+    if(p&&p.serverId&&!state.genServerId)state.genServerId=p.serverId;
+    render();
+  });
+  if(gl)gl.addEventListener("change",function(){state.genLocal=gl.value;render();});
+}
+
+/* ---------- モーダル共通 ---------- */
+function openModal(html){modalEl.innerHTML=html;overlay.classList.add("open");
+  var f=modalEl.querySelector("input,select,textarea"); if(f)f.focus();}
+function closeModal(){overlay.classList.remove("open");modalEl.innerHTML="";}
+overlay.addEventListener("click",function(ev){if(ev.target===overlay)closeModal();});
+document.addEventListener("keydown",function(ev){if(ev.key==="Escape")closeModal();});
+
+/* ---------- 編集フォーム ---------- */
+function optionsHtml(values,current,emptyLabel){
+  var h=emptyLabel!=null?'<option value="">'+esc(emptyLabel)+"</option>":"";
+  return h+values.map(function(v){
+    var val=typeof v==="string"?v:v.value,lab=typeof v==="string"?v:v.label;
+    return '<option value="'+esc(val)+'"'+(String(val)===String(current==null?"":current)?" selected":"")+">"+esc(lab)+"</option>";
+  }).join("");
+}
+function fieldHtml(f,e){
+  var v=e?e[f.key]:"";
+  if(f.type==="checkbox"){
+    return '<div class="field"><label class="check"><input type="checkbox" name="'+f.key+'"'+(v?" checked":"")+"> "+esc(f.label)+"</label>"+
+      (f.help?'<div class="help">'+esc(f.help)+"</div>":"")+"</div>";
+  }
+  var control="";
+  if(f.type==="select"){
+    control='<select name="'+f.key+'">'+optionsHtml(f.options(),v,f.emptyLabel)+"</select>";
+  }else if(f.type==="textarea"){
+    control='<textarea name="'+f.key+'"'+(f.mono?' class="mono"':"")+' placeholder="'+esc(f.placeholder||"")+'">'+esc(v||"")+"</textarea>";
+  }else{
+    control='<input type="'+(f.type||"text")+'" name="'+f.key+'" value="'+esc(v==null?"":v)+'" placeholder="'+esc(f.placeholder||"")+'"'+(f.list?' list="'+f.list+'"':"")+">";
+  }
+  return '<div class="field"><label>'+esc(f.label)+(f.required?" *":"")+"</label>"+control+
+    (f.help?'<div class="help">'+esc(f.help)+"</div>":"")+"</div>";
+}
+function formDefs(type){
+  var serverOpts=function(){return data.servers.map(function(s){return {value:s.id,label:s.name+"（"+(s.hostname||"")+"）"};});};
+  var pathOpts=function(){return data.paths.map(function(p){return {value:p.id,label:p.title+" — "+p.path};});};
+  var common=[
+    {key:"tagsText",label:"タグ（カンマ区切り）",placeholder:"例: 本番, JP1, ログ"},
+    {key:"memo",label:"メモ",type:"textarea"},
+    {key:"favorite",label:"★ お気に入り",type:"checkbox"}
+  ];
+  if(type==="server")return [
+    {key:"name",label:"サーバ名",required:true,placeholder:"例: 本番AIXサーバ1"},
+    {key:"hostname",label:"ホスト名 / IPアドレス",required:true,placeholder:"例: aix-prod01 / 10.0.0.10"},
+    {key:"environment",label:"環境",type:"select",options:function(){return ENVS;}},
+    {key:"os",label:"OS",type:"select",options:function(){return OSES;}},
+    {key:"user",label:"ユーザ名",placeholder:"例: appuser",help:"⚠ パスワードは保存しないでください（このツールにパスワード欄はありません）。"},
+    {key:"port",label:"ポート",type:"number",placeholder:"22"}
+  ].concat(common);
+  if(type==="path")return [
+    {key:"title",label:"タイトル",required:true,placeholder:"例: アプリログ"},
+    {key:"path",label:"パス",required:true,placeholder:"例: /var/log/app/app.log または \\\\fileserver\\share",help:"Unix / Windows（C:\\...）/ UNC（\\\\サーバ\\共有）を自動判定します。"},
+    {key:"serverId",label:"連携サーバ（任意）",type:"select",options:serverOpts,emptyLabel:"（なし）"},
+    {key:"category",label:"用途カテゴリ",list:"pathCatList",placeholder:"例: ログ",help:"自由入力できます。候補は⚙設定で編集できます。"}
+  ].concat(common);
+  return [
+    {key:"title",label:"タイトル",required:true,placeholder:"例: ログを追跡"},
+    {key:"command",label:"コマンド（{host} {user} {path} {date} などのプレースホルダ可）",type:"textarea",mono:true,required:true,
+      placeholder:"例: tail -f {path}",help:"{host}{user}は連携サーバ、{path}は連携パス、{date}は今日（YYYYMMDD）から自動で入ります。その他 {keyword} などはコピー時に入力できます。"},
+    {key:"category",label:"カテゴリ",list:"cmdCatList",placeholder:"例: ログ確認"},
+    {key:"serverId",label:"連携サーバ（任意）",type:"select",options:serverOpts,emptyLabel:"（なし）"},
+    {key:"pathId",label:"連携パス（任意）",type:"select",options:pathOpts,emptyLabel:"（なし）"},
+    {key:"danger",label:"⚠ 危険なコマンドとして扱う",type:"checkbox",help:"rm / kill / shutdown などは自動でも⚠が付きます。"}
+  ].concat(common);
+}
+var TYPE_LABEL={server:"サーバ",path:"パス",command:"コマンド"};
+function openEdit(type,id){
+  var e=id?listOf(type).filter(function(x){return x.id===id;})[0]:null;
+  var view=e?Object.assign({},e,{tagsText:(e.tags||[]).join(", ")}):{environment:"開発",os:"Linux",port:"22",category:"",tagsText:""};
+  var defs=formDefs(type);
+  openModal("<h2>"+(e?"編集":"追加")+"："+TYPE_LABEL[type]+"</h2>"+
+    '<datalist id="pathCatList">'+data.pathCategories.map(function(c){return '<option value="'+esc(c)+'">';}).join("")+"</datalist>"+
+    '<datalist id="cmdCatList">'+data.commandCategories.map(function(c){return '<option value="'+esc(c)+'">';}).join("")+"</datalist>"+
+    defs.map(function(f){return fieldHtml(f,view);}).join("")+
+    '<div class="modal-actions"><button type="button" id="mCancel">キャンセル</button>'+
+    '<button type="button" class="primary" id="mSave">保存</button></div>');
+  $("mCancel").addEventListener("click",closeModal);
+  $("mSave").addEventListener("click",function(){
+    var vals={};
+    defs.forEach(function(f){
+      var el=modalEl.querySelector('[name="'+f.key+'"]');
+      vals[f.key]=f.type==="checkbox"?el.checked:el.value.trim();
+    });
+    var missing=defs.filter(function(f){return f.required&&!vals[f.key];});
+    if(missing.length){toast("必須項目を入力してください: "+missing.map(function(f){return f.label;}).join("、"));return;}
+    vals.tags=parseTags(vals.tagsText); delete vals.tagsText;
+    if(type==="command")vals.danger=!!vals.danger||detectDanger(vals.command);
+    if(e){Object.assign(e,vals,{updatedAt:nowISO()});}
+    else{listOf(type).push(Object.assign({id:uid(),copyCount:0,lastUsedAt:"",updatedAt:nowISO()},vals));}
+    /* 新カテゴリを候補に追加 */
+    if(type==="path"&&vals.category&&data.pathCategories.indexOf(vals.category)<0)data.pathCategories.push(vals.category);
+    if(type==="command"&&vals.category&&data.commandCategories.indexOf(vals.category)<0)data.commandCategories.push(vals.category);
+    save();closeModal();render();toast("保存しました");
+  });
+}
+
+/* ---------- プレースホルダ入力 ---------- */
+function openFill(cmd){
+  var srv=serverById(cmd.serverId),pth=pathById(cmd.pathId);
+  var defaults={host:srv?srv.hostname||"":"",user:srv?srv.user||"":"",
+    path:pth?pth.path:"",date:todayStr(),today:todayStr(),
+    port:srv?srv.port||"":"",server:srv?srv.name:""};
+  var phs=extractPlaceholders(cmd.command);
+  openModal("<h2>値を入れてコピー："+esc(cmd.title)+"</h2>"+
+    (cmd.danger?'<div class="warn" style="margin-bottom:12px">⚠ 危険なコマンドです。内容を確認してから実行してください。</div>':"")+
+    phs.map(function(p){
+      return '<div class="field"><label>{'+esc(p)+'}</label><input type="text" data-ph="'+esc(p)+'" value="'+esc(defaults[p]||"")+'"></div>';
+    }).join("")+
+    '<div class="field"><label>プレビュー</label><div class="code" id="fillPreview"></div></div>'+
+    '<div class="modal-actions"><button type="button" id="mCancel">キャンセル</button>'+
+    '<button type="button" class="primary" id="mCopy">コピー</button></div>');
+  function current(){
+    var vals={};
+    modalEl.querySelectorAll("[data-ph]").forEach(function(el){vals[el.getAttribute("data-ph")]=el.value;});
+    return fillPlaceholders(cmd.command,vals);
+  }
+  function upd(){$("fillPreview").textContent=current();}
+  modalEl.querySelectorAll("[data-ph]").forEach(function(el){el.addEventListener("input",upd);});
+  upd();
+  $("mCancel").addEventListener("click",closeModal);
+  $("mCopy").addEventListener("click",function(){var t=current();closeModal();copyText(t,cmd);});
+}
+
+/* ---------- 一括取込 ---------- */
+function openBulk(){
+  openModal("<h2>一括取込（貼り付け）</h2>"+
+    '<p class="note">1行に1件貼り付けてください。パス一覧・コマンド一覧をまとめて登録できます。タイトルは自動で付けます（後から編集可）。</p>'+
+    '<div class="field"><label>種類</label><select id="bulkType"><option value="path">パス</option><option value="command">コマンド</option></select></div>'+
+    '<div class="field"><label>カテゴリ（任意）</label><input type="text" id="bulkCat" placeholder="例: ログ"></div>'+
+    '<div class="field"><label>連携サーバ（任意）</label><select id="bulkServer">'+
+      optionsHtml(data.servers.map(function(s){return {value:s.id,label:s.name};}),"","（なし）")+"</select></div>"+
+    '<div class="field"><label>貼り付け</label><textarea id="bulkText" class="mono" style="min-height:160px" placeholder="/var/log/app/app.log&#10;/opt/jp1/jobdef&#10;\\\\fileserver\\share\\project"></textarea></div>'+
+    '<div class="modal-actions"><button type="button" id="mCancel">キャンセル</button>'+
+    '<button type="button" class="primary" id="mImport">取り込む</button></div>');
+  $("mCancel").addEventListener("click",closeModal);
+  $("mImport").addEventListener("click",function(){
+    var type=$("bulkType").value,cat=$("bulkCat").value.trim(),srvId=$("bulkServer").value;
+    var lines=$("bulkText").value.split(/\r?\n/).map(function(l){return l.trim();}).filter(Boolean);
+    if(!lines.length){toast("貼り付け内容が空です");return;}
+    lines.forEach(function(line){
+      if(type==="path"){
+        data.paths.push({id:uid(),title:titleFromPath(line)||line,path:line,category:cat,serverId:srvId,memo:"",tags:[],favorite:false,copyCount:0,lastUsedAt:"",updatedAt:nowISO()});
+      }else{
+        data.commands.push({id:uid(),title:line.length>40?line.slice(0,40)+"…":line,command:line,category:cat,serverId:srvId,pathId:"",memo:"",tags:[],favorite:false,danger:detectDanger(line),copyCount:0,lastUsedAt:"",updatedAt:nowISO()});
+      }
+    });
+    if(cat){
+      var cats=type==="path"?data.pathCategories:data.commandCategories;
+      if(cats.indexOf(cat)<0)cats.push(cat);
+    }
+    save();closeModal();state.tab=type;render();toast(lines.length+"件を取り込みました");
+  });
+}
+
+/* ---------- 設定（⚙） ---------- */
+function download(filename,text,mime){
+  var blob=new Blob(["\uFEFF"+text],{type:(mime||"text/plain")+";charset=utf-8"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download=filename;
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);
+}
+var importMode="json";
+function openSettings(){
+  openModal("<h2>⚙ 設定</h2>"+
+    '<div class="settings-group"><h3>エクスポート</h3><div class="row">'+
+    '<button type="button" id="expJson">JSON出力</button>'+
+    '<button type="button" id="expCsv">CSV出力</button>'+
+    '<button type="button" id="expMd">Markdown出力</button></div>'+
+    '<p class="note">JSON / CSV はこのツールへ再取込できます（往復可）。Markdownは共有・ドキュメント用です。</p></div>'+
+    '<div class="settings-group"><h3>インポート（現在のデータを置き換えます）</h3><div class="row">'+
+    '<button type="button" id="impJson">JSON読込</button>'+
+    '<button type="button" id="impCsv">CSV読込</button></div></div>'+
+    '<div class="settings-group"><h3>カテゴリ編集（1行に1つ）</h3>'+
+    '<div class="field"><label>パスの用途カテゴリ</label><textarea id="pathCats">'+esc(data.pathCategories.join("\n"))+"</textarea></div>"+
+    '<div class="field"><label>コマンドのカテゴリ</label><textarea id="cmdCats">'+esc(data.commandCategories.join("\n"))+"</textarea></div>"+
+    '<div class="row"><button type="button" id="saveCats">カテゴリを保存</button></div></div>'+
+    '<div class="settings-group"><h3>初期化</h3><div class="row">'+
+    '<button type="button" class="danger-btn" id="resetSample">サンプルデータに戻す</button></div>'+
+    '<p class="note">現在の登録はすべて消えます。必要なら先にJSON出力でバックアップしてください。</p></div>'+
+    '<div class="modal-actions"><button type="button" id="mClose">閉じる</button></div>');
+  $("mClose").addEventListener("click",closeModal);
+  $("expJson").addEventListener("click",function(){download("server-paths.json",JSON.stringify(data,null,2),"application/json");});
+  $("expCsv").addEventListener("click",function(){download("server-paths.csv",toCSV(data),"text/csv");});
+  $("expMd").addEventListener("click",function(){download("server-paths.md",toMarkdown(data),"text/markdown");});
+  $("impJson").addEventListener("click",function(){importMode="json";$("fileInput").click();});
+  $("impCsv").addEventListener("click",function(){importMode="csv";$("fileInput").click();});
+  $("saveCats").addEventListener("click",function(){
+    function lines(id){return $(id).value.split(/\r?\n/).map(function(s){return s.trim();}).filter(Boolean);}
+    var p=lines("pathCats"),c=lines("cmdCats");
+    if(!p.length||!c.length){toast("カテゴリは1つ以上必要です");return;}
+    data.pathCategories=p;data.commandCategories=c;save();render();toast("カテゴリを保存しました");
+  });
+  $("resetSample").addEventListener("click",function(){
+    if(!confirm("現在の登録をすべて消して、サンプルデータに戻しますか？"))return;
+    data=sampleData();save();closeModal();render();toast("サンプルデータに戻しました");
+  });
+}
+$("fileInput").addEventListener("change",function(ev){
+  var file=ev.target.files[0]; ev.target.value="";
+  if(!file)return;
+  var reader=new FileReader();
+  reader.onload=function(){
+    try{
+      var text=__decodeImportText(reader.result);
+      var imported=importMode==="csv"?fromCSV(text):JSON.parse(text);
+      var nd=normalize(imported);
+      if(!confirm("読み込んだ内容（サーバ"+nd.servers.length+" / パス"+nd.paths.length+" / コマンド"+nd.commands.length+"）で現在のデータを置き換えますか？"))return;
+      data=nd;save();closeModal();render();toast("取り込みました");
+    }catch(e){toast("読み込めませんでした: "+e.message);}
+  };
+  reader.readAsArrayBuffer(file);
+});
+
+/* ---------- イベント ---------- */
+document.querySelectorAll("[data-add]").forEach(function(b){
+  b.addEventListener("click",function(){openEdit(b.getAttribute("data-add"),null);});
+});
+$("bulkBtn").addEventListener("click",openBulk);
+$("settingsBtn").addEventListener("click",openSettings);
+$("search").addEventListener("input",function(ev){state.query=ev.target.value.trim();render();});
+$("filterEnv").addEventListener("change",function(ev){state.env=ev.target.value;render();});
+$("filterCategory").addEventListener("change",function(ev){state.category=ev.target.value;render();});
+$("filterTag").addEventListener("change",function(ev){state.tag=ev.target.value;render();});
+$("filterFav").addEventListener("change",function(ev){state.favOnly=ev.target.checked;render();});
+$("sortSel").addEventListener("change",function(ev){state.sort=ev.target.value;render();});
+$("tabs").addEventListener("click",function(ev){
+  var b=ev.target.closest("[data-tab]"); if(!b)return;
+  state.tab=b.getAttribute("data-tab"); render();
+});
+mainEl.addEventListener("click",function(ev){
+  var genBtn=ev.target.closest("[data-gen-copy]");
+  if(genBtn){
+    var srv=serverById(state.genServerId),pth=pathById(state.genPathId);
+    var cmds=generateCommands(srv,pth,state.genLocal||".");
+    var c=cmds[parseInt(genBtn.getAttribute("data-gen-copy"),10)];
+    if(c)copyText(c.cmd,pth||srv);
+    return;
+  }
+  var b=ev.target.closest("[data-act]"); if(!b)return;
+  var type=b.getAttribute("data-type"),id=b.getAttribute("data-id"),act=b.getAttribute("data-act");
+  var e=listOf(type).filter(function(x){return x.id===id;})[0];
+  if(!e)return;
+  if(act==="star"){e.favorite=!e.favorite;save();render();}
+  else if(act==="edit"){openEdit(type,id);}
+  else if(act==="dup"){
+    var copy=JSON.parse(JSON.stringify(e));
+    copy.id=uid();copy.copyCount=0;copy.lastUsedAt="";copy.updatedAt=nowISO();
+    if(type==="server")copy.name=e.name+" のコピー";else copy.title=e.title+" のコピー";
+    listOf(type).push(copy);save();render();toast("複製しました");
+  }
+  else if(act==="del"){
+    if(!confirm("「"+nameOf(type,e)+"」を削除しますか？"))return;
+    var list=listOf(type),idx=list.indexOf(e);
+    if(idx>=0)list.splice(idx,1);
+    save();render();toast("削除しました");
+  }
+  else if(act==="copy-host"){copyText(e.hostname||"",e);}
+  else if(act==="copy-ssh"){copyText(sshCommand(e),e);}
+  else if(act==="copy-sftp"){copyText(sftpCommand(e),e);}
+  else if(act==="copy-path"){copyText(e.path,e);}
+  else if(act==="copy-cd"){copyText(cdCommand(e.path),e);}
+  else if(act==="copy-cmd"){
+    if(e.danger&&!confirm("⚠ 危険なコマンドです。コピーしますか？\n\n"+e.command))return;
+    copyText(e.command,e);
+  }
+  else if(act==="fill"){openFill(e);}
+  else if(act==="gen-server"){state.genServerId=e.id;state.tab="generator";render();}
+  else if(act==="gen-path"){
+    state.genPathId=e.id;
+    if(e.serverId)state.genServerId=e.serverId;
+    state.tab="generator";render();
+  }
+});
+render();
+}
+</script>
+</body>
+</html>

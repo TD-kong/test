@@ -1,0 +1,2 @@
+# 追加インストールは不要です (Python 標準ライブラリのみで動作します)
+# No third-party packages required. Python 3.10+ standard library only.

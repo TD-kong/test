@@ -1,0 +1,1479 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ブックマーク管理</title>
+<style>
+:root{--bg:#f4f5f7;--surface:#fff;--text:#1c2330;--muted:#667085;--border:#d9dee7;--accent:#2563eb;--accent2:#1d4ed8;--danger:#c62828;--chip:#eef2ff;--hover:#eef3ff;--star:#f59e0b}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;border:1px solid var(--border);background:var(--surface);border-radius:6px;padding:5px 10px;color:var(--text)}
+button:hover{background:var(--hover)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.primary:hover{background:var(--accent2)}
+button.danger{color:var(--danger);border-color:#efb3b3}
+button.small{padding:2px 7px;font-size:12px}
+button.icon-only{width:34px;height:34px;padding:0;font-size:18px;line-height:1}
+input[type=text],input[type=url],input[type=search],select,textarea{border:1px solid var(--border);border-radius:6px;padding:6px 8px;background:#fff;color:var(--text)}
+header{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--border);padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+header h1{font-size:17px;margin:0 4px 0 0;white-space:nowrap}
+#stats{color:var(--muted);font-size:12px;white-space:nowrap}
+#search{flex:1 1 220px;min-width:160px}
+.layout{display:flex;align-items:flex-start}
+aside{width:252px;flex:0 0 252px;position:sticky;top:53px;max-height:calc(100vh - 53px);overflow:auto;padding:10px;border-right:1px solid var(--border);background:var(--surface)}
+aside h2{font-size:12px;color:var(--muted);margin:14px 0 6px;letter-spacing:.04em}
+aside h2:first-child{margin-top:0}
+.side-row{display:flex;align-items:center;gap:5px;padding:4px 6px;border-radius:6px;cursor:pointer;min-height:28px}
+.side-row:hover{background:var(--hover)}
+.side-row.active{background:var(--chip);font-weight:600}
+.side-row .grow{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.count{color:var(--muted);font-size:12px;background:#eef0f4;border-radius:99px;padding:0 7px}
+.tag-dot{width:10px;height:10px;border-radius:50%;flex:0 0 10px}
+.tag-actions{display:none;gap:2px}
+.side-row:hover .tag-actions{display:flex}
+.tag-actions button{padding:0 5px;font-size:11px;line-height:20px}
+.folder-children{margin-left:14px;border-left:1px solid var(--border);padding-left:4px}
+.folder-toggle{width:20px;padding:0;border:none;background:none}
+main{flex:1;min-width:0;padding:10px 12px 40px}
+#bulkBar{display:none;flex-wrap:wrap;gap:6px;align-items:center;background:#fff7e6;border:1px solid #f2d492;border-radius:8px;padding:8px;margin-bottom:10px}
+#bulkBar.show{display:flex}
+#bulkBar input{width:150px}
+#resultInfo{color:var(--muted);font-size:12px;margin:2px 0 8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bm-list{display:flex;flex-direction:column;gap:6px}
+.bm-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 10px;display:flex;gap:9px;align-items:flex-start}
+.bm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.bm-grid .bm-card{flex-direction:column}
+.bm-main{flex:1;min-width:0}
+.bm-title{font-weight:600;color:var(--accent2);text-decoration:none;word-break:break-all}
+.bm-title:hover{text-decoration:underline}
+.bm-url{color:var(--muted);font-size:12px;word-break:break-all}
+.bm-meta{color:var(--muted);font-size:12px;margin-top:3px;display:flex;flex-wrap:wrap;gap:8px}
+.bm-note{font-size:12px;margin-top:3px;white-space:pre-wrap;word-break:break-word}
+.avatar{width:30px;height:30px;border-radius:8px;flex:0 0 30px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:contain;background:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.chip{border-radius:99px;padding:1px 8px;font-size:12px;color:#fff;cursor:pointer;border:none}
+.chip.off{opacity:.45}
+.badge{display:inline-block;border-radius:4px;padding:0 6px;font-size:11px;background:#fde8e8;color:var(--danger);border:1px solid #f3b8b8}
+.badge.folder{background:#eef0f4;color:var(--muted);border-color:var(--border)}
+.star{border:none;background:none;font-size:18px;padding:0 2px;color:#c4cbd6}
+.star.on{color:var(--star)}
+.bm-actions{display:flex;gap:4px;flex-wrap:wrap}
+.empty{background:var(--surface);border:1px dashed var(--border);border-radius:10px;padding:24px;line-height:1.8}
+.empty h2{margin-top:0;font-size:16px}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(20,26,38,.45);z-index:50;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px}
+.modal-overlay.show{display:flex}
+.modal{background:var(--surface);border-radius:12px;max-width:640px;width:100%;padding:18px 20px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.modal h2{margin:0 0 12px;font-size:16px}
+.modal .row{margin-bottom:10px}
+.modal label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+.modal input[type=text],.modal input[type=url],.modal textarea,.modal select{width:100%}
+.modal textarea{min-height:64px}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap}
+.hint{font-size:12px;color:var(--muted);line-height:1.6}
+.check-row{display:flex;gap:7px;align-items:flex-start;margin:8px 0;line-height:1.5}
+.check-row input{margin-top:3px}
+.settings-section{border-top:1px solid var(--border);padding:12px 0}
+.settings-section:first-of-type{border-top:none;padding-top:0}
+.settings-section h3{font-size:13px;margin:0 0 8px}
+.btn-row{display:flex;flex-wrap:wrap;gap:6px}
+.help-steps{line-height:1.8;font-size:13px}
+.help-steps b{display:inline-block;min-width:76px}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1c2330;color:#fff;padding:9px 16px;border-radius:8px;display:none;z-index:99;max-width:90vw}
+.mode-toggle{display:flex;gap:0}
+.mode-toggle button{border-radius:0}
+.mode-toggle button:first-child{border-radius:6px 0 0 6px}
+.mode-toggle button:last-child{border-radius:0 6px 6px 0}
+.mode-toggle button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+@media(max-width:760px){
+  aside{width:176px;flex-basis:176px;top:101px;max-height:calc(100vh - 101px)}
+  header h1{font-size:15px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>🔖 ブックマーク管理</h1>
+  <span id="stats"></span>
+  <input type="search" id="search" placeholder="検索（タイトル・URL・メモ・タグ）" aria-label="検索">
+  <select id="sortSelect" aria-label="並び順">
+    <option value="added_desc">追加日（新しい順）</option>
+    <option value="added_asc">追加日（古い順）</option>
+    <option value="title">タイトル順</option>
+    <option value="domain">ドメイン順</option>
+    <option value="opens">開いた回数順</option>
+  </select>
+  <div class="mode-toggle" role="group" aria-label="表示切替">
+    <button id="viewListBtn" type="button">リスト</button>
+    <button id="viewGridBtn" type="button">カード</button>
+  </div>
+  <button id="addBtn" type="button" class="primary">＋ 追加</button>
+  <button id="helpBtn" type="button" class="icon-only" aria-label="ヘルプ・インポート方法" title="ヘルプ・インポート方法">?</button>
+  <button id="settingsBtn" type="button" class="icon-only" aria-label="設定" title="設定">⚙</button>
+</header>
+
+<div class="layout">
+  <aside id="sidebar"></aside>
+  <main>
+    <div id="bulkBar">
+      <b id="bulkCount"></b>
+      <input type="text" id="bulkTagInput" placeholder="タグ名">
+      <button id="bulkAddTagBtn" type="button">タグ追加</button>
+      <button id="bulkRemoveTagBtn" type="button">タグ削除</button>
+      <input type="text" id="bulkFolderInput" placeholder="フォルダ（例: 仕事/資料）">
+      <button id="bulkFolderBtn" type="button">フォルダ設定</button>
+      <button id="bulkDeleteBtn" type="button" class="danger">一括削除</button>
+      <button id="bulkClearBtn" type="button">選択解除</button>
+    </div>
+    <div id="resultInfo"></div>
+    <div id="bookmarkArea"></div>
+  </main>
+</div>
+
+<!-- 編集・追加モーダル -->
+<div class="modal-overlay" id="editOverlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+    <h2 id="editTitle">ブックマーク追加</h2>
+    <div class="row"><label for="editUrl">URL（必須）</label><input type="url" id="editUrl" placeholder="https://example.com/page"></div>
+    <div class="row"><label for="editTitleInput">タイトル（空欄ならホスト名になります）</label><input type="text" id="editTitleInput">
+      <div class="hint">オフラインのため、ページのタイトルを自動取得することはできません。必要に応じて手入力してください。</div></div>
+    <div class="row"><label for="editFolder">フォルダ（/ 区切り、空欄可）</label><input type="text" id="editFolder" placeholder="例: 仕事/資料"></div>
+    <div class="row"><label for="editTags">タグ（カンマ区切り、複数可）</label><input type="text" id="editTags" placeholder="例: 仕事, あとで読む">
+      <div class="hint">候補をクリックで付け外しできます:</div><div class="chips" id="tagSuggestions"></div></div>
+    <div class="row"><label for="editNote">メモ</label><textarea id="editNote"></textarea></div>
+    <label class="check-row"><input type="checkbox" id="editFavorite"> お気に入り（★）</label>
+    <div class="modal-actions">
+      <button type="button" id="editCancelBtn">キャンセル</button>
+      <button type="button" id="editSaveBtn" class="primary">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 設定モーダル -->
+<div class="modal-overlay" id="settingsOverlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <h2 id="settingsTitle">⚙ 設定</h2>
+    <div class="settings-section">
+      <h3>インポート</h3>
+      <div class="btn-row">
+        <button type="button" id="importPickBtn" class="primary">ファイルを選んでインポート</button>
+        <button type="button" id="settingsHelpBtn">ブラウザからの書き出し方</button>
+      </div>
+      <input type="file" id="importFile" accept=".html,.htm,.json,.csv" hidden>
+      <p class="hint">対応形式: ブラウザ書き出しHTML（Chrome / Edge / Firefox / Safari）、このツールのJSON、CSV。取り込む前にプレビューで件数と重複の扱いを確認できます。</p>
+    </div>
+    <div class="settings-section">
+      <h3>エクスポート</h3>
+      <div class="btn-row">
+        <button type="button" id="exportNetscapeFolderBtn">HTML（フォルダ構造）</button>
+        <button type="button" id="exportNetscapeTagBtn">HTML（タグ別フォルダ）</button>
+        <button type="button" id="exportJsonBtn">JSONバックアップ</button>
+        <button type="button" id="exportCsvBtn">CSV</button>
+      </div>
+      <p class="hint">HTMLはブラウザへ再インポートできる形式です。タグ別では複数タグのブックマークが各タグフォルダに重複して入ります。</p>
+    </div>
+    <div class="settings-section">
+      <h3>ファビコン</h3>
+      <label class="check-row"><input type="checkbox" id="faviconExternalToggle">
+        <span>サイトの /favicon.ico を読み込む（<b>外部通信が発生します</b>）<br>
+        <span class="hint">初期状態はOFFで、外部通信なしにドメイン頭文字のアイコンを表示します。インポート時に取り込めたアイコン（約10KB以下）はOFFでも表示されます。</span></span></label>
+    </div>
+    <div class="settings-section">
+      <h3>データ</h3>
+      <div class="btn-row">
+        <button type="button" id="loadSampleBtn">サンプルを読み込む</button>
+        <button type="button" id="resetBtn" class="danger">全データを削除（初期化）</button>
+      </div>
+      <p class="hint">データはこのブラウザの localStorage に自動保存されます。ブラウザのデータ消去で失われるため、ときどきJSONバックアップを書き出してください。</p>
+    </div>
+    <div class="modal-actions"><button type="button" id="settingsCloseBtn">閉じる</button></div>
+  </div>
+</div>
+
+<!-- インポートプレビューモーダル -->
+<div class="modal-overlay" id="importOverlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="importTitle">
+    <h2 id="importTitle">インポートの確認</h2>
+    <div id="importSummary" class="help-steps"></div>
+    <div class="settings-section">
+      <h3>重複URLの扱い</h3>
+      <label class="check-row"><input type="radio" name="dupMode" value="skip" checked> スキップする（既存を残す）</label>
+      <label class="check-row"><input type="radio" name="dupMode" value="all"> すべて取り込む（重複も追加）</label>
+      <label class="check-row"><input type="radio" name="dupMode" value="merge"> タグを統合して既存を残す（メモ・フォルダは空欄のときだけ補完）</label>
+    </div>
+    <div class="settings-section">
+      <h3>自動タグ付け</h3>
+      <label class="check-row"><input type="checkbox" id="autoTagFolder" checked> フォルダ名からタグを付ける</label>
+      <label class="check-row"><input type="checkbox" id="autoTagDomain"> ドメインからタグを付ける（例: example.com）</label>
+    </div>
+    <div class="modal-actions">
+      <button type="button" id="importCancelBtn">キャンセル</button>
+      <button type="button" id="importApplyBtn" class="primary">インポート実行</button>
+    </div>
+  </div>
+</div>
+
+<!-- ヘルプモーダル -->
+<div class="modal-overlay" id="helpOverlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <h2 id="helpTitle">使い方・ブラウザからの書き出し</h2>
+    <div class="help-steps">
+      <p>まず使っているブラウザでブックマークをHTMLに書き出し、⚙設定 →「ファイルを選んでインポート」でそのファイルを取り込んでください。フォルダ階層はフォルダとして残り、フォルダ名から自動でタグも付けられます。</p>
+      <p><b>Chrome</b> 右上「⋮」→ ブックマークとリスト → ブックマーク マネージャ → 右上「⋮」→ ブックマークをエクスポート</p>
+      <p><b>Edge</b> 右上「…」→ お気に入り → 右上「…」→ お気に入りのエクスポート</p>
+      <p><b>Firefox</b> 右上「≡」→ ブックマーク → ブックマークを管理 → 「インポートとバックアップ」→ HTMLとしてエクスポート</p>
+      <p><b>Safari</b> メニューバー「ファイル」→「書き出す」→「ブックマーク」（Mac）</p>
+      <p>タグは左側の一覧からクリックで絞り込み（複数選択はAND/OR切替可）。タグ名の横のボタンで名前変更・統合・削除ができます。一覧のチェックボックスで複数選択すると、タグの一括追加・削除、フォルダ設定、一括削除ができます。</p>
+    </div>
+    <div class="modal-actions">
+      <button type="button" id="helpImportBtn" class="primary">インポートする</button>
+      <button type="button" id="helpCloseBtn">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- タグ操作モーダル -->
+<div class="modal-overlay" id="tagOverlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="tagActionTitle">
+    <h2 id="tagActionTitle">タグ操作</h2>
+    <div id="tagActionBody"></div>
+    <div class="modal-actions">
+      <button type="button" id="tagActionCancelBtn">キャンセル</button>
+      <button type="button" id="tagActionApplyBtn" class="primary">実行</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+
+<script>/* SJIS自動判定(2026-12-28追加): 取込ファイルの文字コードを自動判定する */
+function __decodeImportText(buf){var b=new Uint8Array(buf);if(b.length>=3&&b[0]===0xEF&&b[1]===0xBB&&b[2]===0xBF)return new TextDecoder("utf-8").decode(b.subarray(3));if(b.length>=2&&b[0]===0xFF&&b[1]===0xFE)return new TextDecoder("utf-16le").decode(b.subarray(2));if(b.length>=2&&b[0]===0xFE&&b[1]===0xFF)return new TextDecoder("utf-16be").decode(b.subarray(2));try{return new TextDecoder("utf-8",{fatal:true}).decode(b);}catch(e){return new TextDecoder("shift_jis").decode(b);}}
+</script>
+<script>
+"use strict";
+/* ================= PURE FUNCTIONS START =================
+   DOM・localStorageに依存しない純粋関数群（Nodeテストで抽出して検証する）。
+   parseNetscapeHTML のみ、DOMParser があればそれを使い、無ければ文字列パーサに落ちる。 */
+
+function escapeHtml(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function decodeEntities(s) {
+  return String(s == null ? "" : s)
+    .replace(/&#x([0-9a-fA-F]+);/g, function (m, h) { return String.fromCodePoint(parseInt(h, 16)); })
+    .replace(/&#(\d+);/g, function (m, d) { return String.fromCodePoint(parseInt(d, 10)); })
+    .replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#39;/g, "'")
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&");
+}
+
+var TAG_PALETTE = ["#2563eb","#7c3aed","#db2777","#dc2626","#ea580c","#ca8a04","#16a34a","#0891b2","#4f46e5","#9333ea","#0d9488","#b45309"];
+function hashColor(str) {
+  var h = 0, s = String(str || "");
+  for (var i = 0; i < s.length; i++) { h = ((h << 5) - h + s.charCodeAt(i)) | 0; }
+  return TAG_PALETTE[Math.abs(h) % TAG_PALETTE.length];
+}
+
+function domainOf(url) {
+  try { return new URL(url).hostname.replace(/^www\./, ""); } catch (e) { return ""; }
+}
+
+function isValidBookmarkUrl(url) {
+  try {
+    var u = new URL(String(url || "").trim());
+    return u.protocol === "http:" || u.protocol === "https:";
+  } catch (e) { return false; }
+}
+
+function normalizeUrlKey(url) {
+  try {
+    var u = new URL(String(url || "").trim());
+    var path = u.pathname.replace(/\/+$/, "");
+    return (u.protocol + "//" + u.hostname.toLowerCase() + (u.port ? ":" + u.port : "") + path + u.search + u.hash).toLowerCase();
+  } catch (e) { return String(url || "").trim().toLowerCase(); }
+}
+
+function normalizeTags(tags) {
+  var seen = {}, out = [];
+  (tags || []).forEach(function (t) {
+    var v = String(t || "").trim();
+    if (v && !seen[v]) { seen[v] = true; out.push(v); }
+  });
+  return out;
+}
+
+function parseTagInput(text) {
+  return normalizeTags(String(text || "").split(/[,、\n]/));
+}
+
+function folderParts(folder) {
+  return String(folder || "").split("/").map(function (s) { return s.trim(); }).filter(Boolean);
+}
+
+function autoTagsFor(bookmark, opts) {
+  var tags = (bookmark.tags || []).slice();
+  if (opts && opts.folder) tags = tags.concat(folderParts(bookmark.folder));
+  if (opts && opts.domain) { var d = domainOf(bookmark.url); if (d) tags.push(d); }
+  return normalizeTags(tags);
+}
+
+var ICON_MAX_LEN = 10240; // 約10KB。これを超えるICON data URIは保持しない
+
+function makeBookmark(raw) {
+  var icon = raw.icon || "";
+  var stripped = false;
+  if (icon && icon.length > ICON_MAX_LEN) { icon = ""; stripped = true; }
+  if (icon && icon.indexOf("data:image/") !== 0) icon = "";
+  var created = raw.created ? Number(raw.created) : 0;
+  if (!created || isNaN(created)) created = Date.now();
+  // ADD_DATEは秒単位。ミリ秒と判別して正規化する
+  if (created < 100000000000) created = created * 1000;
+  return {
+    bookmark: {
+      id: raw.id || "",
+      title: String(raw.title || "").trim() || domainOf(raw.url) || String(raw.url || ""),
+      url: String(raw.url || "").trim(),
+      folder: folderParts(raw.folder).join("/"),
+      tags: normalizeTags(raw.tags),
+      note: String(raw.note || ""),
+      created: created,
+      favorite: !!raw.favorite,
+      openCount: Number(raw.openCount) || 0,
+      lastOpened: Number(raw.lastOpened) || 0,
+      icon: icon
+    },
+    iconStripped: stripped
+  };
+}
+
+/* 文字列ベースのNetscapeブックマークHTMLパーサ（DOMParserが無い環境用・テスト用） */
+function parseNetscapeFallback(html) {
+  var bookmarks = [], folders = {}, strippedIcons = 0;
+  var stack = []; // フォルダ名スタック
+  var pendingFolder = null; // 直前に見たH3（次のDLでpush）
+  var dlDepthForFolder = []; // 各フォルダが対応するDL深さ
+  var dlDepth = 0;
+  var lastBookmark = null;
+  var tokenRe = /<(\/?)(DL|DT|H3|A|DD|P)\b([^>]*)>([^<]*)/gi;
+  var m;
+  function attr(attrs, name) {
+    var re = new RegExp(name + '\\s*=\\s*"([^"]*)"| ' + name + "\\s*=\\s*'([^']*)'", "i");
+    var mm = re.exec(" " + attrs);
+    if (!mm) return "";
+    return decodeEntities(mm[1] != null ? mm[1] : (mm[2] || ""));
+  }
+  while ((m = tokenRe.exec(html)) !== null) {
+    var closing = m[1] === "/", tag = m[2].toUpperCase(), attrs = m[3] || "", text = decodeEntities(m[4] || "").trim();
+    if (tag === "DL" && !closing) {
+      dlDepth++;
+      if (pendingFolder !== null) {
+        stack.push(pendingFolder);
+        dlDepthForFolder.push(dlDepth);
+        folders[stack.join("/")] = true;
+        pendingFolder = null;
+      }
+    } else if (tag === "DL" && closing) {
+      if (dlDepthForFolder.length && dlDepthForFolder[dlDepthForFolder.length - 1] === dlDepth) {
+        stack.pop(); dlDepthForFolder.pop();
+      }
+      dlDepth = Math.max(0, dlDepth - 1);
+    } else if (tag === "H3" && !closing) {
+      pendingFolder = text;
+      lastBookmark = null;
+    } else if (tag === "A" && !closing) {
+      var href = attr(attrs, "HREF");
+      if (!href || !isValidBookmarkUrl(href)) { lastBookmark = null; continue; }
+      var made = makeBookmark({
+        title: text, url: href, folder: stack.join("/"),
+        created: attr(attrs, "ADD_DATE") ? Number(attr(attrs, "ADD_DATE")) : 0,
+        icon: attr(attrs, "ICON")
+      });
+      if (made.iconStripped) strippedIcons++;
+      bookmarks.push(made.bookmark);
+      lastBookmark = made.bookmark;
+    } else if (tag === "DD" && !closing) {
+      if (lastBookmark && text) lastBookmark.note = text;
+    }
+  }
+  return { bookmarks: bookmarks, folderCount: Object.keys(folders).length, strippedIcons: strippedIcons };
+}
+
+/* DOMParser版（ブラウザ用）。DL/DT/H3/A/DD構造を再帰的にたどる */
+function parseNetscapeWithDom(html) {
+  var doc = new DOMParser().parseFromString(html, "text/html");
+  var bookmarks = [], folders = {}, strippedIcons = 0;
+  function directChild(el, tagName) {
+    for (var i = 0; i < el.children.length; i++) {
+      if (el.children[i].tagName === tagName) return el.children[i];
+    }
+    return null;
+  }
+  var consumedDls = [];
+  function walkDl(dl, path) {
+    var children = dl.children;
+    for (var i = 0; i < children.length; i++) {
+      var node = children[i];
+      if (node.tagName === "DL") {
+        if (consumedDls.indexOf(node) === -1) walkDl(node, path);
+        continue;
+      }
+      if (node.tagName !== "DT") continue;
+      var h3 = directChild(node, "H3");
+      var a = directChild(node, "A");
+      var innerDl = directChild(node, "DL");
+      if (h3) {
+        var name = (h3.textContent || "").trim();
+        var newPath = path.concat(name ? [name] : []);
+        if (name) folders[newPath.join("/")] = true;
+        if (innerDl) walkDl(innerDl, newPath);
+        else {
+          // DLがDTの外（兄弟）にある書き出し形式への対応
+          var sib = node.nextElementSibling;
+          if (sib && sib.tagName === "DL") { consumedDls.push(sib); walkDl(sib, newPath); }
+        }
+      } else if (a) {
+        var href = a.getAttribute("href") || "";
+        if (!isValidBookmarkUrl(href)) continue;
+        var note = "";
+        var dd = directChild(node, "DD");
+        if (!dd) {
+          var next = node.nextElementSibling;
+          if (next && next.tagName === "DD") dd = next;
+        }
+        if (dd) note = (dd.textContent || "").trim();
+        var made = makeBookmark({
+          title: (a.textContent || "").trim(), url: href, folder: path.join("/"),
+          created: a.getAttribute("add_date") ? Number(a.getAttribute("add_date")) : 0,
+          icon: a.getAttribute("icon") || "", note: note
+        });
+        if (made.iconStripped) strippedIcons++;
+        bookmarks.push(made.bookmark);
+      }
+      if (innerDl && !h3) walkDl(innerDl, path);
+    }
+  }
+  var dls = doc.querySelectorAll("dl");
+  if (dls.length) walkDl(dls[0], []);
+  return { bookmarks: bookmarks, folderCount: Object.keys(folders).length, strippedIcons: strippedIcons };
+}
+
+function parseNetscapeHTML(html) {
+  if (typeof DOMParser !== "undefined") {
+    try { return parseNetscapeWithDom(html); } catch (e) { /* fall through */ }
+  }
+  return parseNetscapeFallback(html);
+}
+
+/* 重複処理: mode = skip / all / merge。既存配列は変更せず新しい配列を返す */
+function dedupeImport(existing, incoming, mode, idGen) {
+  var result = existing.map(function (b) {
+    return Object.assign({}, b, { tags: (b.tags || []).slice() });
+  });
+  var byKey = {};
+  result.forEach(function (b) { var k = normalizeUrlKey(b.url); if (!byKey[k]) byKey[k] = b; });
+  var added = 0, skipped = 0, merged = 0;
+  incoming.forEach(function (inc) {
+    var key = normalizeUrlKey(inc.url);
+    var hit = byKey[key];
+    if (hit && mode === "skip") { skipped++; return; }
+    if (hit && mode === "merge") {
+      hit.tags = normalizeTags((hit.tags || []).concat(inc.tags || []));
+      if (!hit.note && inc.note) hit.note = inc.note;
+      if (!hit.folder && inc.folder) hit.folder = inc.folder;
+      if (!hit.icon && inc.icon) hit.icon = inc.icon;
+      if (inc.favorite) hit.favorite = true;
+      merged++; return;
+    }
+    var copy = Object.assign({}, inc, { tags: (inc.tags || []).slice() });
+    if (!copy.id || result.some(function (b) { return b.id === copy.id; })) {
+      copy.id = idGen ? idGen() : ("bm-" + Math.random().toString(36).slice(2, 10));
+    }
+    result.push(copy);
+    if (!byKey[key]) byKey[key] = copy;
+    added++;
+  });
+  return { bookmarks: result, added: added, skipped: skipped, merged: merged };
+}
+
+function renameTagInBookmarks(bookmarks, oldName, newName) {
+  var target = String(newName || "").trim();
+  if (!target || target === oldName) return bookmarks;
+  return bookmarks.map(function (b) {
+    if ((b.tags || []).indexOf(oldName) === -1) return b;
+    return Object.assign({}, b, {
+      tags: normalizeTags(b.tags.map(function (t) { return t === oldName ? target : t; }))
+    });
+  });
+}
+function mergeTagInBookmarks(bookmarks, source, target) {
+  return renameTagInBookmarks(bookmarks, source, target);
+}
+function deleteTagFromBookmarks(bookmarks, name) {
+  return bookmarks.map(function (b) {
+    if ((b.tags || []).indexOf(name) === -1) return b;
+    return Object.assign({}, b, { tags: b.tags.filter(function (t) { return t !== name; }) });
+  });
+}
+
+/* Netscape HTML書き出し。mode: folder（フォルダ構造）/ tag（タグ別フォルダ） */
+function bookmarkAnchorLine(b, indent) {
+  var addDate = Math.floor((b.created || Date.now()) / 1000);
+  var icon = b.icon ? ' ICON="' + escapeHtml(b.icon) + '"' : "";
+  var line = indent + '<DT><A HREF="' + escapeHtml(b.url) + '" ADD_DATE="' + addDate + '"' + icon + ">" +
+    escapeHtml(b.title) + "</A>\n";
+  if (b.note) line += indent + "<DD>" + escapeHtml(b.note) + "\n";
+  return line;
+}
+function buildNetscapeHTML(bookmarks, mode) {
+  var head = "<!DOCTYPE NETSCAPE-Bookmark-file-1>\n" +
+    '<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">\n' +
+    "<TITLE>Bookmarks</TITLE>\n<H1>Bookmarks</H1>\n<DL><p>\n";
+  var body = "";
+  if (mode === "tag") {
+    var byTag = {}, untagged = [];
+    bookmarks.forEach(function (b) {
+      if (!b.tags || !b.tags.length) untagged.push(b);
+      else b.tags.forEach(function (t) { (byTag[t] = byTag[t] || []).push(b); });
+    });
+    Object.keys(byTag).sort().forEach(function (t) {
+      body += "    <DT><H3>" + escapeHtml(t) + "</H3>\n    <DL><p>\n";
+      byTag[t].forEach(function (b) { body += bookmarkAnchorLine(b, "        "); });
+      body += "    </DL><p>\n";
+    });
+    if (untagged.length) {
+      body += "    <DT><H3>タグなし</H3>\n    <DL><p>\n";
+      untagged.forEach(function (b) { body += bookmarkAnchorLine(b, "        "); });
+      body += "    </DL><p>\n";
+    }
+  } else {
+    // フォルダツリーを構築
+    var root = { children: {}, items: [] };
+    bookmarks.forEach(function (b) {
+      var node = root;
+      folderParts(b.folder).forEach(function (part) {
+        if (!node.children[part]) node.children[part] = { children: {}, items: [] };
+        node = node.children[part];
+      });
+      node.items.push(b);
+    });
+    function renderNode(node, depth) {
+      var indent = "";
+      for (var i = 0; i < depth; i++) indent += "    ";
+      var out = "";
+      node.items.forEach(function (b) { out += bookmarkAnchorLine(b, indent); });
+      Object.keys(node.children).sort().forEach(function (name) {
+        out += indent + "<DT><H3>" + escapeHtml(name) + "</H3>\n" + indent + "<DL><p>\n";
+        out += renderNode(node.children[name], depth + 1);
+        out += indent + "</DL><p>\n";
+      });
+      return out;
+    }
+    body = renderNode(root, 1);
+  }
+  return head + body + "</DL><p>\n";
+}
+
+/* CSV（RFC4180 + BOM + 数式インジェクション対策） */
+function csvCell(value) {
+  var s = String(value == null ? "" : value);
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // Excel数式として解釈されないようにする
+  if (/[",\n\r]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+  return s;
+}
+function buildCSV(bookmarks) {
+  var lines = ["title,url,folder,tags,note,created,favorite"];
+  bookmarks.forEach(function (b) {
+    lines.push([
+      csvCell(b.title), csvCell(b.url), csvCell(b.folder),
+      csvCell((b.tags || []).join(";")), csvCell(b.note),
+      csvCell(b.created ? new Date(b.created).toISOString() : ""),
+      csvCell(b.favorite ? "1" : "0")
+    ].join(","));
+  });
+  return "\uFEFF" + lines.join("\r\n") + "\r\n";
+}
+function parseCSVRows(text) {
+  var rows = [], row = [], cell = "", inQuotes = false, i, ch;
+  var s = String(text || "").replace(/^\uFEFF/, "");
+  for (i = 0; i < s.length; i++) {
+    ch = s[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (s[i + 1] === '"') { cell += '"'; i++; } else inQuotes = false;
+      } else cell += ch;
+    } else if (ch === '"') inQuotes = true;
+    else if (ch === ",") { row.push(cell); cell = ""; }
+    else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && s[i + 1] === "\n") i++;
+      row.push(cell); cell = "";
+      if (row.length > 1 || row[0] !== "") rows.push(row);
+      row = [];
+    } else cell += ch;
+  }
+  if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+function parseCSVBookmarks(text) {
+  var rows = parseCSVRows(text);
+  var bookmarks = [], errors = [];
+  if (!rows.length) return { bookmarks: bookmarks, errors: ["CSVが空です"] };
+  var header = rows[0].map(function (h) { return h.trim().toLowerCase(); });
+  var idx = {};
+  ["title","url","folder","tags","note","created","favorite"].forEach(function (name) {
+    idx[name] = header.indexOf(name);
+  });
+  if (idx.url === -1) return { bookmarks: [], errors: ["ヘッダーに url 列がありません"] };
+  for (var r = 1; r < rows.length; r++) {
+    var row = rows[r];
+    function get(name) { return idx[name] >= 0 && row[idx[name]] != null ? row[idx[name]] : ""; }
+    var url = get("url").trim();
+    if (!url) { errors.push((r + 1) + "行目: URLが空のためスキップ"); continue; }
+    if (!isValidBookmarkUrl(url)) { errors.push((r + 1) + "行目: URLが不正なためスキップ（" + url.slice(0, 60) + "）"); continue; }
+    var created = Date.parse(get("created"));
+    var made = makeBookmark({
+      title: get("title"), url: url, folder: get("folder"),
+      tags: get("tags").split(";"), note: get("note"),
+      created: isNaN(created) ? 0 : created,
+      favorite: /^(1|true|yes|★)$/i.test(get("favorite").trim())
+    });
+    bookmarks.push(made.bookmark);
+  }
+  return { bookmarks: bookmarks, errors: errors };
+}
+
+function parseJSONBookmarks(text) {
+  var data = JSON.parse(text);
+  var list = Array.isArray(data) ? data : data.bookmarks;
+  if (!Array.isArray(list)) throw new Error("bookmarks配列が見つかりません");
+  var bookmarks = [], errors = [];
+  list.forEach(function (raw, i) {
+    if (!raw || !isValidBookmarkUrl(raw.url || "")) {
+      errors.push((i + 1) + "件目: URLが不正なためスキップ");
+      return;
+    }
+    bookmarks.push(makeBookmark(raw).bookmark);
+  });
+  return { bookmarks: bookmarks, errors: errors };
+}
+
+function countDuplicates(bookmarks) {
+  var seen = {}, dup = 0;
+  bookmarks.forEach(function (b) {
+    var k = normalizeUrlKey(b.url);
+    if (seen[k]) dup++; else seen[k] = true;
+  });
+  return dup;
+}
+/* ================= PURE FUNCTIONS END ================= */
+
+/* ================= アプリ本体 ================= */
+var STORAGE_KEY = "bookmark-manager-v1";
+var state = { bookmarks: [], settings: { faviconExternal: false, view: "list", sort: "added_desc", tagMode: "AND" } };
+var filters = { search: "", tags: [], folder: null, special: "all" }; // special: all/favorite/untagged/duplicate
+var selected = {}; // id -> true
+var collapsedFolders = {};
+var editingId = null;
+var pendingImport = null;
+var tagAction = null;
+
+function uid() {
+  return "bm-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 9);
+}
+function el(tag, className, text) {
+  var node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text != null) node.textContent = text;
+  return node;
+}
+function toast(msg) {
+  var t = document.getElementById("toast");
+  t.textContent = msg;
+  t.style.display = "block";
+  clearTimeout(t._timer);
+  t._timer = setTimeout(function () { t.style.display = "none"; }, 3200);
+}
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  catch (e) { toast("保存に失敗しました（容量不足の可能性があります）。JSONバックアップを書き出してください。"); }
+}
+function load() {
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return false;
+    var data = JSON.parse(raw);
+    if (!data || !Array.isArray(data.bookmarks)) return false;
+    state.bookmarks = data.bookmarks;
+    if (data.settings) {
+      ["faviconExternal","view","sort","tagMode"].forEach(function (k) {
+        if (data.settings[k] !== undefined) state.settings[k] = data.settings[k];
+      });
+    }
+    return true;
+  } catch (e) { return false; }
+}
+
+function sampleBookmarks() {
+  var now = Date.now(), day = 86400000;
+  var raw = [
+    ["MDN Web Docs", "https://developer.mozilla.org/ja/", "開発/資料", ["開発","リファレンス"], "HTML/CSS/JSの公式リファレンス", true],
+    ["IPA 情報処理推進機構", "https://www.ipa.go.jp/", "資格/基本情報", ["資格","基本情報"], "試験の申込み・結果確認", true],
+    ["基本情報技術者試験ドットコム", "https://www.fe-siken.com/", "資格/基本情報", ["資格","基本情報","過去問"], "過去問演習", false],
+    ["GitHub", "https://github.com/", "開発", ["開発","ツール"], "", false],
+    ["Qiita", "https://qiita.com/", "開発/記事", ["開発","記事","あとで読む"], "", false],
+    ["気象庁", "https://www.jma.go.jp/", "生活", ["生活","天気"], "天気予報・警報", false],
+    ["NHKニュース", "https://www3.nhk.or.jp/news/", "生活", ["ニュース"], "", false],
+    ["Wikipedia 日本語版", "https://ja.wikipedia.org/", "調べもの", ["リファレンス","あとで読む"], "", false]
+  ];
+  return raw.map(function (r, i) {
+    var b = makeBookmark({ title: r[0], url: r[1], folder: r[2], tags: r[3], note: r[4], favorite: r[5], created: now - (raw.length - i) * day }).bookmark;
+    b.id = uid() + "-" + i;
+    return b;
+  });
+}
+
+/* ---------- 集計・絞り込み ---------- */
+function allTags() {
+  var counts = {};
+  state.bookmarks.forEach(function (b) {
+    (b.tags || []).forEach(function (t) { counts[t] = (counts[t] || 0) + 1; });
+  });
+  return Object.keys(counts).sort().map(function (t) { return { name: t, count: counts[t] }; });
+}
+function allFolders() {
+  var counts = {};
+  state.bookmarks.forEach(function (b) {
+    var parts = folderParts(b.folder);
+    for (var i = 1; i <= parts.length; i++) {
+      var path = parts.slice(0, i).join("/");
+      counts[path] = (counts[path] || 0) + 1;
+    }
+  });
+  return counts;
+}
+function duplicateKeys() {
+  var counts = {};
+  state.bookmarks.forEach(function (b) {
+    var k = normalizeUrlKey(b.url);
+    counts[k] = (counts[k] || 0) + 1;
+  });
+  return counts;
+}
+function visibleBookmarks() {
+  var q = filters.search.trim().toLowerCase();
+  var dupCounts = duplicateKeys();
+  var list = state.bookmarks.filter(function (b) {
+    if (filters.special === "favorite" && !b.favorite) return false;
+    if (filters.special === "untagged" && b.tags && b.tags.length) return false;
+    if (filters.special === "duplicate" && dupCounts[normalizeUrlKey(b.url)] < 2) return false;
+    if (filters.folder !== null) {
+      if (filters.folder === "") { if (b.folder) return false; }
+      else if (b.folder !== filters.folder && b.folder.indexOf(filters.folder + "/") !== 0) return false;
+    }
+    if (filters.tags.length) {
+      var has = filters.tags.map(function (t) { return (b.tags || []).indexOf(t) !== -1; });
+      if (state.settings.tagMode === "AND" ? has.indexOf(false) !== -1 : has.indexOf(true) === -1) return false;
+    }
+    if (q) {
+      var hay = (b.title + " " + b.url + " " + (b.note || "") + " " + (b.tags || []).join(" ") + " " + (b.folder || "")).toLowerCase();
+      if (hay.indexOf(q) === -1) return false;
+    }
+    return true;
+  });
+  var sort = state.settings.sort;
+  list.sort(function (a, b) {
+    if (sort === "added_asc") return a.created - b.created;
+    if (sort === "title") return a.title.localeCompare(b.title, "ja");
+    if (sort === "domain") return domainOf(a.url).localeCompare(domainOf(b.url)) || a.title.localeCompare(b.title, "ja");
+    if (sort === "opens") return (b.openCount || 0) - (a.openCount || 0);
+    return b.created - a.created;
+  });
+  return list;
+}
+
+/* ---------- 描画 ---------- */
+function renderStats() {
+  var folders = Object.keys(allFolders()).length;
+  var untagged = state.bookmarks.filter(function (b) { return !b.tags || !b.tags.length; }).length;
+  document.getElementById("stats").textContent =
+    "全" + state.bookmarks.length + "件 / タグ" + allTags().length + " / フォルダ" + folders +
+    " / 重複" + countDuplicates(state.bookmarks) + " / タグなし" + untagged;
+}
+
+function sideRow(label, count, active, onClick) {
+  var row = el("div", "side-row" + (active ? " active" : ""));
+  row.appendChild(el("span", "grow", label));
+  if (count != null) row.appendChild(el("span", "count", String(count)));
+  row.addEventListener("click", onClick);
+  return row;
+}
+
+function renderSidebar() {
+  var sb = document.getElementById("sidebar");
+  sb.textContent = "";
+  var total = state.bookmarks.length;
+  var favCount = state.bookmarks.filter(function (b) { return b.favorite; }).length;
+  var untaggedCount = state.bookmarks.filter(function (b) { return !b.tags || !b.tags.length; }).length;
+  var dupCounts = duplicateKeys();
+  var dupCount = state.bookmarks.filter(function (b) { return dupCounts[normalizeUrlKey(b.url)] >= 2; }).length;
+
+  sb.appendChild(el("h2", null, "絞り込み"));
+  function specialRow(label, key, count) {
+    return sideRow(label, count, filters.special === key && filters.folder === null && !filters.tags.length, function () {
+      filters.special = key; filters.folder = null; filters.tags = []; render();
+    });
+  }
+  sb.appendChild(specialRow("すべて", "all", total));
+  sb.appendChild(specialRow("★ お気に入り", "favorite", favCount));
+  sb.appendChild(specialRow("タグなし", "untagged", untaggedCount));
+  sb.appendChild(specialRow("重複URL", "duplicate", dupCount));
+
+  // フォルダツリー
+  sb.appendChild(el("h2", null, "フォルダ"));
+  var folderCounts = allFolders();
+  var rootNode = { children: {} };
+  Object.keys(folderCounts).forEach(function (path) {
+    var node = rootNode;
+    folderParts(path).forEach(function (part) {
+      if (!node.children[part]) node.children[part] = { children: {} };
+      node = node.children[part];
+    });
+  });
+  var noFolderCount = state.bookmarks.filter(function (b) { return !b.folder; }).length;
+  if (noFolderCount) {
+    sb.appendChild(sideRow("（フォルダなし）", noFolderCount, filters.folder === "", function () {
+      filters.folder = filters.folder === "" ? null : ""; filters.special = "all"; render();
+    }));
+  }
+  function renderFolderNode(node, path, container) {
+    Object.keys(node.children).sort().forEach(function (name) {
+      var childPath = path ? path + "/" + name : name;
+      var hasChildren = Object.keys(node.children[name].children).length > 0;
+      var row = el("div", "side-row" + (filters.folder === childPath ? " active" : ""));
+      var toggle = el("button", "folder-toggle", hasChildren ? (collapsedFolders[childPath] ? "▶" : "▼") : "・");
+      toggle.type = "button";
+      toggle.setAttribute("aria-label", "フォルダを開閉");
+      toggle.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        collapsedFolders[childPath] = !collapsedFolders[childPath];
+        renderSidebar();
+      });
+      row.appendChild(toggle);
+      row.appendChild(el("span", "grow", "📁 " + name));
+      row.appendChild(el("span", "count", String(folderCounts[childPath] || 0)));
+      row.addEventListener("click", function () {
+        filters.folder = filters.folder === childPath ? null : childPath;
+        filters.special = "all";
+        render();
+      });
+      container.appendChild(row);
+      if (hasChildren && !collapsedFolders[childPath]) {
+        var childBox = el("div", "folder-children");
+        renderFolderNode(node.children[name], childPath, childBox);
+        container.appendChild(childBox);
+      }
+    });
+  }
+  renderFolderNode(rootNode, "", sb);
+  if (!Object.keys(folderCounts).length && !noFolderCount) sb.appendChild(el("div", "hint", "フォルダはまだありません"));
+
+  // タグ
+  var tagHead = el("h2", null, "タグ（クリックで絞り込み）");
+  sb.appendChild(tagHead);
+  var modeRow = el("div", "btn-row");
+  ["AND", "OR"].forEach(function (mode) {
+    var btn = el("button", "small" + (state.settings.tagMode === mode ? " primary" : ""), mode);
+    btn.type = "button";
+    btn.title = mode === "AND" ? "選択タグをすべて持つもの" : "選択タグのいずれかを持つもの";
+    btn.addEventListener("click", function () {
+      state.settings.tagMode = mode; save(); render();
+    });
+    modeRow.appendChild(btn);
+  });
+  if (filters.tags.length) {
+    var clearBtn = el("button", "small", "タグ絞り込み解除");
+    clearBtn.type = "button";
+    clearBtn.addEventListener("click", function () { filters.tags = []; render(); });
+    modeRow.appendChild(clearBtn);
+  }
+  sb.appendChild(modeRow);
+
+  var tags = allTags();
+  if (!tags.length) sb.appendChild(el("div", "hint", "タグはまだありません。編集画面で付けられます。"));
+  tags.forEach(function (t) {
+    var active = filters.tags.indexOf(t.name) !== -1;
+    var row = el("div", "side-row" + (active ? " active" : ""));
+    var dot = el("span", "tag-dot");
+    dot.style.background = hashColor(t.name);
+    row.appendChild(dot);
+    row.appendChild(el("span", "grow", t.name));
+    row.appendChild(el("span", "count", String(t.count)));
+    var actions = el("span", "tag-actions");
+    var renameBtn = el("button", null, "✎"); renameBtn.type = "button"; renameBtn.title = "名前変更";
+    renameBtn.addEventListener("click", function (ev) { ev.stopPropagation(); openTagAction("rename", t.name); });
+    var mergeBtn = el("button", null, "合"); mergeBtn.type = "button"; mergeBtn.title = "他のタグへ統合";
+    mergeBtn.addEventListener("click", function (ev) { ev.stopPropagation(); openTagAction("merge", t.name); });
+    var delBtn = el("button", null, "×"); delBtn.type = "button"; delBtn.title = "タグ削除";
+    delBtn.addEventListener("click", function (ev) { ev.stopPropagation(); deleteTag(t.name, t.count); });
+    actions.appendChild(renameBtn); actions.appendChild(mergeBtn); actions.appendChild(delBtn);
+    row.appendChild(actions);
+    row.addEventListener("click", function () {
+      var i = filters.tags.indexOf(t.name);
+      if (i === -1) filters.tags.push(t.name); else filters.tags.splice(i, 1);
+      render();
+    });
+    sb.appendChild(row);
+  });
+}
+
+function avatarFor(b) {
+  var box = el("div", "avatar");
+  var domain = domainOf(b.url);
+  box.style.background = hashColor(domain || b.title);
+  var imgSrc = "";
+  if (b.icon && b.icon.indexOf("data:image/") === 0) imgSrc = b.icon;
+  else if (state.settings.faviconExternal && domain) {
+    // 設定ONのときだけ外部通信（サイトの /favicon.ico 読み込み）
+    try { imgSrc = new URL(b.url).origin + "/favicon.ico"; } catch (e) { imgSrc = ""; }
+  }
+  if (imgSrc) {
+    var img = document.createElement("img");
+    img.alt = "";
+    img.loading = "lazy";
+    img.addEventListener("error", function () {
+      box.textContent = (domain || b.title || "?").charAt(0).toUpperCase();
+    });
+    img.src = imgSrc;
+    box.appendChild(img);
+  } else {
+    box.textContent = (domain || b.title || "?").charAt(0).toUpperCase();
+  }
+  return box;
+}
+
+function formatDate(ts) {
+  if (!ts) return "";
+  var d = new Date(ts);
+  return d.getFullYear() + "/" + (d.getMonth() + 1) + "/" + d.getDate();
+}
+
+function renderBookmarks() {
+  var area = document.getElementById("bookmarkArea");
+  var info = document.getElementById("resultInfo");
+  area.textContent = "";
+  info.textContent = "";
+  var list = visibleBookmarks();
+  var dupCounts = duplicateKeys();
+
+  var selectAll = document.createElement("input");
+  selectAll.type = "checkbox";
+  selectAll.id = "selectAllVisible";
+  var visibleIds = list.map(function (b) { return b.id; });
+  selectAll.checked = visibleIds.length > 0 && visibleIds.every(function (id) { return selected[id]; });
+  selectAll.addEventListener("change", function () {
+    visibleIds.forEach(function (id) {
+      if (selectAll.checked) selected[id] = true; else delete selected[id];
+    });
+    render();
+  });
+  var label = el("label", null, "表示中をすべて選択");
+  label.htmlFor = "selectAllVisible";
+  info.appendChild(selectAll);
+  info.appendChild(label);
+  info.appendChild(el("span", null, list.length + "件表示中（全" + state.bookmarks.length + "件）"));
+  if (filters.tags.length) info.appendChild(el("span", null, "タグ: " + filters.tags.join(" " + state.settings.tagMode + " ")));
+  if (filters.folder) info.appendChild(el("span", null, "フォルダ: " + filters.folder));
+
+  updateBulkBar();
+
+  if (!state.bookmarks.length) {
+    var empty = el("div", "empty");
+    empty.appendChild(el("h2", null, "ブックマークがまだありません"));
+    empty.appendChild(el("p", null, "ブラウザで書き出したブックマークHTMLをインポートするか、「＋ 追加」で手入力してください。書き出し手順は「?」ボタンで確認できます。"));
+    var row = el("div", "btn-row");
+    var importBtn = el("button", "primary", "インポートする"); importBtn.type = "button";
+    importBtn.addEventListener("click", pickImportFile);
+    var sampleBtn = el("button", null, "サンプルを読み込む"); sampleBtn.type = "button";
+    sampleBtn.addEventListener("click", loadSample);
+    row.appendChild(importBtn); row.appendChild(sampleBtn);
+    empty.appendChild(row);
+    area.appendChild(empty);
+    return;
+  }
+  if (!list.length) {
+    area.appendChild(el("div", "empty", "条件に合うブックマークがありません。検索や絞り込みを解除してみてください。"));
+    return;
+  }
+
+  var container = el("div", state.settings.view === "grid" ? "bm-grid" : "bm-list");
+  list.forEach(function (b) {
+    var card = el("div", "bm-card");
+
+    var checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = !!selected[b.id];
+    checkbox.setAttribute("aria-label", "選択: " + b.title);
+    checkbox.addEventListener("change", function () {
+      if (checkbox.checked) selected[b.id] = true; else delete selected[b.id];
+      render();
+    });
+    card.appendChild(checkbox);
+    card.appendChild(avatarFor(b));
+
+    var main = el("div", "bm-main");
+    var titleRow = el("div");
+    var star = el("button", "star" + (b.favorite ? " on" : ""), b.favorite ? "★" : "☆");
+    star.type = "button";
+    star.title = "お気に入り切替";
+    star.addEventListener("click", function () { b.favorite = !b.favorite; save(); render(); });
+    titleRow.appendChild(star);
+    var link = el("a", "bm-title", b.title);
+    link.href = isValidBookmarkUrl(b.url) ? b.url : "#";
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.addEventListener("click", function () {
+      b.openCount = (b.openCount || 0) + 1;
+      b.lastOpened = Date.now();
+      save();
+      setTimeout(render, 0);
+    });
+    titleRow.appendChild(link);
+    if (dupCounts[normalizeUrlKey(b.url)] >= 2) {
+      titleRow.appendChild(document.createTextNode(" "));
+      titleRow.appendChild(el("span", "badge", "重複URL"));
+    }
+    main.appendChild(titleRow);
+    main.appendChild(el("div", "bm-url", b.url));
+    if (b.note) main.appendChild(el("div", "bm-note", b.note));
+
+    var chips = el("div", "chips");
+    (b.tags || []).forEach(function (t) {
+      var chip = el("button", "chip", t);
+      chip.type = "button";
+      chip.style.background = hashColor(t);
+      chip.title = "このタグで絞り込み";
+      chip.addEventListener("click", function () {
+        if (filters.tags.indexOf(t) === -1) filters.tags.push(t);
+        render();
+      });
+      chips.appendChild(chip);
+    });
+    if (chips.children.length) main.appendChild(chips);
+
+    var meta = el("div", "bm-meta");
+    if (b.folder) meta.appendChild(el("span", "badge folder", "📁 " + b.folder));
+    meta.appendChild(el("span", null, "追加: " + formatDate(b.created)));
+    meta.appendChild(el("span", null, "開いた回数: " + (b.openCount || 0)));
+    if (b.lastOpened) meta.appendChild(el("span", null, "最終: " + formatDate(b.lastOpened)));
+    main.appendChild(meta);
+    card.appendChild(main);
+
+    var actions = el("div", "bm-actions");
+    var editBtn = el("button", "small", "編集"); editBtn.type = "button";
+    editBtn.addEventListener("click", function () { openEdit(b.id); });
+    var dupBtn = el("button", "small", "複製"); dupBtn.type = "button";
+    dupBtn.addEventListener("click", function () {
+      var copy = Object.assign({}, b, { id: uid(), tags: (b.tags || []).slice(), title: b.title + "（コピー）", created: Date.now(), openCount: 0, lastOpened: 0 });
+      state.bookmarks.unshift(copy);
+      save(); render(); toast("複製しました");
+    });
+    var delBtn = el("button", "small danger", "削除"); delBtn.type = "button";
+    delBtn.addEventListener("click", function () {
+      if (!confirm("「" + b.title + "」を削除しますか？")) return;
+      state.bookmarks = state.bookmarks.filter(function (x) { return x.id !== b.id; });
+      delete selected[b.id];
+      save(); render(); toast("削除しました");
+    });
+    actions.appendChild(editBtn); actions.appendChild(dupBtn); actions.appendChild(delBtn);
+    card.appendChild(actions);
+    container.appendChild(card);
+  });
+  area.appendChild(container);
+}
+
+function selectedIds() {
+  return Object.keys(selected).filter(function (id) {
+    return state.bookmarks.some(function (b) { return b.id === id; });
+  });
+}
+function updateBulkBar() {
+  var ids = selectedIds();
+  var bar = document.getElementById("bulkBar");
+  bar.className = ids.length ? "show" : "";
+  bar.id = "bulkBar";
+  document.getElementById("bulkCount").textContent = ids.length + "件選択中";
+}
+
+function render() {
+  renderStats();
+  renderSidebar();
+  renderBookmarks();
+  document.getElementById("viewListBtn").className = state.settings.view === "list" ? "active" : "";
+  document.getElementById("viewGridBtn").className = state.settings.view === "grid" ? "active" : "";
+  document.getElementById("sortSelect").value = state.settings.sort;
+}
+
+/* ---------- 編集モーダル ---------- */
+function openModal(id) { document.getElementById(id).classList.add("show"); }
+function closeModal(id) { document.getElementById(id).classList.remove("show"); }
+
+function refreshTagSuggestions() {
+  var box = document.getElementById("tagSuggestions");
+  box.textContent = "";
+  var current = parseTagInput(document.getElementById("editTags").value);
+  var candidates = allTags().map(function (t) { return t.name; });
+  var domain = domainOf(document.getElementById("editUrl").value.trim());
+  if (domain) candidates.push(domain);
+  candidates = candidates.concat(folderParts(document.getElementById("editFolder").value));
+  candidates = normalizeTags(candidates.concat(current));
+  if (!candidates.length) { box.appendChild(el("span", "hint", "候補はまだありません")); return; }
+  candidates.forEach(function (t) {
+    var on = current.indexOf(t) !== -1;
+    var chip = el("button", "chip" + (on ? "" : " off"), (on ? "✓ " : "") + t);
+    chip.type = "button";
+    chip.style.background = hashColor(t);
+    chip.addEventListener("click", function () {
+      var tags = parseTagInput(document.getElementById("editTags").value);
+      var i = tags.indexOf(t);
+      if (i === -1) tags.push(t); else tags.splice(i, 1);
+      document.getElementById("editTags").value = tags.join(", ");
+      refreshTagSuggestions();
+    });
+    box.appendChild(chip);
+  });
+}
+function openEdit(id) {
+  editingId = id || null;
+  var b = id ? state.bookmarks.filter(function (x) { return x.id === id; })[0] : null;
+  document.getElementById("editTitle").textContent = b ? "ブックマーク編集" : "ブックマーク追加";
+  document.getElementById("editUrl").value = b ? b.url : "";
+  document.getElementById("editTitleInput").value = b ? b.title : "";
+  document.getElementById("editFolder").value = b ? b.folder : "";
+  document.getElementById("editTags").value = b ? (b.tags || []).join(", ") : "";
+  document.getElementById("editNote").value = b ? (b.note || "") : "";
+  document.getElementById("editFavorite").checked = b ? !!b.favorite : false;
+  refreshTagSuggestions();
+  openModal("editOverlay");
+  document.getElementById("editUrl").focus();
+}
+function saveEdit() {
+  var url = document.getElementById("editUrl").value.trim();
+  if (!isValidBookmarkUrl(url)) { alert("URLが不正です。http:// または https:// で始まるURLを入力してください。"); return; }
+  var title = document.getElementById("editTitleInput").value.trim() || domainOf(url) || url;
+  var data = {
+    title: title, url: url,
+    folder: folderParts(document.getElementById("editFolder").value).join("/"),
+    tags: parseTagInput(document.getElementById("editTags").value),
+    note: document.getElementById("editNote").value,
+    favorite: document.getElementById("editFavorite").checked
+  };
+  if (editingId) {
+    state.bookmarks = state.bookmarks.map(function (b) {
+      return b.id === editingId ? Object.assign({}, b, data) : b;
+    });
+    toast("保存しました");
+  } else {
+    var dup = state.bookmarks.some(function (b) { return normalizeUrlKey(b.url) === normalizeUrlKey(url); });
+    if (dup && !confirm("同じURLのブックマークが既にあります。それでも追加しますか？")) return;
+    var nb = makeBookmark(Object.assign({ created: Date.now() }, data)).bookmark;
+    nb.id = uid();
+    state.bookmarks.unshift(nb);
+    toast("追加しました");
+  }
+  save(); closeModal("editOverlay"); render();
+}
+
+/* ---------- タグ操作 ---------- */
+function deleteTag(name, count) {
+  if (!confirm("タグ「" + name + "」を" + count + "件のブックマークから削除しますか？（ブックマーク自体は残ります）")) return;
+  state.bookmarks = deleteTagFromBookmarks(state.bookmarks, name);
+  filters.tags = filters.tags.filter(function (t) { return t !== name; });
+  save(); render(); toast("タグを削除しました");
+}
+function openTagAction(kind, name) {
+  tagAction = { kind: kind, name: name };
+  var body = document.getElementById("tagActionBody");
+  body.textContent = "";
+  if (kind === "rename") {
+    document.getElementById("tagActionTitle").textContent = "タグ名の変更: " + name;
+    var label = el("label", null, "新しいタグ名（既存のタグ名にすると統合されます）");
+    var input = document.createElement("input");
+    input.type = "text"; input.id = "tagActionInput"; input.value = name;
+    body.appendChild(label); body.appendChild(input);
+    setTimeout(function () { input.focus(); input.select(); }, 0);
+  } else {
+    document.getElementById("tagActionTitle").textContent = "タグの統合: " + name;
+    var label2 = el("label", null, "統合先のタグ（「" + name + "」は消えて、すべて統合先になります）");
+    var select = document.createElement("select");
+    select.id = "tagActionSelect";
+    allTags().forEach(function (t) {
+      if (t.name === name) return;
+      var opt = document.createElement("option");
+      opt.value = t.name; opt.textContent = t.name + "（" + t.count + "件）";
+      select.appendChild(opt);
+    });
+    body.appendChild(label2); body.appendChild(select);
+    if (!select.children.length) body.appendChild(el("p", "hint", "統合先にできる他のタグがありません。"));
+  }
+  openModal("tagOverlay");
+}
+function applyTagAction() {
+  if (!tagAction) return;
+  if (tagAction.kind === "rename") {
+    var newName = document.getElementById("tagActionInput").value.trim();
+    if (!newName) { alert("タグ名を入力してください。"); return; }
+    if (newName === tagAction.name) { closeModal("tagOverlay"); return; }
+    var exists = allTags().some(function (t) { return t.name === newName; });
+    if (exists && !confirm("タグ「" + newName + "」は既にあります。「" + tagAction.name + "」を統合しますか？")) return;
+    state.bookmarks = renameTagInBookmarks(state.bookmarks, tagAction.name, newName);
+    filters.tags = filters.tags.map(function (t) { return t === tagAction.name ? newName : t; });
+    toast("タグ名を変更しました");
+  } else {
+    var select = document.getElementById("tagActionSelect");
+    if (!select || !select.value) { alert("統合先のタグがありません。"); return; }
+    if (!confirm("タグ「" + tagAction.name + "」を「" + select.value + "」に統合しますか？")) return;
+    state.bookmarks = mergeTagInBookmarks(state.bookmarks, tagAction.name, select.value);
+    filters.tags = filters.tags.filter(function (t) { return t !== tagAction.name; });
+    toast("タグを統合しました");
+  }
+  tagAction = null;
+  save(); closeModal("tagOverlay"); render();
+}
+
+/* ---------- インポート ---------- */
+function pickImportFile() {
+  closeModal("helpOverlay");
+  document.getElementById("importFile").click();
+}
+function handleImportFile(file) {
+  var reader = new FileReader();
+  reader.onload = function () {
+    var text = __decodeImportText(reader.result);
+    var name = (file.name || "").toLowerCase();
+    try {
+      var result, kind;
+      if (name.endsWith(".json") || text.trim().charAt(0) === "{" || text.trim().charAt(0) === "[") {
+        result = parseJSONBookmarks(text); kind = "JSON";
+        result.folderCount = new Set(result.bookmarks.map(function (b) { return b.folder; }).filter(Boolean)).size;
+        result.strippedIcons = 0;
+      } else if (name.endsWith(".csv")) {
+        result = parseCSVBookmarks(text); kind = "CSV";
+        result.folderCount = new Set(result.bookmarks.map(function (b) { return b.folder; }).filter(Boolean)).size;
+        result.strippedIcons = 0;
+      } else {
+        result = parseNetscapeHTML(text); kind = "ブラウザ書き出しHTML";
+        result.errors = [];
+      }
+      if (!result.bookmarks.length) {
+        alert("取り込めるブックマークが見つかりませんでした。" +
+          (result.errors && result.errors.length ? "\n" + result.errors.slice(0, 5).join("\n") : "") +
+          "\n既存データは変更していません。");
+        return;
+      }
+      pendingImport = { bookmarks: result.bookmarks, kind: kind, fileName: file.name };
+      showImportPreview(result);
+    } catch (e) {
+      alert("読み込みに失敗しました: " + e.message + "\n既存データは変更していません。");
+    }
+  };
+  reader.onerror = function () { alert("ファイルの読み込みに失敗しました。既存データは変更していません。"); };
+  reader.readAsArrayBuffer(file);
+}
+function showImportPreview(result) {
+  var existingKeys = {};
+  state.bookmarks.forEach(function (b) { existingKeys[normalizeUrlKey(b.url)] = true; });
+  var dupWithExisting = result.bookmarks.filter(function (b) { return existingKeys[normalizeUrlKey(b.url)]; }).length;
+  var summary = document.getElementById("importSummary");
+  summary.textContent = "";
+  var lines = [
+    "ファイル: " + pendingImport.fileName + "（" + pendingImport.kind + "）",
+    "取り込み候補: " + result.bookmarks.length + "件 / フォルダ: " + (result.folderCount || 0) + "個",
+    "既存と重複するURL: " + dupWithExisting + "件 / ファイル内の重複: " + countDuplicates(result.bookmarks) + "件"
+  ];
+  if (result.strippedIcons) lines.push("約10KBを超えるため保持しなかったアイコン: " + result.strippedIcons + "件（頭文字アイコンで表示されます）");
+  if (result.errors && result.errors.length) {
+    lines.push("読み飛ばした行: " + result.errors.length + "件");
+    result.errors.slice(0, 5).forEach(function (e) { lines.push("　・" + e); });
+  }
+  lines.forEach(function (line) { summary.appendChild(el("div", null, line)); });
+  closeModal("settingsOverlay");
+  openModal("importOverlay");
+}
+function applyImport() {
+  if (!pendingImport) return;
+  var mode = document.querySelector('input[name="dupMode"]:checked').value;
+  var opts = {
+    folder: document.getElementById("autoTagFolder").checked,
+    domain: document.getElementById("autoTagDomain").checked
+  };
+  var incoming = pendingImport.bookmarks.map(function (b) {
+    return Object.assign({}, b, { tags: autoTagsFor(b, opts) });
+  });
+  var result = dedupeImport(state.bookmarks, incoming, mode, uid);
+  state.bookmarks = result.bookmarks;
+  pendingImport = null;
+  save(); closeModal("importOverlay"); render();
+  toast("インポート完了: 追加" + result.added + "件 / スキップ" + result.skipped + "件 / 統合" + result.merged + "件");
+}
+
+/* ---------- エクスポート ---------- */
+function datedFilename(base, ext) {
+  var d = new Date();
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  return base + "-" + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "." + ext;
+}
+function download(filename, content, mime) {
+  var blob = new Blob([content], { type: mime });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+}
+function exportBookmarks(kind) {
+  if (!state.bookmarks.length) { alert("エクスポートするブックマークがありません。"); return; }
+  if (kind === "netscape-folder") download(datedFilename("bookmarks", "html"), buildNetscapeHTML(state.bookmarks, "folder"), "text/html");
+  else if (kind === "netscape-tag") download(datedFilename("bookmarks-by-tag", "html"), buildNetscapeHTML(state.bookmarks, "tag"), "text/html");
+  else if (kind === "json") download(datedFilename("bookmarks-backup", "json"),
+    JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), bookmarks: state.bookmarks }, null, 2), "application/json");
+  else if (kind === "csv") download(datedFilename("bookmarks", "csv"), buildCSV(state.bookmarks), "text/csv");
+  toast("エクスポートしました");
+}
+
+function loadSample() {
+  var result = dedupeImport(state.bookmarks, sampleBookmarks(), "skip", uid);
+  state.bookmarks = result.bookmarks;
+  save(); closeModal("settingsOverlay"); render();
+  toast(result.added ? "サンプルを" + result.added + "件追加しました" : "サンプルは既に入っています");
+}
+
+/* ---------- イベント ---------- */
+function init() {
+  if (!load()) {
+    state.bookmarks = sampleBookmarks();
+    save();
+  }
+  document.getElementById("faviconExternalToggle").checked = !!state.settings.faviconExternal;
+
+  document.getElementById("search").addEventListener("input", function (e) {
+    filters.search = e.target.value; renderBookmarks();
+  });
+  document.getElementById("sortSelect").addEventListener("change", function (e) {
+    state.settings.sort = e.target.value; save(); render();
+  });
+  document.getElementById("viewListBtn").addEventListener("click", function () {
+    state.settings.view = "list"; save(); render();
+  });
+  document.getElementById("viewGridBtn").addEventListener("click", function () {
+    state.settings.view = "grid"; save(); render();
+  });
+  document.getElementById("addBtn").addEventListener("click", function () { openEdit(null); });
+  document.getElementById("helpBtn").addEventListener("click", function () { openModal("helpOverlay"); });
+  document.getElementById("settingsBtn").addEventListener("click", function () { openModal("settingsOverlay"); });
+  document.getElementById("settingsCloseBtn").addEventListener("click", function () { closeModal("settingsOverlay"); });
+  document.getElementById("settingsHelpBtn").addEventListener("click", function () {
+    closeModal("settingsOverlay"); openModal("helpOverlay");
+  });
+  document.getElementById("helpCloseBtn").addEventListener("click", function () { closeModal("helpOverlay"); });
+  document.getElementById("helpImportBtn").addEventListener("click", pickImportFile);
+  document.getElementById("importPickBtn").addEventListener("click", pickImportFile);
+  document.getElementById("importFile").addEventListener("change", function (e) {
+    if (e.target.files && e.target.files[0]) handleImportFile(e.target.files[0]);
+    e.target.value = "";
+  });
+  document.getElementById("importCancelBtn").addEventListener("click", function () {
+    pendingImport = null; closeModal("importOverlay");
+  });
+  document.getElementById("importApplyBtn").addEventListener("click", applyImport);
+
+  document.getElementById("exportNetscapeFolderBtn").addEventListener("click", function () { exportBookmarks("netscape-folder"); });
+  document.getElementById("exportNetscapeTagBtn").addEventListener("click", function () { exportBookmarks("netscape-tag"); });
+  document.getElementById("exportJsonBtn").addEventListener("click", function () { exportBookmarks("json"); });
+  document.getElementById("exportCsvBtn").addEventListener("click", function () { exportBookmarks("csv"); });
+
+  document.getElementById("faviconExternalToggle").addEventListener("change", function (e) {
+    state.settings.faviconExternal = e.target.checked; save(); render();
+    toast(e.target.checked ? "ファビコン読み込みON（外部通信が発生します）" : "ファビコン読み込みOFF（外部通信なし）");
+  });
+  document.getElementById("loadSampleBtn").addEventListener("click", loadSample);
+  document.getElementById("resetBtn").addEventListener("click", function () {
+    if (!confirm("すべてのブックマークと設定を削除しますか？この操作は取り消せません。")) return;
+    if (!confirm("本当に削除しますか？必要なら先にJSONバックアップを書き出してください。")) return;
+    state = { bookmarks: [], settings: { faviconExternal: false, view: "list", sort: "added_desc", tagMode: "AND" } };
+    selected = {}; filters = { search: "", tags: [], folder: null, special: "all" };
+    document.getElementById("search").value = "";
+    document.getElementById("faviconExternalToggle").checked = false;
+    save(); closeModal("settingsOverlay"); render(); toast("初期化しました");
+  });
+
+  document.getElementById("editCancelBtn").addEventListener("click", function () { closeModal("editOverlay"); });
+  document.getElementById("editSaveBtn").addEventListener("click", saveEdit);
+  ["editUrl", "editFolder", "editTags"].forEach(function (id) {
+    document.getElementById(id).addEventListener("input", refreshTagSuggestions);
+  });
+  document.getElementById("tagActionCancelBtn").addEventListener("click", function () { closeModal("tagOverlay"); });
+  document.getElementById("tagActionApplyBtn").addEventListener("click", applyTagAction);
+
+  // 一括操作
+  document.getElementById("bulkClearBtn").addEventListener("click", function () { selected = {}; render(); });
+  document.getElementById("bulkAddTagBtn").addEventListener("click", function () {
+    var tag = document.getElementById("bulkTagInput").value.trim();
+    if (!tag) { alert("追加するタグ名を入力してください。"); return; }
+    var ids = selectedIds();
+    state.bookmarks = state.bookmarks.map(function (b) {
+      return ids.indexOf(b.id) !== -1
+        ? Object.assign({}, b, { tags: normalizeTags((b.tags || []).concat([tag])) }) : b;
+    });
+    save(); render(); toast(ids.length + "件にタグ「" + tag + "」を追加しました");
+  });
+  document.getElementById("bulkRemoveTagBtn").addEventListener("click", function () {
+    var tag = document.getElementById("bulkTagInput").value.trim();
+    if (!tag) { alert("削除するタグ名を入力してください。"); return; }
+    var ids = selectedIds();
+    state.bookmarks = state.bookmarks.map(function (b) {
+      return ids.indexOf(b.id) !== -1
+        ? Object.assign({}, b, { tags: (b.tags || []).filter(function (t) { return t !== tag; }) }) : b;
+    });
+    save(); render(); toast(ids.length + "件からタグ「" + tag + "」を削除しました");
+  });
+  document.getElementById("bulkFolderBtn").addEventListener("click", function () {
+    var folder = folderParts(document.getElementById("bulkFolderInput").value).join("/");
+    var ids = selectedIds();
+    state.bookmarks = state.bookmarks.map(function (b) {
+      return ids.indexOf(b.id) !== -1 ? Object.assign({}, b, { folder: folder }) : b;
+    });
+    save(); render(); toast(ids.length + "件のフォルダを設定しました");
+  });
+  document.getElementById("bulkDeleteBtn").addEventListener("click", function () {
+    var ids = selectedIds();
+    if (!confirm(ids.length + "件のブックマークを削除しますか？この操作は取り消せません。")) return;
+    state.bookmarks = state.bookmarks.filter(function (b) { return ids.indexOf(b.id) === -1; });
+    selected = {};
+    save(); render(); toast(ids.length + "件を削除しました");
+  });
+
+  // モーダル外クリック・Escで閉じる
+  document.querySelectorAll(".modal-overlay").forEach(function (overlay) {
+    overlay.addEventListener("click", function (e) {
+      if (e.target === overlay) overlay.classList.remove("show");
+    });
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      document.querySelectorAll(".modal-overlay.show").forEach(function (o) { o.classList.remove("show"); });
+    }
+  });
+
+  render();
+}
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>

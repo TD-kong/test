@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Javaソース設計書ビューア</title>
+<style>
+:root{--bg:#f4f6f8;--panel:#fff;--ink:#1c2733;--mut:#66788a;--line:#d7dee6;--acc:#1464b0;--acc2:#e8f2fb;--warn:#9a5b00;--bad:#b3261e;--ok:#137333;--fs:13px}
+*{box-sizing:border-box}body{margin:0;font:var(--fs)/1.5 "Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:#16324f;color:#fff;padding:8px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:20}
+header h1{font-size:16px;margin:0 10px 0 0}button,select,input,textarea{font:inherit}button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:5px 10px;cursor:pointer}button:hover{background:var(--acc2)}header button{background:#234a6e;color:#fff;border-color:#3d6a94}header button:hover{background:#2e5c86}
+.sp{flex:1}.note{color:var(--mut);font-size:12px}.warn{color:var(--warn)}
+#layout{display:grid;grid-template-columns:320px 1fr;gap:10px;padding:10px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:10px}
+.panel h2{font-size:14px;margin:0 0 8px;border-bottom:2px solid var(--acc);padding-bottom:4px}.panel h3{font-size:13px;margin:14px 0 6px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}.stat{background:var(--acc2);border-radius:6px;padding:6px}.stat b{display:block;font-size:18px}
+input[type=search],select,textarea{width:100%;border:1px solid var(--line);border-radius:6px;padding:6px;margin:3px 0}
+.tree{font-size:12.5px}.tree details{margin-left:10px}.tree summary{cursor:pointer;font-weight:600;padding:2px}
+.cls{padding:6px 8px;border:1px solid var(--line);border-radius:6px;margin:5px 0;cursor:pointer;background:#fff}.cls:hover,.cls.sel{border-color:var(--acc);background:var(--acc2)}
+.badge{display:inline-block;font-size:11px;border-radius:9px;padding:0 7px;margin-right:4px;background:#eef2f6;border:1px solid var(--line)}
+.b-class{background:#e8f2fb}.b-interface{background:#e6f4ea}.b-enum{background:#fef7e0}.b-record{background:#f3e8fd}.b-stereo{background:#16324f;color:#fff}
+table{border-collapse:collapse;width:100%;margin:6px 0}th,td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top;word-break:break-word}th{background:#eef3f8;white-space:nowrap}
+code,pre{font-family:Consolas,"Courier New",monospace;font-size:12px}pre.src{background:#0f1c29;color:#dce9f5;padding:10px;border-radius:6px;overflow:auto;max-height:560px}.ln{color:#7d97ad;user-select:none;display:inline-block;width:44px;text-align:right;margin-right:10px}
+.kw{color:#8ec7ff}.str{color:#ffd479}.com{color:#8fb996;font-style:italic}.ann{color:#f0a6c8}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}.tabs button.on{background:var(--acc);color:#fff}
+a.jump{color:var(--acc);cursor:pointer;text-decoration:underline}.ext{color:var(--mut)}
+.svgwrap{overflow:auto;border:1px solid var(--line);border-radius:6px;background:#fbfcfe;max-height:720px}
+.legend span{margin-right:12px}.sw{display:inline-block;width:22px;height:3px;vertical-align:middle;margin-right:4px}
+#drop{border:2px dashed #9db8cf;border-radius:8px;padding:14px;text-align:center;color:var(--mut);background:#fbfcfe}#drop.over{background:var(--acc2);border-color:var(--acc)}
+dialog{border:1px solid var(--line);border-radius:10px;max-width:480px;width:92%}dialog::backdrop{background:rgba(0,0,0,.35)}
+.flex{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.grow{flex:1}.small{font-size:12px}
+@media(max-width:900px){#layout{grid-template-columns:1fr}}
+@media print{header,#left,.tabs,.noprint{display:none!important}#layout{grid-template-columns:1fr}body{background:#fff}.panel{border:none}.svgwrap{max-height:none;overflow:visible}}
+</style></head><body>
+<header><h1>Javaソース設計書ビューア</h1>
+<button id="btnFiles">.java / ZIP 読込</button><button id="btnFolder">フォルダ読込</button><button id="btnSample">サンプル読込</button>
+<span class="sp"></span>
+<button data-exp="html">設計書HTML</button><button data-exp="md">Markdown</button><button data-exp="csvc">CSV(クラス)</button><button data-exp="csvm">CSV(メソッド)</button><button data-exp="json">JSON</button><button id="btnPrint">印刷 / PDF</button>
+<button id="btnSettings" title="設定" aria-label="設定">⚙</button>
+<input type="file" id="fileIn" accept=".java,.zip" multiple hidden>
+<input type="file" id="folderIn" webkitdirectory hidden>
+</header>
+<div id="layout">
+<aside id="left">
+<div class="panel"><h2>概要</h2><div class="stats" id="stats"></div>
+<p class="note">静的・近似解析です（コンパイラではありません）。正規表現と波括弧対応で抽出するため、複雑な構文・文字列内の記号等では誤判定する場合があります。外部ライブラリ不使用・通信なし・file:// で動作します。</p>
+<div id="drop">.java / .zip ファイルをここへドラッグ＆ドロップ</div><p class="note" id="loadMsg"></p></div>
+<div class="panel"><h2>検索・絞り込み</h2>
+<input type="search" id="q" placeholder="クラス名・メソッド・概要で検索">
+<select id="fPkg"><option value="">全パッケージ</option></select>
+<select id="fType"><option value="">全種別</option><option value="class">class</option><option value="interface">interface</option><option value="enum">enum</option><option value="record">record</option><option value="annotation">annotation</option></select>
+<h3>パッケージ階層</h3><div class="tree" id="tree"></div>
+<h3>クラス一覧 <span class="note" id="clsCount"></span></h3><div id="clsList"></div></div>
+</aside>
+<main id="main"><div class="panel">
+<div class="tabs" id="tabs">
+<button data-tab="doc" class="on">設計書</button><button data-tab="flow">メソッドフロー図</button><button data-tab="graph">階層・依存グラフ</button><button data-tab="calls">呼出関係</button><button data-tab="src">ソース</button>
+</div><div id="content"></div></div></main>
+</div>
+<dialog id="settings"><h3>設定</h3>
+<label>文字サイズ <select id="setFs"><option value="12px">小</option><option value="13px">標準</option><option value="15px">大</option></select></label>
+<label><input type="checkbox" id="setSrc" checked> 設計書タブにソース抜粋を表示</label><br>
+<label>複雑度（分岐数）の警告しきい値 <input type="number" id="setCx" min="1" max="100" value="10" style="width:80px"></label>
+<p class="note">設定と備考はこのブラウザの localStorage に保存されます。備考を全消去する場合は下のボタン（確認あり）。</p>
+<div class="flex"><button id="btnClearNotes">備考を全消去</button><span class="grow"></span><button id="btnCloseSettings">閉じる</button></div>
+</dialog>
+<script>
+"use strict";
+/* ===== Pure utilities / parser (Node-testable) ===== */
+function escapeHtml(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function csvCell(s){s=String(s==null?"":s);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
+function lineOf(text,pos){var n=1;for(var i=0;i<pos&&i<text.length;i++)if(text[i]==="\n")n++;return n;}
+function cleanComment(c){return c.replace(/^\/\*\*?/,"").replace(/\*\/$/,"").replace(/^\/\/ ?/gm,"").replace(/^\s*\* ?/gm,"").split("\n").map(function(x){return x.trim();}).filter(function(x){return x&&x[0]!=="@";}).join(" ").trim();}
+/* Mask strings/chars/comments (preserve length & newlines); collect comments. */
+function maskSource(src){
+ var out=src.split(""),comments=[],i=0,n=src.length;
+ function blank(a,b){for(var j=a;j<b;j++)if(out[j]!=="\n")out[j]=" ";}
+ while(i<n){
+  if(src.startsWith("//",i)){var e=src.indexOf("\n",i);if(e<0)e=n;comments.push({start:i,end:e,text:src.slice(i,e),javadoc:false});blank(i,e);i=e;}
+  else if(src.startsWith("/*",i)){var e2=src.indexOf("*/",i+2);e2=e2<0?n:e2+2;comments.push({start:i,end:e2,text:src.slice(i,e2),javadoc:src.startsWith("/**",i)});blank(i,e2);i=e2;}
+  else if(src.startsWith('"""',i)){var e3=src.indexOf('"""',i+3);e3=e3<0?n:e3+3;blank(i,e3);i=e3;}
+  else if(src[i]==='"'||src[i]==="'"){var q=src[i],j=i+1;while(j<n&&src[j]!==q&&src[j]!=="\n"){if(src[j]==="\\")j++;j++;}blank(i,Math.min(j+1,n));i=j+1;}
+  else i++;
+ }
+ return{masked:out.join(""),comments:comments};
+}
+function matchBrace(m,pos){var d=0;for(var i=pos;i<m.length;i++){if(m[i]==="{")d++;else if(m[i]==="}"){d--;if(d===0)return i;}}return m.length-1;}
+function matchParen(m,pos){var d=0;for(var i=pos;i<m.length;i++){if(m[i]==="(")d++;else if(m[i]===")"){d--;if(d===0)return i;}}return m.length-1;}
+function precedingDoc(comments,masked,pos){
+ var best="";
+ for(var k=0;k<comments.length;k++){var c=comments[k];if(c.end>pos)break;
+  var between=masked.slice(c.end,pos);
+  /* only annotations/modifiers/whitespace between comment and declaration */
+  if(/^[\s@\w.(),="'\[\]{}<>-]*$/.test(between)&&between.length<600)best=cleanComment(c.text);}
+ return best;
+}
+function annotationsOf(decl){var a=[],re=/@([\w.]+)(\s*\((?:[^()]|\([^()]*\))*\))?/g,m;while((m=re.exec(decl)))a.push("@"+m[1]+(m[2]?m[2].replace(/\s+/g," "):""));return a;}
+function stripAnnotations(s){return s.replace(/@[\w.]+(\s*\((?:[^()]|\([^()]*\))*\))?/g," ").replace(/\s+/g," ").trim();}
+var MODS=["public","private","protected","static","final","abstract","synchronized","native","transient","volatile","strictfp","default","sealed","non-sealed"];
+function splitTop(s,sep){var r=[],d=0,cur="";for(var i=0;i<s.length;i++){var c=s[i];if("<([{".indexOf(c)>=0)d++;if(">)]}".indexOf(c)>=0)d--;if(c===sep&&d===0){r.push(cur);cur="";}else cur+=c;}if(cur.trim())r.push(cur);return r.map(function(x){return x.trim();}).filter(Boolean);}
+function parseParams(s){if(!s.trim())return[];return splitTop(s,",").map(function(p){p=stripAnnotations(p).replace(/\bfinal\b/g,"").trim();var m=p.match(/^(.*?)\s+(\w+)(\[\])?$/);return m?{type:m[1].trim(),name:m[2]}:{type:p,name:""};});}
+var STEREO=["RestController","Controller","Service","Repository","Component","Entity","Table","Configuration","SpringBootApplication"];
+function stereotype(anns){for(var i=0;i<anns.length;i++){var n=anns[i].slice(1).split("(")[0].split(".").pop();if(STEREO.indexOf(n)>=0)return n;}return "";}
+
+function parseJavaFile(fileName,src){
+ var ms=maskSource(src),m=ms.masked,comments=ms.comments;
+ var pkg=(m.match(/^\s*package\s+([\w.]+)\s*;/m)||[])[1]||"(default)";
+ var imports=[];var im=/^\s*import\s+(static\s+)?([\w.*]+)\s*;/gm,mm;while((mm=im.exec(m)))imports.push((mm[1]?"static ":"")+mm[2]);
+ var types=[];
+ var tre=/(^|[;{}])\s*((?:@[\w.]+(?:\s*\((?:[^()]|\([^()]*\))*\))?\s*|\b(?:public|private|protected|static|final|abstract|sealed|non-sealed|strictfp)\b\s*)*)(class|interface|enum|record|@interface)\s+(\w+)\s*(<[^>{]*>)?\s*(\([^)]*\))?\s*(?:extends\s+([^{]+?))?\s*(?:implements\s+([^{]+?))?\s*(?:permits\s+[^{]+?)?\{/g;
+ var t;
+ while((t=tre.exec(m))){
+  var kind=t[3]==="@interface"?"annotation":t[3],name=t[4];
+  var bracePos=tre.lastIndex-1,endPos=matchBrace(m,bracePos);
+  var declStart=t.index+t[1].length;while(declStart<m.length&&/\s/.test(m[declStart]))declStart++;
+  var header=src.slice(declStart,bracePos).replace(/\s+/g," ").trim();
+  var ext=t[7]?splitTop(t[7].trim(),","):[];var impl=t[8]?splitTop(t[8].trim(),","):[];
+  if(kind==="interface"&&ext.length&&!impl.length){/* interface extends stays extends */}
+  var anns=annotationsOf(t[2]||"");
+  var type={kind:kind,name:name,fqcn:(pkg==="(default)"?name:pkg+"."+name),package:pkg,file:fileName,
+   modifiers:(t[2]||"").split(/\s+/).filter(function(x){return MODS.indexOf(x)>=0;}),
+   generics:(t[5]||"").trim(),extends:ext,implements:impl,annotations:anns,stereotype:stereotype(anns),
+   doc:precedingDoc(comments,m,declStart),header:header,startLine:lineOf(src,declStart),endLine:lineOf(src,endPos),
+   fields:[],methods:[],enumConstants:[],bodyStart:bracePos,bodyEnd:endPos,source:src};
+  if(kind==="record"&&t[6]){parseParams(t[6].slice(1,-1)).forEach(function(p){type.fields.push({type:p.type,name:p.name,modifiers:["final"],annotations:[],doc:"",line:type.startLine});});}
+  parseMembers(type,src,m,comments);
+  types.push(type);
+ }
+ return{file:fileName,package:pkg,imports:imports,types:types,loc:src.split("\n").length,source:src};
+}
+/* Members at brace-depth 1 inside type body */
+function parseMembers(type,src,m,comments){
+ var i=type.bodyStart+1,end=type.bodyEnd,segStart=i,depth=0,paren=0;
+ function handle(segEnd,hasBody,bodyOpen){
+  var raw=m.slice(segStart,segEnd);var decl=raw.trim();if(!decl)return;
+  var firstNonWs=segStart+(raw.length-raw.replace(/^\s+/,"").length);
+  var doc=precedingDoc(comments,m,firstNonWs);
+  var anns=annotationsOf(decl);
+  var clean=stripAnnotations(decl);
+  if(type.kind==="enum"&&!type._enumDone&&!hasBody){type._enumDone=true;
+    var parts=splitTop(clean.replace(/;$/,""),",");
+    if(parts.length&&parts.every(function(c){return /^\w+(\s*\(.*\))?$/.test(c);})){
+      parts.forEach(function(c){type.enumConstants.push(c.match(/^\w+/)[0]);});return;}}
+  if(/^(class|interface|enum|record)\b/.test(clean.replace(/^(public|private|protected|static|final|abstract)\s+/g,"")))return; /* nested type: parsed separately */
+  if(clean==="static"||clean==="")return; /* initializer block */
+  var parenIdx=clean.indexOf("(");
+  var eqIdx=clean.indexOf("=");
+  var isMethod=parenIdx>0&&(eqIdx<0||parenIdx<eqIdx)&&/[\w>\]]\s+\w+\s*$|^\w+\s*$/.test(clean.slice(0,parenIdx).trim())&&!/^(if|for|while|switch|catch|return|new)\b/.test(clean);
+  if(isMethod){
+   var before=clean.slice(0,parenIdx).trim();
+   var closeP=matchParen(clean,parenIdx);
+   var params=parseParams(clean.slice(parenIdx+1,closeP));
+   var after=clean.slice(closeP+1);
+   var thr=(after.match(/throws\s+([\w.,\s]+)/)||[])[1];
+   var words=before.split(/\s+/);var mname=words.pop();
+   var mods=words.filter(function(w){return MODS.indexOf(w)>=0;});
+   var ret=words.filter(function(w){return MODS.indexOf(w)<0;}).join(" ");
+   var body="",bStart=-1,bEnd=-1;
+   if(hasBody){bStart=bodyOpen;bEnd=matchBrace(m,bodyOpen);body=m.slice(bStart+1,bEnd);}
+   var branches=(body.match(/\b(if|for|while|case|catch)\b/g)||[]).length+(body.match(/&&|\|\|/g)||[]).length;
+   type.methods.push({name:mname,returnType:ret||"(constructor)",params:params,modifiers:mods,annotations:anns,doc:doc,
+    throws:thr?splitTop(thr,","):[],line:lineOf(src,firstNonWs),endLine:hasBody?lineOf(src,bEnd):lineOf(src,segEnd),
+    lineCount:hasBody?lineOf(src,bEnd)-lineOf(src,bodyOpen)+1:0,branches:branches,body:body,bodyStart:bStart,bodyEnd:bEnd,
+    signature:mname+"("+params.map(function(p){return p.type;}).join(", ")+")",
+    calls:extractCalls(body),abstract:!hasBody,bodyLine:hasBody?lineOf(src,bodyOpen):lineOf(src,firstNonWs)});
+  }else if(!hasBody){
+   var declNoInit=eqIdx>=0?clean.slice(0,eqIdx):clean;
+   splitTop(declNoInit.replace(/;$/,""),",").forEach(function(part,idx){
+    var w=part.trim().split(/\s+/);if(w.length<2)return;var fname=w.pop().replace(/\[\]$/,"");
+    var mods=w.filter(function(x){return MODS.indexOf(x)>=0;});
+    var ftype=(idx===0?w.filter(function(x){return MODS.indexOf(x)<0;}).join(" "):type.fields.length?type.fields[type.fields.length-1].type:"");
+    if(ftype&&/^\w+$/.test(fname))type.fields.push({type:ftype,name:fname,modifiers:mods,annotations:anns,doc:doc,line:lineOf(src,firstNonWs)});
+   });
+  }
+ }
+ while(i<end){
+  var c=m[i];
+  if(c==="(")paren++;else if(c===")")paren--;
+  if(paren===0&&c==="{"){
+   if(depth===0){handle(i,true,i);i=matchBrace(m,i)+1;segStart=i;continue;}
+   depth++;
+  }else if(paren===0&&c==="}"){depth--;}
+  else if(paren===0&&depth===0&&c===";"){handle(i,false,-1);i++;segStart=i;continue;}
+  i++;
+ }
+ if(segStart<end)handle(end,false,-1);
+}
+var KEYWORDS={if:1,for:1,while:1,switch:1,catch:1,return:1,new:1,throw:1,synchronized:1,assert:1,super:1,this:1,instanceof:1};
+function extractCalls(body){
+ if(!body)return[];var calls=[],seen={},re=/(?:(\w+)\s*\.\s*)?(\w+)\s*\(/g,m;
+ while((m=re.exec(body))){
+  var recv=m[1]||"",name=m[2];
+  if(KEYWORDS[name])continue;
+  if(!recv&&/^\s*$/.test(body.slice(Math.max(0,m.index-1),m.index))&&false)continue;
+  var key=recv+"."+name;if(seen[key]){seen[key].count++;continue;}
+  var c={receiver:recv,name:name,count:1,order:calls.length+1};seen[key]=c;calls.push(c);
+ }
+ return calls;
+}
+/* Flowchart nodes from a masked method body (line/statement heuristic) */
+function buildFlow(method){
+ var nodes=[{kind:"start",label:"開始 "+method.name,lane:0}];
+ var body=method.body||"";
+ if(!body.trim()){nodes.push({kind:"end",label:"終了（本体なし）",lane:0});return{nodes:nodes,truncated:false};}
+ var lines=body.split("\n"),depth=0,truncated=false;
+ for(var li=0;li<lines.length;li++){
+  var s=lines[li].trim();if(!s)continue;
+  if(s==="}"||s==="};"){depth=Math.max(0,depth-1);continue;}
+  var lane=Math.min(depth,4),kind="process",label=s.replace(/[;{]$/,"").trim();
+  var mm;
+  if(mm=s.match(/^(?:\}\s*)?else\s+if\s*\((.*)\)/)){kind="decision";label="else if ("+mm[1]+")";}
+  else if(/^(?:\}\s*)?else\b/.test(s)){kind="branch";label="else";}
+  else if(mm=s.match(/^if\s*\((.*)\)/)){kind="decision";label="if ("+mm[1]+")";}
+  else if(mm=s.match(/^(for|while)\s*\((.*)\)/)){kind="loop";label=mm[1]+" ("+mm[2]+")";}
+  else if(/^do\b/.test(s)){kind="loop";label="do";}
+  else if(mm=s.match(/^switch\s*\((.*)\)/)){kind="decision";label="switch ("+mm[1]+")";}
+  else if(mm=s.match(/^(case\s+[^:]+|default)\s*:/)){kind="branch";label=mm[1];}
+  else if(/^try\b/.test(s)){kind="try";label="try";}
+  else if(mm=s.match(/^(?:\}\s*)?catch\s*\((.*)\)/)){kind="catch";label="catch ("+mm[1]+")";}
+  else if(/^(?:\}\s*)?finally\b/.test(s)){kind="try";label="finally";}
+  else if(/^return\b/.test(s)){kind="return";label=label;}
+  else if(/^throw\b/.test(s)){kind="throw";label=label;}
+  else if(/(\w+\s*\.\s*)?\w+\s*\(/.test(s)&&!/^(if|for|while|switch|catch)\b/.test(s)){kind="call";label=label;}
+  if(label.length>64)label=label.slice(0,63)+"…";
+  nodes.push({kind:kind,label:label,lane:lane,line:(method.bodyLine||method.line||1)+li});
+  if(s.endsWith("{"))depth++;
+  if(nodes.length>=121){truncated=true;break;}
+ }
+ nodes.push({kind:"end",label:"終了",lane:0});
+ return{nodes:nodes,truncated:truncated};
+}
+function flowSvg(method,opts){
+ opts=opts||{};var f=buildFlow(method),nodes=f.nodes;
+ var W=720,rowH=54,H=nodes.length*rowH+30;
+ var colors={start:"#137333",end:"#5f6368",decision:"#b06000",loop:"#7b1fa2",try:"#1464b0",catch:"#b3261e",return:"#137333",throw:"#b3261e",call:"#0b7285",branch:"#b06000",process:"#33475b"};
+ var s='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img">';
+ s+='<defs><marker id="ar" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#66788a"/></marker></defs>';
+ var cx=function(n){return 190+n.lane*105;};
+ for(var i=0;i<nodes.length;i++){var n=nodes[i],x=cx(n),y=18+i*rowH,col=colors[n.kind]||"#33475b";
+  if(i>0){var p=nodes[i-1];s+='<line x1="'+cx(p)+'" y1="'+(y-rowH+18)+'" x2="'+x+'" y2="'+(y-18)+'" stroke="#66788a" marker-end="url(#ar)"/>';}
+  var label=escapeHtml(n.label);
+  if(n.kind==="decision"||n.kind==="loop"){
+   s+='<polygon points="'+x+','+(y-19)+' '+(x+150)+','+y+' '+x+','+(y+19)+' '+(x-150)+','+y+'" fill="#fff8e6" stroke="'+col+'" stroke-width="1.6"/>';
+  }else if(n.kind==="start"||n.kind==="end"){
+   s+='<rect x="'+(x-110)+'" y="'+(y-17)+'" width="220" height="34" rx="17" fill="#e6f4ea" stroke="'+col+'" stroke-width="1.6"/>';
+  }else{
+   s+='<rect x="'+(x-150)+'" y="'+(y-17)+'" width="300" height="34" rx="5" fill="#ffffff" stroke="'+col+'" stroke-width="1.4"/>';
+  }
+  s+='<text x="'+x+'" y="'+(y+4)+'" text-anchor="middle" font-size="11.5" fill="#1c2733" '+(opts.interactive?'data-flow-node="'+i+'" style="cursor:pointer"':"")+'>'+label+'</text>';
+  s+='<text x="'+(x-158)+'" y="'+(y+4)+'" text-anchor="end" font-size="10" fill="'+col+'">'+escapeHtml(n.kind)+'</text>';
+ }
+ s+="</svg>";
+ return{svg:s,truncated:f.truncated,nodes:nodes};
+}
+/* Model / relationships */
+function simpleName(t){return String(t||"").replace(/<.*>/,"").replace(/\[\]/g,"").trim().split(".").pop();}
+function buildModel(files){
+ var classes=[];files.forEach(function(f){f.types.forEach(function(t){classes.push(t);});});
+ var byName={},byFqcn={};
+ classes.forEach(function(c){(byName[c.name]=byName[c.name]||[]).push(c);byFqcn[c.fqcn]=c;});
+ function resolve(name,fromPkg){
+  var sn=simpleName(name);var cand=byName[sn]||[];
+  if(byFqcn[name])return byFqcn[name];
+  var same=cand.filter(function(c){return c.package===fromPkg;});
+  return same[0]||cand[0]||null;
+ }
+ var edges=[];
+ classes.forEach(function(c){
+  c.extends.forEach(function(e){var r=resolve(e,c.package);edges.push({from:c.fqcn,to:r?r.fqcn:e,kind:"継承",external:!r});});
+  c.implements.forEach(function(e){var r=resolve(e,c.package);edges.push({from:c.fqcn,to:r?r.fqcn:e,kind:"実装",external:!r});});
+  c.fields.forEach(function(fd){var r=resolve(fd.type,c.package);if(r&&r.fqcn!==c.fqcn)edges.push({from:c.fqcn,to:r.fqcn,kind:"依存",external:false,via:"field "+fd.name});});
+  c.methods.forEach(function(mth){
+   mth.resolvedCalls=mth.calls.map(function(call){
+    var target=null;
+    if(call.receiver){var fld=c.fields.filter(function(x){return x.name===call.receiver;})[0];
+     if(fld)target=resolve(fld.type,c.package);
+     if(!target)target=resolve(call.receiver,c.package);}
+    else target=c;
+    var tm=target?target.methods.filter(function(x){return x.name===call.name;})[0]:null;
+    return{receiver:call.receiver,name:call.name,count:call.count,order:call.order,
+     targetClass:target?target.fqcn:"",targetMethod:tm?tm.signature:"",external:!tm};
+   });
+   mth.resolvedCalls.forEach(function(rc){if(rc.targetClass&&rc.targetClass!==c.fqcn)edges.push({from:c.fqcn,to:rc.targetClass,kind:"呼出",external:false,via:mth.name+"→"+rc.name});});
+  });
+ });
+ /* dedupe edges */
+ var seen={},uniq=[];edges.forEach(function(e){var k=e.from+"|"+e.to+"|"+e.kind;if(!seen[k]){seen[k]=1;uniq.push(e);}});
+ return{files:files,classes:classes,edges:uniq,byFqcn:byFqcn,byName:byName,resolve:resolve,
+  stats:{files:files.length,classes:classes.length,methods:classes.reduce(function(a,c){return a+c.methods.length;},0),
+   loc:files.reduce(function(a,f){return a+f.loc;},0)}};
+}
+function graphSvg(model,pkgFilter,interactive){
+ var classes=model.classes.filter(function(c){return !pkgFilter||c.package===pkgFilter;});
+ var pkgs=[];classes.forEach(function(c){if(pkgs.indexOf(c.package)<0)pkgs.push(c.package);});
+ var palette=["#e8f2fb","#e6f4ea","#fef7e0","#f3e8fd","#fce8e6","#e0f2f1","#fff3e0","#eceff1"];
+ var pos={},cols=Math.max(1,Math.min(4,Math.ceil(Math.sqrt(classes.length||1))));
+ classes.forEach(function(c,i){pos[c.fqcn]={x:20+(i%cols)*230,y:20+Math.floor(i/cols)*96,c:c};});
+ var W=cols*230+20,H=Math.ceil((classes.length||1)/cols)*96+30;
+ var ecolor={"継承":"#137333","実装":"#7b1fa2","依存":"#1464b0","呼出":"#b06000"};
+ var s='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img">';
+ s+='<defs><marker id="gar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#66788a"/></marker></defs>';
+ model.edges.forEach(function(e){var a=pos[e.from],b=pos[e.to];if(!a||!b)return;
+  s+='<line x1="'+(a.x+100)+'" y1="'+(a.y+34)+'" x2="'+(b.x+100)+'" y2="'+(b.y+34)+'" stroke="'+(ecolor[e.kind]||"#888")+'" stroke-width="1.4" '+(e.kind==="実装"?'stroke-dasharray="5 3"':"")+' marker-end="url(#gar)" opacity="0.75"><title>'+escapeHtml(e.kind+" "+e.from+" → "+e.to)+'</title></line>';});
+ classes.forEach(function(c){var p=pos[c.fqcn],fill=palette[pkgs.indexOf(c.package)%palette.length];
+  s+='<g '+(interactive?'data-cls="'+escapeHtml(c.fqcn)+'" style="cursor:pointer"':"")+'>'
+   +'<rect x="'+p.x+'" y="'+p.y+'" width="200" height="68" rx="7" fill="'+fill+'" stroke="#5b7a99"/>'
+   +'<text x="'+(p.x+100)+'" y="'+(p.y+24)+'" text-anchor="middle" font-size="13" font-weight="bold" fill="#1c2733">'+escapeHtml(c.name)+'</text>'
+   +'<text x="'+(p.x+100)+'" y="'+(p.y+42)+'" text-anchor="middle" font-size="10.5" fill="#44586c">'+escapeHtml(c.kind+(c.stereotype?" / @"+c.stereotype:""))+'</text>'
+   +'<text x="'+(p.x+100)+'" y="'+(p.y+58)+'" text-anchor="middle" font-size="10" fill="#66788a">'+escapeHtml(c.package)+'</text></g>';});
+ return s+"</svg>";
+}
+/* Exports */
+function noteOf(notes,key){return (notes&&notes[key])||"";}
+function generateMarkdown(model,notes){
+ var out="# Java設計書\n\n- ファイル数: "+model.stats.files+"\n- クラス数: "+model.stats.classes+"\n- メソッド数: "+model.stats.methods+"\n- 総行数: "+model.stats.loc+"\n\n> 静的・近似解析（コンパイラではありません）。\n";
+ model.classes.forEach(function(c){
+  out+="\n## "+c.fqcn+"（"+c.kind+(c.stereotype?" / @"+c.stereotype:"")+"）\n\n";
+  if(c.doc)out+=c.doc+"\n\n";
+  out+="| 項目 | 内容 |\n|---|---|\n| パッケージ | "+c.package+" |\n| ファイル | "+c.file+" |\n| 継承 | "+(c.extends.join(", ")||"-")+" |\n| 実装 | "+(c.implements.join(", ")||"-")+" |\n| アノテーション | "+(c.annotations.join(", ")||"-")+" |\n";
+  var cn=noteOf(notes,c.fqcn);if(cn)out+="| 備考 | "+cn.replace(/\n/g," ")+" |\n";
+  if(c.enumConstants.length)out+="\n定数: "+c.enumConstants.join(", ")+"\n";
+  if(c.fields.length){out+="\n### フィールド\n\n| 型 | 名前 | 修飾子 | 概要 |\n|---|---|---|---|\n";
+   c.fields.forEach(function(f){out+="| "+f.type+" | "+f.name+" | "+f.modifiers.join(" ")+" | "+(f.doc||"")+" |\n";});}
+  if(c.methods.length){out+="\n### メソッド\n\n| シグネチャ | 戻り値 | 行数 | 分岐数 | 概要 | 備考 |\n|---|---|---|---|---|---|\n";
+   c.methods.forEach(function(m){out+="| "+m.signature+" | "+m.returnType+" | "+m.lineCount+" | "+m.branches+" | "+(m.doc||"")+" | "+noteOf(notes,c.fqcn+"#"+m.signature).replace(/\n/g," ")+" |\n";});}
+ });
+ out+="\n## 関係\n\n| 元 | 種別 | 先 | 外部 |\n|---|---|---|---|\n";
+ model.edges.forEach(function(e){out+="| "+e.from+" | "+e.kind+" | "+e.to+" | "+(e.external?"外部":"")+" |\n";});
+ return out;
+}
+function generateClassCsv(model){var r=[["FQCN","種別","ステレオタイプ","パッケージ","ファイル","継承","実装","フィールド数","メソッド数","概要"].join(",")];
+ model.classes.forEach(function(c){r.push([c.fqcn,c.kind,c.stereotype,c.package,c.file,c.extends.join(";"),c.implements.join(";"),c.fields.length,c.methods.length,c.doc].map(csvCell).join(","));});return "\ufeff"+r.join("\n");}
+function generateMethodCsv(model,notes){var r=[["FQCN","メソッド","戻り値","引数","行数","分岐数","概要","備考"].join(",")];
+ model.classes.forEach(function(c){c.methods.forEach(function(m){r.push([c.fqcn,m.signature,m.returnType,m.params.map(function(p){return p.type+" "+p.name;}).join("; "),m.lineCount,m.branches,m.doc,noteOf(notes,c.fqcn+"#"+m.signature)].map(csvCell).join(","));});});return "\ufeff"+r.join("\n");}
+function modelJson(model,notes){
+ return JSON.stringify({stats:model.stats,edges:model.edges,notes:notes||{},
+  classes:model.classes.map(function(c){return{fqcn:c.fqcn,kind:c.kind,package:c.package,file:c.file,stereotype:c.stereotype,doc:c.doc,
+   extends:c.extends,implements:c.implements,annotations:c.annotations,enumConstants:c.enumConstants,
+   fields:c.fields,methods:c.methods.map(function(m){return{name:m.name,signature:m.signature,returnType:m.returnType,params:m.params,throws:m.throws,doc:m.doc,lineCount:m.lineCount,branches:m.branches,calls:m.resolvedCalls||m.calls};})};})},null,2);
+}
+function generateHtmlExport(model,notes){
+ var body="<h1>Java設計書</h1><p>ファイル "+model.stats.files+" / クラス "+model.stats.classes+" / メソッド "+model.stats.methods+" / "+model.stats.loc+" 行。静的・近似解析です。</p>";
+ body+="<h2>階層・依存グラフ</h2>"+graphSvg(model,"",false);
+ model.classes.forEach(function(c){
+  body+="<h2>"+escapeHtml(c.fqcn)+"（"+escapeHtml(c.kind)+(c.stereotype?" / @"+escapeHtml(c.stereotype):"")+"）</h2>";
+  if(c.doc)body+="<p>"+escapeHtml(c.doc)+"</p>";
+  body+="<table><tr><th>パッケージ</th><td>"+escapeHtml(c.package)+"</td><th>ファイル</th><td>"+escapeHtml(c.file)+"</td></tr>"
+   +"<tr><th>継承</th><td>"+escapeHtml(c.extends.join(", ")||"-")+"</td><th>実装</th><td>"+escapeHtml(c.implements.join(", ")||"-")+"</td></tr></table>";
+  var cn=noteOf(notes,c.fqcn);if(cn)body+="<p><b>備考:</b> "+escapeHtml(cn)+"</p>";
+  if(c.fields.length){body+="<h3>フィールド</h3><table><tr><th>型</th><th>名前</th><th>概要</th></tr>";
+   c.fields.forEach(function(f){body+="<tr><td>"+escapeHtml(f.type)+"</td><td>"+escapeHtml(f.name)+"</td><td>"+escapeHtml(f.doc)+"</td></tr>";});body+="</table>";}
+  if(c.methods.length){body+="<h3>メソッド</h3><table><tr><th>シグネチャ</th><th>戻り値</th><th>行数</th><th>分岐数</th><th>概要</th><th>備考</th></tr>";
+   c.methods.forEach(function(m){body+="<tr><td>"+escapeHtml(m.signature)+"</td><td>"+escapeHtml(m.returnType)+"</td><td>"+m.lineCount+"</td><td>"+m.branches+"</td><td>"+escapeHtml(m.doc)+"</td><td>"+escapeHtml(noteOf(notes,c.fqcn+"#"+m.signature))+"</td></tr>";});body+="</table>";
+   c.methods.forEach(function(m){if(m.body&&m.body.trim())body+="<h4>フロー: "+escapeHtml(c.name+"."+m.signature)+"</h4>"+flowSvg(m).svg;});}
+ });
+ return '<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>Java設計書</title><style>body{font-family:sans-serif;margin:24px;color:#1c2733}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccd6e0;padding:5px 8px;text-align:left}th{background:#eef3f8}svg{max-width:100%;height:auto}</style></head><body>'+body+"</body></html>";
+}
+/* File loading: UTF-8 with Shift_JIS fallback; ZIP via central directory + DecompressionStream */
+function decodeBytes(buf){
+ try{return new TextDecoder("utf-8",{fatal:true}).decode(buf);}
+ catch(e){return new TextDecoder("shift_jis").decode(buf);}
+}
+function readZip(buf){
+ var dv=new DataView(buf),bytes=new Uint8Array(buf),eocd=-1;
+ for(var i=bytes.length-22;i>=0;i--){if(dv.getUint32(i,true)===0x06054b50){eocd=i;break;}}
+ if(eocd<0)return Promise.reject(new Error("ZIP形式を認識できません"));
+ var count=dv.getUint16(eocd+10,true),off=dv.getUint32(eocd+16,true),entries=[];
+ for(var k=0;k<count;k++){
+  if(dv.getUint32(off,true)!==0x02014b50)break;
+  var method=dv.getUint16(off+10,true),csize=dv.getUint32(off+20,true);
+  var nlen=dv.getUint16(off+28,true),elen=dv.getUint16(off+30,true),clen=dv.getUint16(off+32,true);
+  var lho=dv.getUint32(off+42,true);
+  var name=new TextDecoder("utf-8").decode(bytes.slice(off+46,off+46+nlen));
+  entries.push({name:name,method:method,csize:csize,lho:lho});
+  off+=46+nlen+elen+clen;
+ }
+ var jobs=entries.filter(function(e){return /\.java$/i.test(e.name);}).map(function(e){
+  var lnlen=dv.getUint16(e.lho+26,true),lelen=dv.getUint16(e.lho+28,true);
+  var dataStart=e.lho+30+lnlen+lelen;
+  var comp=bytes.slice(dataStart,dataStart+e.csize);
+  if(e.method===0)return Promise.resolve({name:e.name.split("/").pop(),text:decodeBytes(comp)});
+  if(e.method===8&&typeof DecompressionStream!=="undefined"){
+   var stream=new Blob([comp]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+   return new Response(stream).arrayBuffer().then(function(ab){return{name:e.name.split("/").pop(),text:decodeBytes(ab)};});
+  }
+  return Promise.reject(new Error("未対応のZIP圧縮方式: "+e.name));
+ });
+ return Promise.all(jobs);
+}
+/* ===== Sample sources ===== */
+var SAMPLE=[
+{name:"OrderController.java",text:[
+"package com.example.order.web;","","import com.example.order.service.OrderService;","import org.springframework.web.bind.annotation.*;","",
+"/** 注文を受け付けるRESTコントローラ。 */","@RestController","@RequestMapping(\"/orders\")",
+"public class OrderController {","    private final OrderService orderService;","",
+"    public OrderController(OrderService orderService) {","        this.orderService = orderService;","    }","",
+"    /** 注文を作成する。 */","    @PostMapping","    public String create(String item, int qty) {",
+"        if (qty <= 0) {","            throw new IllegalArgumentException(\"qty\");","        }",
+"        return orderService.place(item, qty);","    }","}"].join("\n")},
+{name:"OrderService.java",text:[
+"package com.example.order.service;","","import com.example.order.domain.Order;","import com.example.order.domain.OrderStatus;","import com.example.order.repository.OrderRepository;","",
+"/** 注文の業務ロジック。 */","@Service","public class OrderService extends BaseService implements Auditable {",
+"    private final OrderRepository repository;","    private int retryLimit = 3;","",
+"    public OrderService(OrderRepository repository) { this.repository = repository; }","",
+"    /** 注文を確定し、保存する。 */","    public String place(String item, int qty) {",
+"        Order order = new Order(item, qty);","        double total = 0;",
+"        for (int i = 0; i < qty; i++) {","            total += priceOf(item);","        }",
+"        switch (order.getStatus()) {","            case NEW:","                order.confirm();","                break;",
+"            case CANCELLED:","                throw new IllegalStateException(\"cancelled\");","            default:","                break;","        }",
+"        try {","            repository.save(order);","        } catch (RuntimeException e) {","            log(e);","            throw e;",
+"        } finally {","            audit(order);","        }",
+"        while (retryLimit > 0 && total > 10000) {","            retryLimit--;","        }",
+"        return order.getId();","    }","",
+"    private double priceOf(String item) { return item.length() * 100.0; }",
+"    public void audit(Order order) { }","    private void log(RuntimeException e) { }","}"].join("\n")},
+{name:"OrderRepository.java",text:[
+"package com.example.order.repository;","","import com.example.order.domain.Order;","",
+"/** 注文の永続化を担う。 */","@Repository","public interface OrderRepository {",
+"    /** 注文を保存する。 */","    void save(Order order);","    Order findById(String id);","}"].join("\n")},
+{name:"Order.java",text:[
+"package com.example.order.domain;","","import jakarta.persistence.*;","",
+"/** 注文エンティティ。 */","@Entity","@Table(name = \"orders\")","public class Order {",
+"    @Id","    private String id;","    private String item;","    private int qty;",
+"    private OrderStatus status = OrderStatus.NEW;","",
+"    public Order(String item, int qty) { this.item = item; this.qty = qty; this.id = item + qty; }",
+"    public void confirm() { this.status = OrderStatus.CONFIRMED; }",
+"    public String getId() { return id; }","    public OrderStatus getStatus() { return status; }","}"].join("\n")},
+{name:"OrderStatus.java",text:[
+"package com.example.order.domain;","","/** 注文の状態。 */","public enum OrderStatus {","    NEW, CONFIRMED, SHIPPED, CANCELLED","}"].join("\n")},
+{name:"BaseService.java",text:[
+"package com.example.order.service;","","/** サービス基底クラス。 */","public abstract class BaseService {","    protected String serviceName() { return getClass().getSimpleName(); }","}"].join("\n")},
+{name:"Auditable.java",text:[
+"package com.example.order.service;","","import com.example.order.domain.Order;","","/** 監査可能であることを表す。 */","public interface Auditable {","    void audit(Order order);","}"].join("\n")}
+];
+if(typeof module!=="undefined"&&module.exports){module.exports={escapeHtml:escapeHtml,parseJavaFile:parseJavaFile,buildModel:buildModel,buildFlow:buildFlow,flowSvg:flowSvg,graphSvg:graphSvg,generateMarkdown:generateMarkdown,generateClassCsv:generateClassCsv,generateMethodCsv:generateMethodCsv,modelJson:modelJson,generateHtmlExport:generateHtmlExport,extractCalls:extractCalls,SAMPLE:SAMPLE,readZip:readZip,decodeBytes:decodeBytes};}
+
+/* ===== Browser UI ===== */
+if(typeof document!=="undefined"&&document.getElementById("content")){
+var $=function(id){return document.getElementById(id);};
+var state={model:null,sel:null,tab:"doc",method:null,zoom:1,graphPkg:""};
+var notes={};try{notes=JSON.parse(localStorage.getItem("jdd-notes")||"{}");}catch(e){notes={};}
+var settings={fs:"13px",src:true,cx:10};try{Object.assign(settings,JSON.parse(localStorage.getItem("jdd-settings")||"{}"));}catch(e){}
+function saveNotes(){try{localStorage.setItem("jdd-notes",JSON.stringify(notes));}catch(e){}}
+function applySettings(){document.documentElement.style.setProperty("--fs",settings.fs);$("setFs").value=settings.fs;$("setSrc").checked=!!settings.src;$("setCx").value=settings.cx;}
+function badges(c){return '<span class="badge b-'+escapeHtml(c.kind)+'">'+escapeHtml(c.kind)+'</span>'+(c.stereotype?'<span class="badge b-stereo">@'+escapeHtml(c.stereotype)+'</span>':"");}
+function loadSources(list,msg){
+ var files=list.map(function(f){return parseJavaFile(f.name,f.text);});
+ state.model=buildModel(files);state.sel=state.model.classes[0]?state.model.classes[0].fqcn:null;
+ state.method=null;state.graphPkg="";
+ $("loadMsg").textContent=msg||(list.length+" ファイルを読み込みました。");
+ var pkgs=[];state.model.classes.forEach(function(c){if(pkgs.indexOf(c.package)<0)pkgs.push(c.package);});
+ $("fPkg").innerHTML='<option value="">全パッケージ</option>'+pkgs.sort().map(function(p){return '<option>'+escapeHtml(p)+'</option>';}).join("");
+ renderAll();
+}
+function filtered(){
+ var q=$("q").value.trim().toLowerCase(),pkg=$("fPkg").value,ty=$("fType").value;
+ return state.model.classes.filter(function(c){
+  if(pkg&&c.package!==pkg)return false;if(ty&&c.kind!==ty)return false;
+  if(!q)return true;
+  var hay=(c.fqcn+" "+c.doc+" "+c.methods.map(function(m){return m.name+" "+m.doc;}).join(" ")).toLowerCase();
+  return hay.indexOf(q)>=0;});
+}
+function renderAll(){renderStats();renderTree();renderList();renderContent();}
+function renderStats(){var s=state.model.stats;
+ $("stats").innerHTML=[["ファイル",s.files],["クラス",s.classes],["メソッド",s.methods],["行数",s.loc]].map(function(x){return '<div class="stat"><b>'+x[1]+'</b>'+x[0]+'</div>';}).join("");}
+function renderTree(){
+ var pkgs={};state.model.classes.forEach(function(c){(pkgs[c.package]=pkgs[c.package]||[]).push(c);});
+ $("tree").innerHTML=Object.keys(pkgs).sort().map(function(p){
+  return '<details open><summary>'+escapeHtml(p)+' ('+pkgs[p].length+')</summary>'+
+   pkgs[p].map(function(c){return '<div class="cls'+(c.fqcn===state.sel?" sel":"")+'" data-cls="'+escapeHtml(c.fqcn)+'">'+badges(c)+escapeHtml(c.name)+'</div>';}).join("")+'</details>';}).join("");
+}
+function renderList(){
+ var list=filtered();$("clsCount").textContent="("+list.length+" 件)";
+ $("clsList").innerHTML=list.map(function(c){
+  return '<div class="cls'+(c.fqcn===state.sel?" sel":"")+'" data-cls="'+escapeHtml(c.fqcn)+'">'+badges(c)+'<b>'+escapeHtml(c.name)+'</b><br><span class="note">'+escapeHtml(c.package)+' / メソッド '+c.methods.length+(c.doc?" / "+escapeHtml(c.doc):"")+'</span></div>';}).join("")||'<p class="note">該当なし</p>';
+}
+function selClass(){return state.model.byFqcn[state.sel]||state.model.classes[0];}
+function classLink(fqcn,label){
+ var c=state.model.byFqcn[fqcn];
+ return c?'<a class="jump" data-cls="'+escapeHtml(fqcn)+'">'+escapeHtml(label||c.name)+'</a>':'<span class="ext">'+escapeHtml(label||fqcn)+'（外部）</span>';
+}
+function deps(c){
+ var out=state.model.edges.filter(function(e){return e.from===c.fqcn;});
+ var inn=state.model.edges.filter(function(e){return e.to===c.fqcn;});
+ function fmt(list,other){return list.length?list.map(function(e){return escapeHtml(e.kind)+": "+classLink(e[other]);}).join("<br>"):"-";}
+ return{out:fmt(out,"to"),inn:fmt(inn,"from")};
+}
+function highlight(line){
+ var e=escapeHtml(line);
+ e=e.replace(/(\/\/.*)$/,'<span class="com">$1</span>');
+ e=e.replace(/(@\w+)/g,'<span class="ann">$1</span>');
+ e=e.replace(/\b(public|private|protected|class|interface|enum|record|extends|implements|return|if|else|for|while|switch|case|try|catch|finally|throw|new|void|int|long|double|boolean|static|final|abstract|package|import)\b/g,'<span class="kw">$1</span>');
+ return e;
+}
+function sourceHtml(c){
+ return '<pre class="src">'+c.source.split("\n").map(function(l,i){return '<span class="ln">'+(i+1)+'</span>'+highlight(l);}).join("\n")+'</pre>';
+}
+function renderContent(){
+ document.querySelectorAll("#tabs button").forEach(function(b){b.classList.toggle("on",b.dataset.tab===state.tab);});
+ var c=selClass();if(!c){$("content").innerHTML='<p class="note">クラスがありません。.java ファイルを読み込んでください。</p>';return;}
+ if(state.tab==="doc")renderDoc(c);else if(state.tab==="flow")renderFlow(c);
+ else if(state.tab==="graph")renderGraph();else if(state.tab==="calls")renderCalls(c);
+ else $("content").innerHTML="<h3>"+escapeHtml(c.fqcn)+"（"+escapeHtml(c.file)+"）</h3>"+sourceHtml(c);
+}
+function renderDoc(c){
+ var d=deps(c),h="<h3>"+badges(c)+escapeHtml(c.fqcn)+"</h3>";
+ h+="<h3>概要</h3><p>"+escapeHtml(c.doc||"（Javadocなし）")+"</p>";
+ h+='<table><tr><th>種別</th><td>'+escapeHtml(c.kind)+'</td><th>パッケージ</th><td>'+escapeHtml(c.package)+'</td></tr>'
+  +'<tr><th>ファイル</th><td>'+escapeHtml(c.file)+'（'+c.startLine+'〜'+c.endLine+'行）</td><th>修飾子</th><td>'+escapeHtml(c.modifiers.join(" ")||"-")+'</td></tr>'
+  +'<tr><th>継承</th><td>'+(c.extends.map(function(e){var r=state.model.resolve(e,c.package);return classLink(r?r.fqcn:e,e);}).join(", ")||"-")+'</td><th>実装</th><td>'+(c.implements.map(function(e){var r=state.model.resolve(e,c.package);return classLink(r?r.fqcn:e,e);}).join(", ")||"-")+'</td></tr>'
+  +'<tr><th>アノテーション</th><td colspan="3">'+escapeHtml(c.annotations.join(", ")||"-")+'</td></tr>'
+  +'<tr><th>依存先</th><td>'+d.out+'</td><th>依存元</th><td>'+d.inn+'</td></tr></table>';
+ if(c.enumConstants.length)h+="<h3>列挙定数</h3><p>"+c.enumConstants.map(escapeHtml).join(", ")+"</p>";
+ h+="<h3>フィールド一覧</h3>"+(c.fields.length?'<table><tr><th>型</th><th>名前</th><th>修飾子</th><th>アノテーション</th><th>概要</th></tr>'+
+  c.fields.map(function(f){var r=state.model.resolve(f.type,c.package);return "<tr><td>"+(r?classLink(r.fqcn,f.type):escapeHtml(f.type))+"</td><td>"+escapeHtml(f.name)+"</td><td>"+escapeHtml(f.modifiers.join(" "))+"</td><td>"+escapeHtml(f.annotations.join(", "))+"</td><td>"+escapeHtml(f.doc)+"</td></tr>";}).join("")+"</table>":'<p class="note">なし</p>');
+ h+="<h3>メソッド一覧</h3>"+(c.methods.length?'<table><tr><th>シグネチャ</th><th>戻り値</th><th>行数</th><th>分岐数</th><th>概要</th><th></th></tr>'+
+  c.methods.map(function(m,i){return "<tr><td><code>"+escapeHtml(m.signature)+"</code>"+(m.annotations.length?'<br><span class="note">'+escapeHtml(m.annotations.join(", "))+"</span>":"")+"</td><td>"+escapeHtml(m.returnType)+"</td><td>"+m.lineCount+'</td><td'+(m.branches>=settings.cx?' class="warn"':"")+">"+m.branches+"</td><td>"+escapeHtml(m.doc)+'</td><td><button data-flow="'+i+'">フロー図</button></td></tr>';}).join("")+"</table>":'<p class="note">なし</p>');
+ h+='<h3>備考（クラス）</h3><textarea data-note="'+escapeHtml(c.fqcn)+'" rows="3" placeholder="設計上の意図・注意点など（自動保存され、エクスポートに含まれます）">'+escapeHtml(notes[c.fqcn]||"")+"</textarea>";
+ c.methods.forEach(function(m){h+='<label class="small">備考: '+escapeHtml(m.signature)+'<textarea data-note="'+escapeHtml(c.fqcn+"#"+m.signature)+'" rows="2">'+escapeHtml(notes[c.fqcn+"#"+m.signature]||"")+"</textarea></label>";});
+ if(settings.src)h+="<h3>ソース</h3>"+sourceHtml(c);
+ $("content").innerHTML=h;
+}
+function methodOptions(c){
+ return c.methods.map(function(m,i){return '<option value="'+i+'"'+(state.method===i?" selected":"")+">"+escapeHtml(m.signature)+"</option>";}).join("");
+}
+function renderFlow(c){
+ if(!c.methods.length){$("content").innerHTML='<p class="note">メソッドがありません。</p>';return;}
+ if(state.method==null||!c.methods[state.method])state.method=0;
+ var m=c.methods[state.method],f=flowSvg(m,{interactive:true});
+ var h='<div class="flex"><b>'+escapeHtml(c.name)+'</b><select id="flowMethod" style="width:auto;flex:1">'+methodOptions(c)+'</select>'
+  +'<button id="zOut">−</button><button id="zFit">全体表示</button><button id="zIn">＋</button></div>'
+  +'<p class="note">行数 '+m.lineCount+' / 分岐数 '+m.branches+(f.truncated?' / <span class="warn">長いため先頭120ノードで省略しています</span>':"")+'。ノードをクリックすると該当行付近を表示します。呼出ノードの内部メソッドは「呼出関係」タブからジャンプできます。</p>'
+  +'<div class="svgwrap"><div id="flowSvg" style="transform-origin:0 0;transform:scale('+state.zoom+')">'+f.svg+"</div></div>"
+  +'<div id="flowSnippet"></div>';
+ $("content").innerHTML=h;
+ $("flowMethod").onchange=function(){state.method=+this.value;renderContent();};
+ $("zIn").onclick=function(){state.zoom=Math.min(2.5,state.zoom*1.2);renderContent();};
+ $("zOut").onclick=function(){state.zoom=Math.max(0.3,state.zoom/1.2);renderContent();};
+ $("zFit").onclick=function(){state.zoom=1;renderContent();};
+ document.querySelectorAll("[data-flow-node]").forEach(function(el){
+  el.addEventListener("click",function(){
+   var n=f.nodes[+el.dataset.flowNode];
+   var lines=c.source.split("\n"),from=Math.max(0,(n.line||m.line)-3);
+   $("flowSnippet").innerHTML="<h3>ソース抜粋（"+escapeHtml(n.label)+"）</h3>"+'<pre class="src">'+lines.slice(from,from+7).map(function(l,i){return '<span class="ln">'+(from+i+1)+"</span>"+highlight(l);}).join("\n")+"</pre>";
+  });});
+}
+function renderGraph(){
+ var pkgs=[];state.model.classes.forEach(function(c){if(pkgs.indexOf(c.package)<0)pkgs.push(c.package);});
+ var h='<div class="flex"><b>階層・依存グラフ</b><select id="graphPkg" style="width:auto"><option value="">全パッケージ</option>'
+  +pkgs.sort().map(function(p){return '<option'+(p===state.graphPkg?" selected":"")+">"+escapeHtml(p)+"</option>";}).join("")+"</select></div>"
+  +'<p class="legend note"><span><i class="sw" style="background:#137333"></i>継承</span><span><i class="sw" style="background:#7b1fa2"></i>実装（破線）</span><span><i class="sw" style="background:#1464b0"></i>依存（フィールド型）</span><span><i class="sw" style="background:#b06000"></i>呼出</span>ノードの色はパッケージ別。クリックで設計書へ。</p>'
+  +'<div class="svgwrap">'+graphSvg(state.model,state.graphPkg,true)+"</div>";
+ $("content").innerHTML=h;
+ $("graphPkg").onchange=function(){state.graphPkg=this.value;renderContent();};
+}
+function renderCalls(c){
+ if(!c.methods.length){$("content").innerHTML='<p class="note">メソッドがありません。</p>';return;}
+ if(state.method==null||!c.methods[state.method])state.method=0;
+ var m=c.methods[state.method];
+ var callers=[];
+ state.model.classes.forEach(function(cc){cc.methods.forEach(function(mm){(mm.resolvedCalls||[]).forEach(function(rc){
+  if(rc.targetClass===c.fqcn&&rc.targetMethod===m.signature)callers.push({cls:cc,method:mm});});});});
+ var h='<div class="flex"><b>'+escapeHtml(c.name)+'</b><select id="callMethod" style="width:auto;flex:1">'+methodOptions(c)+"</select></div>";
+ h+="<h3>呼出順（callee）</h3>"+((m.resolvedCalls||[]).length?'<table><tr><th>#</th><th>呼出</th><th>回数</th><th>解決先</th></tr>'+
+  m.resolvedCalls.map(function(rc){return "<tr><td>"+rc.order+"</td><td><code>"+escapeHtml((rc.receiver?rc.receiver+".":"")+rc.name+"()")+"</code></td><td>"+rc.count+"</td><td>"+
+   (rc.external?'<span class="ext">外部 / 未解決</span>':classLink(rc.targetClass,state.model.byFqcn[rc.targetClass].name+"."+rc.targetMethod))+"</td></tr>";}).join("")+"</table>":'<p class="note">呼出なし</p>');
+ h+="<h3>呼出元（caller）</h3>"+(callers.length?callers.map(function(x){return "<p>"+classLink(x.cls.fqcn,x.cls.name+"."+x.method.signature)+"</p>";}).join(""):'<p class="note">読み込んだソース内に呼出元なし</p>');
+ $("content").innerHTML=h;
+ $("callMethod").onchange=function(){state.method=+this.value;renderContent();};
+}
+function handleFiles(fileList){
+ var files=Array.prototype.slice.call(fileList),jobs=[];
+ files.forEach(function(f){
+  if(/\.zip$/i.test(f.name))jobs.push(f.arrayBuffer().then(readZip));
+  else if(/\.java$/i.test(f.name))jobs.push(f.arrayBuffer().then(function(ab){return[{name:f.name,text:decodeBytes(ab)}];}));
+ });
+ if(!jobs.length){$("loadMsg").textContent=".java / .zip ファイルが見つかりませんでした。";return;}
+ Promise.all(jobs).then(function(groups){
+  var all=[].concat.apply([],groups);
+  if(!all.length){$("loadMsg").textContent="ZIP内に .java がありませんでした。";return;}
+  loadSources(all,all.length+" ファイルを読み込みました（UTF-8、失敗時はShift_JISとして解釈）。");
+ }).catch(function(err){$("loadMsg").textContent="読込エラー: "+err.message;});
+}
+function download(name,content,type){
+ var a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([content],{type:type||"text/plain;charset=utf-8"}));
+ a.download=name;document.body.appendChild(a);a.click();a.remove();
+ setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+}
+function stamp(){var d=new Date();function p(n){return String(n).padStart(2,"0");}return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"-"+p(d.getHours())+p(d.getMinutes());}
+/* Events */
+$("btnFiles").onclick=function(){$("fileIn").click();};
+$("btnFolder").onclick=function(){$("folderIn").click();};
+$("fileIn").onchange=function(){handleFiles(this.files);this.value="";};
+$("folderIn").onchange=function(){handleFiles(this.files);this.value="";};
+$("btnSample").onclick=function(){loadSources(SAMPLE,"サンプル（"+SAMPLE.length+"ファイル）を読み込みました。");};
+["q","fPkg","fType"].forEach(function(id){$(id).addEventListener("input",function(){renderList();});});
+$("tabs").addEventListener("click",function(e){var b=e.target.closest("[data-tab]");if(b){state.tab=b.dataset.tab;renderContent();}});
+document.body.addEventListener("click",function(e){
+ var el=e.target.closest("[data-cls]");
+ if(el){state.sel=el.dataset.cls;state.method=null;if(state.tab==="graph"||state.tab==="calls")state.tab="doc";renderAll();window.scrollTo(0,0);return;}
+ var fb=e.target.closest("[data-flow]");
+ if(fb){state.method=+fb.dataset.flow;state.tab="flow";renderContent();}
+});
+document.body.addEventListener("input",function(e){
+ var t=e.target.closest("[data-note]");if(!t)return;
+ if(t.value)notes[t.dataset.note]=t.value;else delete notes[t.dataset.note];
+ saveNotes();
+});
+var drop=$("drop");
+["dragover","dragenter"].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.add("over");});});
+["dragleave","drop"].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove("over");});});
+drop.addEventListener("drop",function(e){handleFiles(e.dataTransfer.files);});
+document.querySelectorAll("[data-exp]").forEach(function(b){b.onclick=function(){
+ var kind=b.dataset.exp,base="java-design-"+stamp();
+ if(kind==="html")download(base+".html",generateHtmlExport(state.model,notes),"text/html;charset=utf-8");
+ else if(kind==="md")download(base+".md",generateMarkdown(state.model,notes),"text/markdown;charset=utf-8");
+ else if(kind==="csvc")download(base+"-classes.csv",generateClassCsv(state.model),"text/csv;charset=utf-8");
+ else if(kind==="csvm")download(base+"-methods.csv",generateMethodCsv(state.model,notes),"text/csv;charset=utf-8");
+ else if(kind==="json")download(base+".json",modelJson(state.model,notes),"application/json;charset=utf-8");
+};});
+$("btnPrint").onclick=function(){window.print();};
+$("btnSettings").onclick=function(){applySettings();$("settings").showModal();};
+$("btnCloseSettings").onclick=function(){$("settings").close();};
+$("setFs").onchange=function(){settings.fs=this.value;saveSettings();};
+$("setSrc").onchange=function(){settings.src=this.checked;saveSettings();renderContent();};
+$("setCx").onchange=function(){settings.cx=Math.max(1,+this.value||10);saveSettings();renderContent();};
+function saveSettings(){try{localStorage.setItem("jdd-settings",JSON.stringify(settings));}catch(e){}applySettings();}
+$("btnClearNotes").onclick=function(){
+ if(!confirm("備考をすべて消去しますか？この操作は取り消せません。"))return;
+ notes={};saveNotes();renderContent();$("settings").close();
+};
+applySettings();
+loadSources(SAMPLE,"サンプルを読み込み済みです。.java / フォルダ / ZIP を読み込むと差し替わります。");
+}
+</script></body></html>

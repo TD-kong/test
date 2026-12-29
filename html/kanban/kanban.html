@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>カンバン</title>
+<style>
+  :root{
+    --bg:#eef1f4; --panel:#fff; --col-bg:#f6f8fa; --border:#d0d7de; --text:#1f2328;
+    --muted:#656d76; --accent:#0969da; --danger:#cf222e; --warn:#bc4c00; --ok:#1a7f37;
+    --radius:8px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Kaku Gothic ProN","Noto Sans JP",Meiryo,sans-serif;
+    background:var(--bg);color:var(--text);font-size:14px;display:flex;flex-direction:column}
+  button{font:inherit;cursor:pointer;border:1px solid var(--border);background:var(--panel);border-radius:6px;padding:4px 10px}
+  button:hover{background:#f3f4f6}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary:hover{background:#0757ba}
+  button.danger{color:var(--danger);border-color:#f0c6ca}
+  button.danger:hover{background:#fff1f2}
+  button.icon{width:32px;height:32px;padding:0;font-size:16px;line-height:1;flex:none}
+  input,select,textarea{font:inherit;border:1px solid var(--border);border-radius:6px;padding:5px 8px;background:#fff;color:var(--text)}
+  input:focus,select:focus,textarea:focus{outline:2px solid #b6d7fb;border-color:var(--accent)}
+  header{background:var(--panel);border-bottom:1px solid var(--border);padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  #boardTitle{font-size:17px;font-weight:700;border-color:transparent;min-width:140px;max-width:320px;padding:4px 6px}
+  #boardTitle:hover{border-color:var(--border)}
+  .stats{color:var(--muted);font-size:12px;white-space:nowrap}
+  .stats .over{color:var(--danger);font-weight:700}
+  .spacer{flex:1}
+  .toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .toolbar label{font-size:12px;color:var(--muted);display:flex;gap:4px;align-items:center}
+  #searchInput{width:170px}
+  #board{flex:1;display:flex;gap:12px;align-items:flex-start;overflow-x:auto;overflow-y:hidden;padding:12px}
+  .column{background:var(--col-bg);border:1px solid var(--border);border-radius:var(--radius);width:300px;flex:none;
+    display:flex;flex-direction:column;max-height:100%}
+  .column.wip-over{border-color:var(--danger);box-shadow:0 0 0 1px var(--danger)}
+  .col-head{display:flex;align-items:center;gap:6px;padding:8px 8px 4px}
+  .col-name{font-weight:700;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .col-count{font-size:12px;color:var(--muted);background:#eaeef2;border-radius:10px;padding:1px 8px;white-space:nowrap}
+  .col-count.over{background:#ffebe9;color:var(--danger);font-weight:700}
+  .drag-handle{cursor:grab;color:var(--muted);touch-action:none;user-select:none;-webkit-user-select:none;padding:2px 4px;flex:none}
+  .drag-handle:active{cursor:grabbing}
+  .card-list{overflow-y:auto;padding:6px 8px;min-height:40px}
+  .card{background:var(--panel);border:1px solid var(--border);border-left:4px solid #c8d0d8;border-radius:6px;
+    padding:8px;margin-bottom:8px;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.06);position:relative}
+  .card:hover{border-color:#aab4bf}
+  .card.pri-高{border-left-color:var(--danger)}
+  .card.pri-中{border-left-color:#d4a72c}
+  .card.pri-低{border-left-color:#8b949e}
+  .card .drag-handle{position:absolute;top:4px;right:4px}
+  .card-title{font-weight:600;padding-right:22px;word-break:break-word}
+  .card-desc{color:var(--muted);font-size:12px;margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap}
+  .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+  .chip{font-size:11px;border-radius:10px;padding:1px 8px;color:#24292f}
+  .card-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px;font-size:12px;color:var(--muted)}
+  .due{border-radius:4px;padding:0 5px}
+  .due.overdue{background:#ffebe9;color:var(--danger);font-weight:700}
+  .due.today{background:#fff1e5;color:var(--warn);font-weight:700}
+  .pri-badge{font-weight:700}
+  .pri-badge.高{color:var(--danger)} .pri-badge.中{color:#9a6700} .pri-badge.低{color:var(--muted)}
+  .assignee{display:inline-flex;gap:4px;align-items:center}
+  .avatar{width:18px;height:18px;border-radius:50%;background:var(--accent);color:#fff;font-size:11px;
+    display:inline-flex;align-items:center;justify-content:center;flex:none}
+  .check-progress{margin-top:6px;font-size:11px;color:var(--muted)}
+  .bar{height:5px;background:#eaeef2;border-radius:3px;overflow:hidden;margin-top:2px}
+  .bar>div{height:100%;background:var(--ok)}
+  .quick-add{display:flex;gap:6px;padding:6px 8px 10px}
+  .quick-add input{flex:1;min-width:0}
+  .empty-note{color:var(--muted);font-size:12px;text-align:center;padding:14px 6px;border:1px dashed var(--border);border-radius:6px;margin-bottom:8px}
+  .add-column{flex:none;width:220px;padding:10px;border:1px dashed #aab4bf;background:transparent;color:var(--muted);border-radius:var(--radius)}
+  .add-column:hover{background:#f6f8fa;color:var(--text)}
+  .placeholder{border:2px dashed var(--accent);border-radius:6px;background:#ddf4ff;margin-bottom:8px;flex:none}
+  .col-placeholder{border:2px dashed var(--accent);border-radius:var(--radius);background:#ddf4ff;width:300px;flex:none;align-self:stretch}
+  .ghost{position:fixed;z-index:200;pointer-events:none;opacity:.92;box-shadow:0 8px 24px rgba(0,0,0,.25);margin:0}
+  body.dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
+  .overlay{position:fixed;inset:0;background:rgba(31,35,40,.5);display:none;align-items:flex-start;justify-content:center;z-index:100;overflow-y:auto;padding:24px 12px}
+  .overlay.open{display:flex}
+  .modal{background:var(--panel);border-radius:10px;width:560px;max-width:100%;padding:16px;box-shadow:0 12px 32px rgba(0,0,0,.25)}
+  .modal.small{width:420px}
+  .modal h2{margin:0 0 12px;font-size:16px;display:flex;align-items:center;gap:8px}
+  .modal h2 .spacer{flex:1}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px;font-weight:600}
+  .field input[type=text],.field input[type=date],.field input[type=number],.field select,.field textarea{width:100%}
+  .field textarea{min-height:84px;resize:vertical}
+  .row{display:flex;gap:10px}.row>.field{flex:1;min-width:0}
+  .modal-foot{display:flex;gap:8px;align-items:center;margin-top:16px;flex-wrap:wrap}
+  .modal-foot .spacer{flex:1}
+  .tag-suggest{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+  .tag-suggest .chip{cursor:pointer;border:1px solid transparent}
+  .tag-suggest .chip.on{border-color:var(--text);font-weight:700}
+  .check-row{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+  .check-row input[type=text]{flex:1;min-width:0}
+  .check-row input.done-text{text-decoration:line-through;color:var(--muted)}
+  .meta-line{font-size:12px;color:var(--muted)}
+  .settings-section{border-top:1px solid var(--border);padding:12px 0 4px}
+  .settings-section:first-of-type{border-top:none;padding-top:0}
+  .settings-section h3{margin:0 0 8px;font-size:13px}
+  .settings-btns{display:flex;flex-wrap:wrap;gap:8px}
+  .hint{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5}
+  #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#24292f;color:#fff;
+    padding:8px 16px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:300;max-width:90vw}
+  #toast.show{opacity:1}
+  @media (max-width:640px){
+    .column{width:82vw;max-width:320px}
+    #searchInput{width:130px}
+    .overlay{padding:10px 6px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <input id="boardTitle" type="text" title="ボード名（クリックで編集）" aria-label="ボード名">
+  <span class="stats" id="stats"></span>
+  <div class="spacer"></div>
+  <div class="toolbar">
+    <input id="searchInput" type="search" placeholder="検索（タイトル・説明・担当・タグ）" title="テキスト検索">
+    <label>タグ <select id="filterTag"><option value="">すべて</option></select></label>
+    <label>担当 <select id="filterAssignee"><option value="">すべて</option></select></label>
+    <label>優先度
+      <select id="filterPriority">
+        <option value="">すべて</option><option>高</option><option>中</option><option>低</option>
+      </select>
+    </label>
+    <label><input type="checkbox" id="chkOverdue"> 期限切れのみ</label>
+    <button id="btnClearFilters" title="絞り込みを解除">解除</button>
+    <label>並び
+      <select id="sortMode" title="列内の並び順（手動以外ではドラッグ不可）">
+        <option value="manual">手動</option>
+        <option value="due">期限順</option>
+        <option value="priority">優先度順</option>
+      </select>
+    </label>
+    <button id="btnAddColumn" title="列を追加">＋ 列</button>
+    <button id="btnSettings" class="icon" title="設定（JSON/CSV入出力・初期化）" aria-label="設定">⚙</button>
+  </div>
+</header>
+<main id="board" aria-label="カンバンボード"></main>
+
+<div class="overlay" id="cardOverlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="cardModalTitle">
+    <h2><span id="cardModalTitle">カード編集</span><span class="spacer"></span>
+      <button class="icon" data-close="cardOverlay" title="閉じる" aria-label="閉じる">×</button></h2>
+    <div class="field"><label for="fTitle">タイトル *</label><input type="text" id="fTitle"></div>
+    <div class="field"><label for="fDesc">説明</label><textarea id="fDesc"></textarea></div>
+    <div class="row">
+      <div class="field"><label for="fColumn">列</label><select id="fColumn"></select></div>
+      <div class="field"><label for="fAssignee">担当</label>
+        <input type="text" id="fAssignee" list="assigneeList"><datalist id="assigneeList"></datalist></div>
+    </div>
+    <div class="row">
+      <div class="field"><label for="fDue">期限</label><input type="date" id="fDue"></div>
+      <div class="field"><label for="fPriority">優先度</label>
+        <select id="fPriority"><option>高</option><option selected>中</option><option>低</option></select></div>
+    </div>
+    <div class="field"><label for="fTags">タグ（カンマ区切り、複数可）</label>
+      <input type="text" id="fTags" placeholder="例: 開発, 緊急">
+      <div class="tag-suggest" id="tagSuggest"></div>
+    </div>
+    <div class="field"><label>チェックリスト</label>
+      <div id="checkEditor"></div>
+      <button type="button" id="btnAddCheck">＋ 項目を追加</button>
+    </div>
+    <div class="meta-line" id="cardMeta"></div>
+    <div class="modal-foot">
+      <button id="btnDeleteCard" class="danger">削除</button>
+      <button id="btnDuplicateCard">複製</button>
+      <span class="spacer"></span>
+      <button data-close="cardOverlay">キャンセル</button>
+      <button id="btnSaveCard" class="primary">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="columnOverlay">
+  <div class="modal small" role="dialog" aria-modal="true">
+    <h2>列の設定<span class="spacer"></span>
+      <button class="icon" data-close="columnOverlay" title="閉じる" aria-label="閉じる">×</button></h2>
+    <div class="field"><label for="cName">列名</label><input type="text" id="cName"></div>
+    <div class="field"><label for="cWip">WIP制限（同時進行の上限、0または空欄で無制限）</label>
+      <input type="number" id="cWip" min="0" step="1"></div>
+    <div class="hint" id="columnHint"></div>
+    <div class="modal-foot">
+      <button id="btnDeleteColumn" class="danger">列を削除</button>
+      <span class="spacer"></span>
+      <button data-close="columnOverlay">キャンセル</button>
+      <button id="btnSaveColumn" class="primary">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="settingsOverlay">
+  <div class="modal small" role="dialog" aria-modal="true">
+    <h2>設定<span class="spacer"></span>
+      <button class="icon" data-close="settingsOverlay" title="閉じる" aria-label="閉じる">×</button></h2>
+    <div class="settings-section">
+      <h3>データの入出力</h3>
+      <div class="settings-btns">
+        <button id="btnJsonExport">JSON出力</button>
+        <button id="btnJsonImport">JSON読込</button>
+        <button id="btnCsvExport">CSV出力</button>
+        <button id="btnCsvImport">CSV読込</button>
+      </div>
+      <div class="hint">JSONは完全バックアップ（列・WIP制限・チェックリスト含む）。CSVは列・タイトル・担当・期限・優先度・タグ・説明・チェックリストで、Excelで編集して読み戻せます。読込時は現在のボードが置き換わります（確認あり）。</div>
+      <input type="file" id="fileJson" accept=".json,application/json" hidden>
+      <input type="file" id="fileCsv" accept=".csv,text/csv" hidden>
+    </div>
+    <div class="settings-section">
+      <h3>初期化</h3>
+      <div class="settings-btns">
+        <button id="btnResetSample">サンプルに戻す</button>
+        <button id="btnClearAll" class="danger">全カード削除</button>
+      </div>
+      <div class="hint">データはこのブラウザのlocalStorageに自動保存されます。</div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+<script>/* SJIS自動判定(2026-12-28追加): 取込ファイルの文字コードを自動判定する */
+function __decodeImportText(buf){var b=new Uint8Array(buf);if(b.length>=3&&b[0]===0xEF&&b[1]===0xBB&&b[2]===0xBF)return new TextDecoder("utf-8").decode(b.subarray(3));if(b.length>=2&&b[0]===0xFF&&b[1]===0xFE)return new TextDecoder("utf-16le").decode(b.subarray(2));if(b.length>=2&&b[0]===0xFE&&b[1]===0xFF)return new TextDecoder("utf-16be").decode(b.subarray(2));try{return new TextDecoder("utf-8",{fatal:true}).decode(b);}catch(e){return new TextDecoder("shift_jis").decode(b);}}
+</script>
+<script>
+'use strict';
+/* ================= データ ================= */
+var STORAGE_KEY = 'kanban-board-v1';
+var SCHEMA_VERSION = 1;
+var PRIORITIES = ['高', '中', '低'];
+
+function uid() {
+  return 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 9);
+}
+function todayYMD(offsetDays) {
+  var d = new Date();
+  d.setDate(d.getDate() + (offsetDays || 0));
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') +
+    '-' + String(d.getDate()).padStart(2, '0');
+}
+function isValidYMD(s) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  var p = s.split('-').map(Number);
+  var d = new Date(p[0], p[1] - 1, p[2]);
+  return d.getFullYear() === p[0] && d.getMonth() === p[1] - 1 && d.getDate() === p[2];
+}
+function sampleState() {
+  var cols = [
+    { id: uid(), name: '未着手', wip: 0 },
+    { id: uid(), name: '進行中', wip: 3 },
+    { id: uid(), name: 'レビュー', wip: 0 },
+    { id: uid(), name: '完了', wip: 0 }
+  ];
+  function card(col, title, assignee, dueOff, priority, tags, desc, checks) {
+    var now = new Date().toISOString();
+    return { id: uid(), columnId: cols[col].id, title: title, desc: desc || '',
+      assignee: assignee || '', due: dueOff === null ? '' : todayYMD(dueOff),
+      priority: priority, tags: tags || [],
+      checklist: (checks || []).map(function (c) { return { text: c[0], done: !!c[1] }; }),
+      created: now, updated: now };
+  }
+  return {
+    version: SCHEMA_VERSION, title: 'マイカンバン', columns: cols,
+    cards: [
+      card(0, '要件定義書のレビュー依頼', '佐藤', 2, '高', ['ドキュメント'], '関係者へ回覧し、指摘を集約する。'),
+      card(0, 'テスト環境のデータ整備', '鈴木', 5, '中', ['開発'], ''),
+      card(0, '月次レポートの集計', '', 7, '低', ['定例'], ''),
+      card(1, 'ログイン画面の実装', '田中', 1, '高', ['開発', '画面'], 'バリデーションとエラー表示を含む。',
+        [['フォーム作成', 1], ['入力チェック', 1], ['API連携', 0], ['動作確認', 0]]),
+      card(1, '障害チケット #123 の調査', '田中', 0, '高', ['障害'], '再現条件を特定する。'),
+      card(2, 'API仕様書の更新', '佐藤', -1, '中', ['ドキュメント', 'API'], 'エンドポイント追加分を反映済み。'),
+      card(3, '開発環境のセットアップ手順書', '鈴木', -3, '中', ['ドキュメント'], '')
+    ]
+  };
+}
+function normalizeCard(raw, validColIds, fallbackColId) {
+  if (!raw || typeof raw !== 'object') return null;
+  var title = String(raw.title == null ? '' : raw.title).trim();
+  if (!title) return null;
+  var colId = validColIds.indexOf(raw.columnId) >= 0 ? raw.columnId : fallbackColId;
+  if (!colId) return null;
+  var tags = [];
+  if (Array.isArray(raw.tags)) raw.tags.forEach(function (t) {
+    t = String(t).trim();
+    if (t && tags.indexOf(t) < 0) tags.push(t);
+  });
+  var checklist = [];
+  if (Array.isArray(raw.checklist)) raw.checklist.forEach(function (c) {
+    if (c && String(c.text || '').trim()) {
+      checklist.push({ text: String(c.text).trim(), done: !!c.done });
+    }
+  });
+  var now = new Date().toISOString();
+  return {
+    id: typeof raw.id === 'string' && raw.id ? raw.id : uid(),
+    columnId: colId, title: title,
+    desc: String(raw.desc == null ? '' : raw.desc),
+    assignee: String(raw.assignee == null ? '' : raw.assignee).trim(),
+    due: isValidYMD(String(raw.due || '')) ? String(raw.due) : '',
+    priority: PRIORITIES.indexOf(raw.priority) >= 0 ? raw.priority : '中',
+    tags: tags, checklist: checklist,
+    created: typeof raw.created === 'string' ? raw.created : now,
+    updated: typeof raw.updated === 'string' ? raw.updated : now
+  };
+}
+function normalizeState(raw) {
+  if (!raw || typeof raw !== 'object') throw new Error('データ形式が不正です');
+  if (!Array.isArray(raw.columns) || !raw.columns.length) throw new Error('列データがありません');
+  var seen = {}, columns = [];
+  raw.columns.forEach(function (c) {
+    if (!c || typeof c !== 'object') return;
+    var name = String(c.name == null ? '' : c.name).trim();
+    if (!name) return;
+    var id = typeof c.id === 'string' && c.id && !seen[c.id] ? c.id : uid();
+    seen[id] = true;
+    var wip = parseInt(c.wip, 10);
+    columns.push({ id: id, name: name, wip: isFinite(wip) && wip > 0 ? wip : 0 });
+  });
+  if (!columns.length) throw new Error('有効な列がありません');
+  var colIds = columns.map(function (c) { return c.id; });
+  var cards = [], cardSeen = {};
+  (Array.isArray(raw.cards) ? raw.cards : []).forEach(function (rc) {
+    var card = normalizeCard(rc, colIds, colIds[0]);
+    if (!card) return;
+    if (cardSeen[card.id]) card.id = uid();
+    cardSeen[card.id] = true;
+    cards.push(card);
+  });
+  return {
+    version: SCHEMA_VERSION,
+    title: String(raw.title == null ? '' : raw.title).trim() || 'マイカンバン',
+    columns: columns, cards: cards
+  };
+}
+
+/* ================= CSV ================= */
+var CSV_HEADERS = ['列', 'タイトル', '担当', '期限', '優先度', 'タグ', '説明', 'チェックリスト'];
+function csvEscape(v) {
+  var s = String(v == null ? '' : v);
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  if (/[",\r\n]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+  return s;
+}
+function buildCsvText(state) {
+  var lines = [CSV_HEADERS.map(csvEscape).join(',')];
+  state.columns.forEach(function (col) {
+    state.cards.filter(function (c) { return c.columnId === col.id; }).forEach(function (card) {
+      var checks = card.checklist.map(function (c) {
+        return (c.done ? '[x] ' : '[ ] ') + c.text.replace(/\|/g, '｜');
+      }).join(' | ');
+      lines.push([col.name, card.title, card.assignee, card.due, card.priority,
+        card.tags.join(';'), card.desc, checks].map(csvEscape).join(','));
+    });
+  });
+  return '﻿' + lines.join('\r\n') + '\r\n';
+}
+function parseCsvText(text) {
+  var s = String(text).replace(/^﻿/, '');
+  var rows = [], row = [], field = '', inQuotes = false, i, ch;
+  for (i = 0; i < s.length; i++) {
+    ch = s[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (s[i + 1] === '"') { field += '"'; i++; } else inQuotes = false;
+      } else field += ch;
+    } else if (ch === '"') {
+      if (field === '') inQuotes = true; else field += ch;
+    } else if (ch === ',') { row.push(field); field = ''; }
+    else if (ch === '\r' || ch === '\n') {
+      if (ch === '\r' && s[i + 1] === '\n') i++;
+      row.push(field); field = ''; rows.push(row); row = [];
+    } else field += ch;
+  }
+  if (inQuotes) throw new Error('引用符が閉じられていません');
+  if (field !== '' || row.length) { row.push(field); rows.push(row); }
+  return rows.filter(function (r) {
+    return r.some(function (c) { return String(c).trim() !== ''; });
+  });
+}
+function csvToState(text, keepTitle) {
+  var rows = parseCsvText(text);
+  if (!rows.length) throw new Error('CSVが空です');
+  var header = rows[0].map(function (h) { return String(h).trim(); });
+  var idx = {};
+  CSV_HEADERS.forEach(function (h) { idx[h] = header.indexOf(h); });
+  if (idx['列'] < 0 || idx['タイトル'] < 0) {
+    throw new Error('ヘッダーに「列」と「タイトル」が必要です（1行目: ' + header.join(',') + '）');
+  }
+  function cell(r, h) {
+    var i = idx[h];
+    if (i < 0 || i >= r.length) return '';
+    var v = String(r[i]);
+    if (/^'[=+\-@]/.test(v)) v = v.slice(1);
+    return v;
+  }
+  var columns = [], colByName = {}, cards = [];
+  for (var n = 1; n < rows.length; n++) {
+    var r = rows[n], lineNo = n + 1;
+    var colName = cell(r, '列').trim();
+    var title = cell(r, 'タイトル').trim();
+    if (!colName || !title) throw new Error(lineNo + '行目: 列とタイトルは必須です');
+    if (!colByName[colName]) {
+      colByName[colName] = { id: uid(), name: colName, wip: 0 };
+      columns.push(colByName[colName]);
+    }
+    var due = cell(r, '期限').trim().replace(/\//g, '-');
+    if (due && !isValidYMD(due)) throw new Error(lineNo + '行目: 期限が不正です（' + cell(r, '期限') + '）');
+    var priority = cell(r, '優先度').trim();
+    if (priority && PRIORITIES.indexOf(priority) < 0) {
+      throw new Error(lineNo + '行目: 優先度は高/中/低のいずれかです（' + priority + '）');
+    }
+    var checklist = [];
+    cell(r, 'チェックリスト').split('|').forEach(function (part) {
+      part = part.trim();
+      if (!part) return;
+      var m = part.match(/^\[(x|X| )\]\s*(.*)$/);
+      if (m) checklist.push({ text: m[2].trim(), done: m[1].toLowerCase() === 'x' });
+      else checklist.push({ text: part, done: false });
+    });
+    var now = new Date().toISOString();
+    cards.push({
+      id: uid(), columnId: colByName[colName].id, title: title,
+      desc: cell(r, '説明'), assignee: cell(r, '担当').trim(), due: due,
+      priority: priority || '中',
+      tags: cell(r, 'タグ').split(/[;；]/).map(function (t) { return t.trim(); }).filter(Boolean),
+      checklist: checklist.filter(function (c) { return c.text; }),
+      created: now, updated: now
+    });
+  }
+  if (!columns.length) throw new Error('データ行がありません');
+  return normalizeState({ title: keepTitle, columns: columns, cards: cards });
+}
+
+/* ================= UI ================= */
+var state = null;
+var editingCardId = null;
+var editingColumnId = null;
+var els = {};
+function $(id) { return document.getElementById(id); }
+function el(tag, cls, text) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+function toast(msg) {
+  var t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+}
+function save() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (err) {
+    alert('保存に失敗しました（localStorageの容量不足の可能性があります）。' +
+      '設定からJSON出力でバックアップしてください。\n' + err.message);
+  }
+}
+function load() {
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return normalizeState(JSON.parse(raw));
+  } catch (err) { /* 壊れていたらサンプルへ */ }
+  return sampleState();
+}
+function tagColor(tag) {
+  var h = 0;
+  for (var i = 0; i < tag.length; i++) h = (h * 31 + tag.charCodeAt(i)) % 360;
+  return 'hsl(' + h + ',70%,88%)';
+}
+function columnCards(colId) {
+  return state.cards.filter(function (c) { return c.columnId === colId; });
+}
+function filtersActive() {
+  return !!($('searchInput').value.trim() || $('filterTag').value ||
+    $('filterAssignee').value || $('filterPriority').value || $('chkOverdue').checked);
+}
+function cardMatches(card) {
+  var q = $('searchInput').value.trim().toLowerCase();
+  if (q) {
+    var hay = (card.title + ' ' + card.desc + ' ' + card.assignee + ' ' +
+      card.tags.join(' ')).toLowerCase();
+    if (hay.indexOf(q) < 0) return false;
+  }
+  if ($('filterTag').value && card.tags.indexOf($('filterTag').value) < 0) return false;
+  if ($('filterAssignee').value && card.assignee !== $('filterAssignee').value) return false;
+  if ($('filterPriority').value && card.priority !== $('filterPriority').value) return false;
+  if ($('chkOverdue').checked && !(card.due && card.due < todayYMD())) return false;
+  return true;
+}
+function sortedCards(cards) {
+  var mode = $('sortMode').value;
+  if (mode === 'manual') return cards;
+  var arr = cards.slice();
+  if (mode === 'due') {
+    arr.sort(function (a, b) {
+      if (!a.due && !b.due) return 0;
+      if (!a.due) return 1;
+      if (!b.due) return -1;
+      return a.due < b.due ? -1 : a.due > b.due ? 1 : 0;
+    });
+  } else if (mode === 'priority') {
+    arr.sort(function (a, b) {
+      var d = PRIORITIES.indexOf(a.priority) - PRIORITIES.indexOf(b.priority);
+      if (d) return d;
+      if (!a.due && !b.due) return 0;
+      if (!a.due) return 1;
+      if (!b.due) return -1;
+      return a.due < b.due ? -1 : 1;
+    });
+  }
+  return arr;
+}
+function refreshFilterOptions() {
+  var tags = [], assignees = [];
+  state.cards.forEach(function (c) {
+    c.tags.forEach(function (t) { if (tags.indexOf(t) < 0) tags.push(t); });
+    if (c.assignee && assignees.indexOf(c.assignee) < 0) assignees.push(c.assignee);
+  });
+  tags.sort(); assignees.sort();
+  [['filterTag', tags], ['filterAssignee', assignees]].forEach(function (pair) {
+    var sel = $(pair[0]), cur = sel.value;
+    sel.textContent = '';
+    var all = el('option', null, 'すべて'); all.value = '';
+    sel.appendChild(all);
+    pair[1].forEach(function (v) {
+      var o = el('option', null, v); o.value = v; sel.appendChild(o);
+    });
+    sel.value = pair[1].indexOf(cur) >= 0 ? cur : '';
+  });
+  var dl = $('assigneeList');
+  dl.textContent = '';
+  assignees.forEach(function (a) {
+    var o = document.createElement('option'); o.value = a; dl.appendChild(o);
+  });
+}
+function renderStats() {
+  var today = todayYMD();
+  var overdue = state.cards.filter(function (c) { return c.due && c.due < today; }).length;
+  var doneCol = state.columns[state.columns.length - 1];
+  var done = doneCol ? columnCards(doneCol.id).length : 0;
+  var s = $('stats');
+  s.textContent = '';
+  s.appendChild(document.createTextNode(
+    '全' + state.cards.length + '件 / ' + (doneCol ? doneCol.name : '') + ' ' + done + '件 / 期限切れ '));
+  var o = el('span', overdue ? 'over' : null, String(overdue));
+  s.appendChild(o);
+  s.appendChild(document.createTextNode('件'));
+}
+function dueLabel(card) {
+  if (!card.due) return null;
+  var today = todayYMD();
+  var p = card.due.split('-');
+  var label = '📅 ' + Number(p[1]) + '/' + Number(p[2]);
+  var cls = 'due';
+  if (card.due < today) { cls += ' overdue'; label += '（期限切れ）'; }
+  else if (card.due === today) { cls += ' today'; label += '（今日）'; }
+  return el('span', cls, label);
+}
+function renderCard(card) {
+  var node = el('article', 'card pri-' + card.priority);
+  node.dataset.id = card.id;
+  var handle = el('span', 'drag-handle', '⠿');
+  handle.title = 'ドラッグで移動';
+  node.appendChild(handle);
+  node.appendChild(el('div', 'card-title', card.title));
+  if (card.desc) node.appendChild(el('div', 'card-desc', card.desc));
+  if (card.tags.length) {
+    var chips = el('div', 'chips');
+    card.tags.forEach(function (t) {
+      var chip = el('span', 'chip', t);
+      chip.style.background = tagColor(t);
+      chips.appendChild(chip);
+    });
+    node.appendChild(chips);
+  }
+  if (card.checklist.length) {
+    var doneN = card.checklist.filter(function (c) { return c.done; }).length;
+    var prog = el('div', 'check-progress', '☑ ' + doneN + '/' + card.checklist.length);
+    var bar = el('div', 'bar');
+    var fill = el('div');
+    fill.style.width = Math.round(doneN / card.checklist.length * 100) + '%';
+    bar.appendChild(fill);
+    prog.appendChild(bar);
+    node.appendChild(prog);
+  }
+  var meta = el('div', 'card-meta');
+  meta.appendChild(el('span', 'pri-badge ' + card.priority, '優先度:' + card.priority));
+  var dl = dueLabel(card);
+  if (dl) meta.appendChild(dl);
+  if (card.assignee) {
+    var a = el('span', 'assignee');
+    a.appendChild(el('span', 'avatar', card.assignee.slice(0, 1)));
+    a.appendChild(document.createTextNode(card.assignee));
+    meta.appendChild(a);
+  }
+  node.appendChild(meta);
+  attachCardPointer(node, card);
+  return node;
+}
+function render() {
+  $('boardTitle').value = state.title;
+  document.title = state.title + ' | カンバン';
+  refreshFilterOptions();
+  renderStats();
+  var board = $('board');
+  var scrollLeft = board.scrollLeft;
+  board.textContent = '';
+  var filtering = filtersActive();
+  state.columns.forEach(function (col) {
+    var all = columnCards(col.id);
+    var visible = sortedCards(all.filter(cardMatches));
+    var over = col.wip > 0 && all.length > col.wip;
+    var colEl = el('section', 'column' + (over ? ' wip-over' : ''));
+    colEl.dataset.id = col.id;
+    var head = el('div', 'col-head');
+    var handle = el('span', 'drag-handle', '⠿');
+    handle.title = 'ドラッグで列を並べ替え';
+    attachColumnPointer(handle, colEl, col);
+    head.appendChild(handle);
+    var name = el('span', 'col-name', col.name);
+    name.title = col.name;
+    head.appendChild(name);
+    var countText = filtering ? visible.length + '/' + all.length : String(all.length);
+    if (col.wip > 0) countText += ' / 上限' + col.wip;
+    var count = el('span', 'col-count' + (over ? ' over' : ''), countText);
+    if (over) count.title = 'WIP制限を超えています';
+    head.appendChild(count);
+    var menu = el('button', 'icon', '⋯');
+    menu.title = '列の設定（名前・WIP制限・削除）';
+    menu.setAttribute('aria-label', col.name + 'の設定');
+    menu.addEventListener('click', function () { openColumnModal(col.id); });
+    head.appendChild(menu);
+    colEl.appendChild(head);
+
+    var list = el('div', 'card-list');
+    list.dataset.columnId = col.id;
+    if (!visible.length) {
+      list.appendChild(el('div', 'empty-note',
+        filtering ? '条件に合うカードはありません' : 'カードはありません。下から追加できます'));
+    }
+    visible.forEach(function (card) { list.appendChild(renderCard(card)); });
+    colEl.appendChild(list);
+
+    var quick = el('div', 'quick-add');
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.placeholder = 'カードを追加…';
+    input.setAttribute('aria-label', col.name + 'にカードを追加');
+    var addBtn = el('button', null, '追加');
+    function doAdd() {
+      var title = input.value.trim();
+      if (!title) { input.focus(); return; }
+      var now = new Date().toISOString();
+      state.cards.push({ id: uid(), columnId: col.id, title: title, desc: '',
+        assignee: '', due: '', priority: '中', tags: [], checklist: [],
+        created: now, updated: now });
+      save(); render();
+      var again = board.querySelector('.column[data-id="' + col.id + '"] .quick-add input');
+      if (again) again.focus();
+    }
+    addBtn.addEventListener('click', doAdd);
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.isComposing) doAdd();
+    });
+    quick.appendChild(input);
+    quick.appendChild(addBtn);
+    colEl.appendChild(quick);
+    board.appendChild(colEl);
+  });
+  var addCol = el('button', 'add-column', '＋ 列を追加');
+  addCol.addEventListener('click', addColumn);
+  board.appendChild(addCol);
+  board.scrollLeft = scrollLeft;
+}
+function addColumn() {
+  var name = prompt('新しい列の名前', '新しい列');
+  if (name === null) return;
+  name = name.trim();
+  if (!name) { alert('列名を入力してください'); return; }
+  state.columns.push({ id: uid(), name: name, wip: 0 });
+  save(); render();
+  $('board').scrollLeft = $('board').scrollWidth;
+}
+
+/* ================= モーダル ================= */
+function openOverlay(id) { $(id).classList.add('open'); }
+function closeOverlay(id) { $(id).classList.remove('open'); }
+function fmtDateTime(iso) {
+  var d = new Date(iso);
+  if (isNaN(d)) return iso || '';
+  return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' +
+    String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+function parseTagsInput() {
+  var tags = [];
+  $('fTags').value.split(/[,、]/).forEach(function (t) {
+    t = t.trim();
+    if (t && tags.indexOf(t) < 0) tags.push(t);
+  });
+  return tags;
+}
+function renderTagSuggest() {
+  var all = [];
+  state.cards.forEach(function (c) {
+    c.tags.forEach(function (t) { if (all.indexOf(t) < 0) all.push(t); });
+  });
+  all.sort();
+  var cur = parseTagsInput();
+  var box = $('tagSuggest');
+  box.textContent = '';
+  all.forEach(function (t) {
+    var chip = el('span', 'chip' + (cur.indexOf(t) >= 0 ? ' on' : ''), t);
+    chip.style.background = tagColor(t);
+    chip.title = 'クリックで付け外し';
+    chip.addEventListener('click', function () {
+      var tags = parseTagsInput();
+      var i = tags.indexOf(t);
+      if (i >= 0) tags.splice(i, 1); else tags.push(t);
+      $('fTags').value = tags.join(', ');
+      renderTagSuggest();
+    });
+    box.appendChild(chip);
+  });
+}
+function addCheckRow(text, done) {
+  var row = el('div', 'check-row');
+  var cb = document.createElement('input');
+  cb.type = 'checkbox'; cb.checked = !!done;
+  var input = document.createElement('input');
+  input.type = 'text'; input.value = text || '';
+  input.placeholder = '項目';
+  if (done) input.className = 'done-text';
+  cb.addEventListener('change', function () {
+    input.className = cb.checked ? 'done-text' : '';
+  });
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); addCheckRow('', false); }
+  });
+  var del = el('button', 'icon', '×');
+  del.type = 'button'; del.title = '項目を削除';
+  del.addEventListener('click', function () { row.remove(); });
+  row.appendChild(cb); row.appendChild(input); row.appendChild(del);
+  $('checkEditor').appendChild(row);
+  if (!text) input.focus();
+  return row;
+}
+function openCardModal(cardId) {
+  var card = state.cards.filter(function (c) { return c.id === cardId; })[0];
+  if (!card) return;
+  editingCardId = cardId;
+  $('cardModalTitle').textContent = 'カード編集';
+  $('fTitle').value = card.title;
+  $('fDesc').value = card.desc;
+  var colSel = $('fColumn');
+  colSel.textContent = '';
+  state.columns.forEach(function (c) {
+    var o = el('option', null, c.name); o.value = c.id; colSel.appendChild(o);
+  });
+  colSel.value = card.columnId;
+  $('fAssignee').value = card.assignee;
+  $('fDue').value = card.due;
+  $('fPriority').value = card.priority;
+  $('fTags').value = card.tags.join(', ');
+  renderTagSuggest();
+  $('checkEditor').textContent = '';
+  card.checklist.forEach(function (c) { addCheckRow(c.text, c.done); });
+  $('cardMeta').textContent = '作成: ' + fmtDateTime(card.created) +
+    '　更新: ' + fmtDateTime(card.updated);
+  openOverlay('cardOverlay');
+  $('fTitle').focus();
+}
+function saveCardModal() {
+  var card = state.cards.filter(function (c) { return c.id === editingCardId; })[0];
+  if (!card) { closeOverlay('cardOverlay'); return; }
+  var title = $('fTitle').value.trim();
+  if (!title) { alert('タイトルを入力してください'); $('fTitle').focus(); return; }
+  var checklist = [];
+  Array.prototype.forEach.call($('checkEditor').querySelectorAll('.check-row'), function (row) {
+    var text = row.querySelector('input[type=text]').value.trim();
+    if (text) checklist.push({ text: text, done: row.querySelector('input[type=checkbox]').checked });
+  });
+  card.title = title;
+  card.desc = $('fDesc').value;
+  card.columnId = $('fColumn').value;
+  card.assignee = $('fAssignee').value.trim();
+  card.due = isValidYMD($('fDue').value) ? $('fDue').value : '';
+  card.priority = $('fPriority').value;
+  card.tags = parseTagsInput();
+  card.checklist = checklist;
+  card.updated = new Date().toISOString();
+  save(); closeOverlay('cardOverlay'); render();
+  toast('保存しました');
+}
+function openColumnModal(colId) {
+  var col = state.columns.filter(function (c) { return c.id === colId; })[0];
+  if (!col) return;
+  editingColumnId = colId;
+  $('cName').value = col.name;
+  $('cWip').value = col.wip > 0 ? col.wip : '';
+  var n = columnCards(colId).length;
+  $('columnHint').textContent = 'この列のカード: ' + n + '件。' +
+    (state.columns.length <= 1 ? '列が1つだけのため削除できません。'
+      : '列を削除すると、カードは先頭の列へ移動します。');
+  $('btnDeleteColumn').disabled = state.columns.length <= 1;
+  openOverlay('columnOverlay');
+  $('cName').focus();
+}
+function saveColumnModal() {
+  var col = state.columns.filter(function (c) { return c.id === editingColumnId; })[0];
+  if (!col) { closeOverlay('columnOverlay'); return; }
+  var name = $('cName').value.trim();
+  if (!name) { alert('列名を入力してください'); return; }
+  var wip = parseInt($('cWip').value, 10);
+  col.name = name;
+  col.wip = isFinite(wip) && wip > 0 ? wip : 0;
+  save(); closeOverlay('columnOverlay'); render();
+}
+
+/* ================= ドラッグ&ドロップ ================= */
+var dragState = null;
+function startPointerDrag(e, opts) {
+  if (e.button !== undefined && e.button !== 0) return;
+  dragState = {
+    opts: opts, startX: e.clientX, startY: e.clientY,
+    active: false, ghost: null, placeholder: null, cancelled: false
+  };
+  function onMove(ev) {
+    if (!dragState) return;
+    if (!dragState.active) {
+      if (Math.hypot(ev.clientX - dragState.startX, ev.clientY - dragState.startY) < 6) return;
+      dragState.active = true;
+      document.body.classList.add('dragging');
+      opts.onActivate(ev, dragState);
+    }
+    ev.preventDefault();
+    opts.onMove(ev, dragState);
+  }
+  function onUp(ev) {
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('keydown', onKey);
+    document.body.classList.remove('dragging');
+    var ds = dragState;
+    dragState = null;
+    if (ds && ds.active && !ds.cancelled) opts.onDrop(ev, ds);
+    else if (ds && ds.active) { cleanupDrag(ds); render(); }
+    else if (opts.onTap) opts.onTap(ev);
+  }
+  function onKey(ev) {
+    if (ev.key === 'Escape' && dragState) dragState.cancelled = true;
+  }
+  window.addEventListener('pointermove', onMove, { passive: false });
+  window.addEventListener('pointerup', onUp);
+  window.addEventListener('keydown', onKey);
+}
+function cleanupDrag(ds) {
+  if (ds.ghost) ds.ghost.remove();
+  if (ds.placeholder) ds.placeholder.remove();
+}
+function autoScrollBoard(x, y) {
+  var board = $('board'), r = board.getBoundingClientRect();
+  if (x < r.left + 48) board.scrollLeft -= 14;
+  else if (x > r.right - 48) board.scrollLeft += 14;
+  var under = document.elementFromPoint(x, y);
+  var list = under && under.closest ? under.closest('.card-list') : null;
+  if (list) {
+    var lr = list.getBoundingClientRect();
+    if (y < lr.top + 40) list.scrollTop -= 12;
+    else if (y > lr.bottom - 40) list.scrollTop += 12;
+  }
+}
+function attachCardPointer(node, card) {
+  node.addEventListener('pointerdown', function (e) {
+    var onHandle = e.target.closest && e.target.closest('.drag-handle');
+    if (e.pointerType === 'touch' && !onHandle) {
+      /* タッチはスクロール優先。タップで編集を開く */
+      var sx = e.clientX, sy = e.clientY, moved = false;
+      function mv(ev) {
+        if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > 10) moved = true;
+      }
+      function up() {
+        window.removeEventListener('pointermove', mv);
+        window.removeEventListener('pointerup', up);
+        if (!moved) openCardModal(card.id);
+      }
+      window.addEventListener('pointermove', mv);
+      window.addEventListener('pointerup', up);
+      return;
+    }
+    if ($('sortMode').value !== 'manual' && onHandle) {
+      toast('並びが「手動」のときだけドラッグできます');
+      return;
+    }
+    var offsetX = 0, offsetY = 0;
+    startPointerDrag(e, {
+      onActivate: function (ev, ds) {
+        var rect = node.getBoundingClientRect();
+        offsetX = ev.clientX - rect.left;
+        offsetY = ev.clientY - rect.top;
+        ds.ghost = node.cloneNode(true);
+        ds.ghost.classList.add('ghost');
+        ds.ghost.style.width = rect.width + 'px';
+        ds.ghost.style.left = rect.left + 'px';
+        ds.ghost.style.top = rect.top + 'px';
+        document.body.appendChild(ds.ghost);
+        ds.placeholder = el('div', 'placeholder');
+        ds.placeholder.style.height = rect.height + 'px';
+        node.parentNode.insertBefore(ds.placeholder, node);
+        node.style.display = 'none';
+        ds.sourceNode = node;
+      },
+      onMove: function (ev, ds) {
+        ds.ghost.style.left = (ev.clientX - offsetX) + 'px';
+        ds.ghost.style.top = (ev.clientY - offsetY) + 'px';
+        autoScrollBoard(ev.clientX, ev.clientY);
+        ds.ghost.style.display = 'none';
+        var under = document.elementFromPoint(ev.clientX, ev.clientY);
+        ds.ghost.style.display = '';
+        var colEl = under && under.closest ? under.closest('.column') : null;
+        if (!colEl) return;
+        var list = colEl.querySelector('.card-list');
+        var cards = Array.prototype.filter.call(
+          list.querySelectorAll('.card'), function (c) { return c !== node; });
+        var inserted = false;
+        for (var i = 0; i < cards.length; i++) {
+          var r = cards[i].getBoundingClientRect();
+          if (ev.clientY < r.top + r.height / 2) {
+            list.insertBefore(ds.placeholder, cards[i]);
+            inserted = true;
+            break;
+          }
+        }
+        if (!inserted) list.appendChild(ds.placeholder);
+        var empty = list.querySelector('.empty-note');
+        if (empty) empty.remove();
+      },
+      onDrop: function (ev, ds) {
+        var list = ds.placeholder.parentNode;
+        var targetColId = list ? list.dataset.columnId : card.columnId;
+        var next = ds.placeholder.nextElementSibling;
+        while (next && !next.classList.contains('card')) next = next.nextElementSibling;
+        var nextId = next ? next.dataset.id : null;
+        cleanupDrag(ds);
+        var from = state.cards.indexOf(card);
+        if (from >= 0) state.cards.splice(from, 1);
+        card.columnId = targetColId;
+        card.updated = new Date().toISOString();
+        var insertAt = -1;
+        if (nextId) {
+          for (var i = 0; i < state.cards.length; i++) {
+            if (state.cards[i].id === nextId) { insertAt = i; break; }
+          }
+        }
+        if (insertAt < 0) {
+          /* 対象列の最後のカードの直後へ（なければ末尾） */
+          insertAt = state.cards.length;
+          for (var j = state.cards.length - 1; j >= 0; j--) {
+            if (state.cards[j].columnId === targetColId) { insertAt = j + 1; break; }
+          }
+        }
+        state.cards.splice(insertAt, 0, card);
+        save(); render();
+      },
+      onTap: function () { openCardModal(card.id); }
+    });
+  });
+}
+function attachColumnPointer(handle, colEl, col) {
+  handle.addEventListener('pointerdown', function (e) {
+    e.stopPropagation();
+    var offsetX = 0;
+    startPointerDrag(e, {
+      onActivate: function (ev, ds) {
+        var rect = colEl.getBoundingClientRect();
+        offsetX = ev.clientX - rect.left;
+        ds.ghost = colEl.cloneNode(true);
+        ds.ghost.classList.add('ghost');
+        ds.ghost.style.width = rect.width + 'px';
+        ds.ghost.style.maxHeight = rect.height + 'px';
+        ds.ghost.style.left = rect.left + 'px';
+        ds.ghost.style.top = rect.top + 'px';
+        document.body.appendChild(ds.ghost);
+        ds.placeholder = el('div', 'col-placeholder');
+        ds.placeholder.style.height = rect.height + 'px';
+        colEl.parentNode.insertBefore(ds.placeholder, colEl);
+        colEl.style.display = 'none';
+      },
+      onMove: function (ev, ds) {
+        ds.ghost.style.left = (ev.clientX - offsetX) + 'px';
+        autoScrollBoard(ev.clientX, ev.clientY);
+        var board = $('board');
+        var cols = Array.prototype.filter.call(
+          board.querySelectorAll('.column'), function (c) { return c !== colEl; });
+        var inserted = false;
+        for (var i = 0; i < cols.length; i++) {
+          var r = cols[i].getBoundingClientRect();
+          if (ev.clientX < r.left + r.width / 2) {
+            board.insertBefore(ds.placeholder, cols[i]);
+            inserted = true;
+            break;
+          }
+        }
+        if (!inserted) {
+          var addBtn = board.querySelector('.add-column');
+          board.insertBefore(ds.placeholder, addBtn);
+        }
+      },
+      onDrop: function (ev, ds) {
+        var next = ds.placeholder.nextElementSibling;
+        while (next && !next.classList.contains('column')) next = next.nextElementSibling;
+        var nextId = next ? next.dataset.id : null;
+        cleanupDrag(ds);
+        var from = state.columns.indexOf(col);
+        if (from >= 0) state.columns.splice(from, 1);
+        var insertAt = state.columns.length;
+        if (nextId) {
+          for (var i = 0; i < state.columns.length; i++) {
+            if (state.columns[i].id === nextId) { insertAt = i; break; }
+          }
+        }
+        state.columns.splice(insertAt, 0, col);
+        save(); render();
+      }
+    });
+  });
+}
+
+/* ================= 入出力・設定 ================= */
+function download(filename, text, type) {
+  var blob = new Blob([text], { type: type });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function readFile(input, handler) {
+  var file = input.files && input.files[0];
+  input.value = '';
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function () { handler(__decodeImportText(reader.result)); };
+  reader.onerror = function () { alert('ファイルの読み込みに失敗しました'); };
+  reader.readAsArrayBuffer(file);
+}
+function replaceState(next, label) {
+  if (!confirm(label + 'を読み込むと、現在のボード（' + state.columns.length + '列・' +
+      state.cards.length + '件）が ' + next.columns.length + '列・' + next.cards.length +
+      '件に置き換わります。よろしいですか？')) return false;
+  state = next;
+  save(); closeOverlay('settingsOverlay'); render();
+  toast('読み込みました');
+  return true;
+}
+function init() {
+  state = load();
+  save();
+  render();
+
+  $('boardTitle').addEventListener('change', function () {
+    var t = $('boardTitle').value.trim();
+    state.title = t || 'マイカンバン';
+    save(); render();
+  });
+  ['searchInput', 'filterTag', 'filterAssignee', 'filterPriority', 'chkOverdue', 'sortMode']
+    .forEach(function (id) {
+      $(id).addEventListener('input', render);
+      $(id).addEventListener('change', render);
+    });
+  $('btnClearFilters').addEventListener('click', function () {
+    $('searchInput').value = '';
+    $('filterTag').value = '';
+    $('filterAssignee').value = '';
+    $('filterPriority').value = '';
+    $('chkOverdue').checked = false;
+    render();
+  });
+  $('btnAddColumn').addEventListener('click', addColumn);
+  $('btnSettings').addEventListener('click', function () { openOverlay('settingsOverlay'); });
+
+  document.querySelectorAll('[data-close]').forEach(function (btn) {
+    btn.addEventListener('click', function () { closeOverlay(btn.dataset.close); });
+  });
+  document.querySelectorAll('.overlay').forEach(function (ov) {
+    ov.addEventListener('pointerdown', function (e) {
+      if (e.target === ov) ov.classList.remove('open');
+    });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      document.querySelectorAll('.overlay.open').forEach(function (ov) {
+        ov.classList.remove('open');
+      });
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      if ($('cardOverlay').classList.contains('open')) {
+        e.preventDefault(); saveCardModal();
+      }
+    }
+  });
+
+  $('btnSaveCard').addEventListener('click', saveCardModal);
+  $('btnAddCheck').addEventListener('click', function () { addCheckRow('', false); });
+  $('fTags').addEventListener('input', renderTagSuggest);
+  $('btnDeleteCard').addEventListener('click', function () {
+    var card = state.cards.filter(function (c) { return c.id === editingCardId; })[0];
+    if (!card) return;
+    if (!confirm('カード「' + card.title + '」を削除しますか？')) return;
+    state.cards = state.cards.filter(function (c) { return c.id !== card.id; });
+    save(); closeOverlay('cardOverlay'); render();
+    toast('削除しました');
+  });
+  $('btnDuplicateCard').addEventListener('click', function () {
+    var card = state.cards.filter(function (c) { return c.id === editingCardId; })[0];
+    if (!card) return;
+    var now = new Date().toISOString();
+    var copy = JSON.parse(JSON.stringify(card));
+    copy.id = uid();
+    copy.title = card.title + '（コピー）';
+    copy.created = now; copy.updated = now;
+    state.cards.splice(state.cards.indexOf(card) + 1, 0, copy);
+    save(); closeOverlay('cardOverlay'); render();
+    toast('複製しました');
+  });
+
+  $('btnSaveColumn').addEventListener('click', saveColumnModal);
+  $('btnDeleteColumn').addEventListener('click', function () {
+    var col = state.columns.filter(function (c) { return c.id === editingColumnId; })[0];
+    if (!col || state.columns.length <= 1) return;
+    var others = state.columns.filter(function (c) { return c.id !== col.id; });
+    var n = columnCards(col.id).length;
+    if (!confirm('列「' + col.name + '」を削除しますか？' +
+        (n ? '\nカード' + n + '件は「' + others[0].name + '」へ移動します。' : ''))) return;
+    state.cards.forEach(function (c) {
+      if (c.columnId === col.id) c.columnId = others[0].id;
+    });
+    state.columns = others;
+    save(); closeOverlay('columnOverlay'); render();
+    toast('列を削除しました');
+  });
+
+  $('btnJsonExport').addEventListener('click', function () {
+    download('kanban-' + todayYMD() + '.json',
+      JSON.stringify(state, null, 2), 'application/json');
+    closeOverlay('settingsOverlay');
+  });
+  $('btnCsvExport').addEventListener('click', function () {
+    download('kanban-' + todayYMD() + '.csv', buildCsvText(state), 'text/csv');
+    closeOverlay('settingsOverlay');
+  });
+  $('btnJsonImport').addEventListener('click', function () { $('fileJson').click(); });
+  $('btnCsvImport').addEventListener('click', function () { $('fileCsv').click(); });
+  $('fileJson').addEventListener('change', function () {
+    readFile($('fileJson'), function (text) {
+      try {
+        replaceState(normalizeState(JSON.parse(text)), 'JSON');
+      } catch (err) {
+        alert('JSONの読み込みに失敗しました: ' + err.message + '\n現在のデータはそのままです。');
+      }
+    });
+  });
+  $('fileCsv').addEventListener('change', function () {
+    readFile($('fileCsv'), function (text) {
+      try {
+        replaceState(csvToState(text, state.title), 'CSV');
+      } catch (err) {
+        alert('CSVの読み込みに失敗しました: ' + err.message + '\n現在のデータはそのままです。');
+      }
+    });
+  });
+  $('btnResetSample').addEventListener('click', function () {
+    if (!confirm('現在のボードを破棄してサンプルに戻しますか？')) return;
+    state = sampleState();
+    save(); closeOverlay('settingsOverlay'); render();
+    toast('サンプルに戻しました');
+  });
+  $('btnClearAll').addEventListener('click', function () {
+    if (!confirm('全カード（' + state.cards.length + '件）を削除しますか？列は残ります。')) return;
+    state.cards = [];
+    save(); closeOverlay('settingsOverlay'); render();
+    toast('全カードを削除しました');
+  });
+}
+if (typeof document !== 'undefined') {
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else init();
+}
+if (typeof globalThis !== 'undefined') {
+  globalThis.__kanban = {
+    sampleState: sampleState, normalizeState: normalizeState,
+    buildCsvText: buildCsvText, parseCsvText: parseCsvText, csvToState: csvToState
+  };
+}
+</script>
+</body>
+</html>

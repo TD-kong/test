@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oracleオブジェクト定義ビューア</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;font-size:13px;color:#1f2937;background:#eef1f5}
+header{display:flex;align-items:center;gap:12px;padding:8px 14px;background:#7a1f1f;color:#fff;flex-wrap:wrap}
+header h1{font-size:17px;margin:0;white-space:nowrap}header .stats{opacity:.92;font-size:12px}
+header input[type=search]{flex:1;min-width:180px;max-width:520px;padding:7px 10px;border:0;border-radius:6px;font-size:13px}
+button{cursor:pointer;border:1px solid #cbd5e1;background:#fff;border-radius:6px;padding:6px 12px;font-size:13px}
+button:hover{background:#f1f5f9}button.primary{background:#7a1f1f;color:#fff;border-color:#7a1f1f}button.danger{background:#b91c1c;color:#fff;border-color:#b91c1c}
+#settingsBtn{background:transparent;border:0;color:#fff;font-size:20px;padding:2px 6px}
+#sampleBanner{display:none;background:#fef3c7;color:#92400e;padding:5px 14px;font-size:12px}
+main{display:grid;grid-template-columns:220px minmax(380px,1fr) minmax(420px,1.15fr);gap:8px;padding:8px;height:calc(100vh - 52px)}
+.panel{background:#fff;border:1px solid #d7dde6;border-radius:8px;overflow:auto;padding:10px}
+.panel h2{font-size:13px;margin:10px 0 6px;color:#7a1f1f}.panel h2:first-child{margin-top:0}
+.filter label{display:flex;gap:6px;align-items:center;padding:2px 0;cursor:pointer;word-break:break-all}
+.filter .cnt{margin-left:auto;color:#64748b;font-size:11px}
+table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #e5e9f0;padding:5px 6px;text-align:left;vertical-align:top;word-break:break-all}
+th{background:#f8fafc;position:sticky;top:-10px;z-index:1;white-space:nowrap}th.sortable{cursor:pointer}
+tr.sel{background:#fee2e2}tbody tr{cursor:pointer}tbody tr:hover{background:#fff7ed}tbody tr.sel:hover{background:#fee2e2}
+.badge{display:inline-block;padding:1px 7px;border-radius:9px;background:#e0e7ff;color:#3730a3;font-size:11px;white-space:nowrap}
+.badge.pk{background:#fef3c7;color:#92400e}.badge.fk{background:#dcfce7;color:#166534}.badge.nn{background:#fee2e2;color:#991b1b}.badge.uq{background:#fae8ff;color:#86198f}.badge.colmatch{background:#ffedd5;color:#9a3412}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:2px solid #e5e9f0;margin:8px 0}
+.tabs button{border:0;border-radius:6px 6px 0 0;background:#f1f5f9}.tabs button.on{background:#7a1f1f;color:#fff}
+pre{background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;overflow:auto;white-space:pre-wrap;word-break:break-all;font-size:12px;line-height:1.55}
+.kv{display:grid;grid-template-columns:180px 1fr;gap:4px 10px}.kv dt{color:#64748b;word-break:break-all}.kv dd{margin:0;word-break:break-all;white-space:pre-wrap}
+.muted{color:#64748b}.link{color:#1d4ed8;cursor:pointer;text-decoration:underline}
+#dropHint{border:2px dashed #cbd5e1;border-radius:8px;padding:10px;text-align:center;color:#64748b;margin-bottom:8px}
+body.dragging #dropHint{border-color:#7a1f1f;background:#fff7ed;color:#7a1f1f}
+.modalWrap{display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:50;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px}
+.modalWrap.open{display:flex}.modal{background:#fff;border-radius:10px;max-width:860px;width:100%;padding:18px;max-height:calc(100vh - 48px);overflow:auto}
+.modal h2{margin:0 0 10px;font-size:16px}.modal h3{margin:16px 0 6px;font-size:13px;color:#7a1f1f}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.warn{color:#92400e}.err{color:#b91c1c}.ok{color:#166534}
+textarea{width:100%;min-height:70px}
+@media(max-width:1100px){main{grid-template-columns:180px 1fr;height:auto}.panel{max-height:none}#detailPanel{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Oracleオブジェクト定義ビューア</h1>
+  <span class="stats" id="stats"></span>
+  <input type="search" id="searchBox" placeholder="検索：オブジェクト名 / カラム名 / コメント">
+  <button id="importBtn" type="button">CSVインポート</button>
+  <button id="helpBtn" type="button">ヘルプ・抽出SQL</button>
+  <button id="settingsBtn" type="button" title="設定" aria-label="設定">⚙</button>
+  <input type="file" id="fileInput" accept=".csv,.tsv,.txt" multiple hidden>
+</header>
+<div id="sampleBanner">サンプルデータを表示中です。CSVをインポートするか、⚙設定から「全データ消去」で空にできます。</div>
+<main>
+  <aside class="panel" id="sidePanel">
+    <div id="dropHint">CSVファイルをここへ<br>ドラッグ＆ドロップ<br>（複数可）</div>
+    <h2>スキーマ</h2><div class="filter" id="schemaFilter"></div>
+    <h2>オブジェクト種別</h2><div class="filter" id="typeFilter"></div>
+    <h2>ステータス</h2><div class="filter" id="statusFilter"></div>
+  </aside>
+  <section class="panel" id="listPanel"><div id="listWrap"></div></section>
+  <section class="panel" id="detailPanel"><div id="detailWrap"><p class="muted">左の一覧からオブジェクトを選択してください。</p></div></section>
+</main>
+
+<div class="modalWrap" id="settingsModal"><div class="modal">
+  <h2>⚙ 設定</h2>
+  <h3>CSVテンプレート（ダウンロード）</h3><div class="row" id="templateRow"></div>
+  <h3>CSVエクスポート（再インポート可能）</h3><div class="row" id="exportRow"></div>
+  <h3>JSONバックアップ</h3>
+  <div class="row"><button id="jsonExportBtn" type="button">JSON出力</button>
+  <button id="jsonImportBtn" type="button">JSON読込</button>
+  <input type="file" id="jsonInput" accept=".json" hidden></div>
+  <h3>データ</h3>
+  <div class="row"><button id="sampleBtn" type="button">サンプルに戻す</button>
+  <button id="clearBtn" class="danger" type="button">全データ消去</button></div>
+  <p class="muted">データはこのブラウザの localStorage に自動保存されます。容量不足の場合はJSON出力でバックアップしてください。未知のCSV列は「属性」として保持されます。</p>
+  <div class="row"><button data-close="settingsModal" type="button">閉じる</button></div>
+</div></div>
+
+<div class="modalWrap" id="helpModal"><div class="modal">
+  <h2>ヘルプ：データディクショナリ抽出SQL</h2>
+  <p>Oracleで下記SQLを実行し、結果をCSVで書き出してこのページへドラッグ＆ドロップしてください（複数ファイル同時可）。<br>
+  SQL Developer: 結果グリッド右クリック →「エクスポート」→ CSV。SQL*Plus: <code>SET MARKUP CSV ON</code>（12.2以降）または spool で区切り文字出力。<br>
+  <code>'APP'</code> の部分は対象スキーマ名に置き換えてください。文字コードは UTF-8 / Shift_JIS どちらも読み取れます。区切りはカンマ／タブ／セミコロンを自動判定します。</p>
+  <div id="helpSqlWrap"></div>
+  <h3>CSVテンプレート</h3><div class="row" id="helpTemplateRow"></div>
+  <div class="row"><button data-close="helpModal" type="button">閉じる</button></div>
+</div></div>
+
+<div class="modalWrap" id="previewModal"><div class="modal">
+  <h2>インポートプレビュー</h2>
+  <div id="previewWrap"></div>
+  <h3>取り込み方法</h3>
+  <label><input type="radio" name="mergeMode" value="merge" checked> マージ更新（キーで上書き・追加。既存の他データは残す）</label><br>
+  <label><input type="radio" name="mergeMode" value="replace"> 全置換（既存データをすべて消して、今回のファイルだけにする）</label>
+  <div class="row"><button id="applyImportBtn" class="primary" type="button">取り込む</button>
+  <button data-close="previewModal" type="button">キャンセル</button></div>
+</div></div>
+
+<script>/* SJIS自動判定(2026-12-28追加): 取込ファイルの文字コードを自動判定する */
+function __decodeImportText(buf){var b=new Uint8Array(buf);if(b.length>=3&&b[0]===0xEF&&b[1]===0xBB&&b[2]===0xBF)return new TextDecoder("utf-8").decode(b.subarray(3));if(b.length>=2&&b[0]===0xFF&&b[1]===0xFE)return new TextDecoder("utf-16le").decode(b.subarray(2));if(b.length>=2&&b[0]===0xFE&&b[1]===0xFF)return new TextDecoder("utf-16be").decode(b.subarray(2));try{return new TextDecoder("utf-8",{fatal:true}).decode(b);}catch(e){return new TextDecoder("shift_jis").decode(b);}}
+</script>
+<script>
+"use strict";
+/* ===== Pure logic (testable in Node) ===== */
+var LS_KEY="oracle-objects-v1", SCHEMA_VERSION=1;
+function trim(v){return v==null?"":String(v).trim();}
+function up(v){return trim(v).toUpperCase();}
+function normHeader(h){return trim(h).replace(/^\uFEFF/,"").toLowerCase().replace(/[\s_\-　]/g,"");}
+var ALIASES={
+ schema:["schema","owner","tableowner","indexowner","sequenceowner","constraintowner","スキーマ","オーナー","所有者","スキーマ名"],
+ name:["name","objectname","オブジェクト名","名前","名称"],
+ objectType:["objecttype","type","オブジェクトタイプ","オブジェクト種別","種別","タイプ"],
+ table:["tablename","table","テーブル名","テーブル","対象テーブル"],
+ column:["columnname","column","カラム名","列名","カラム","列"],
+ columnId:["columnid","columnno","no","カラムid","カラム番号","列番号","順序"],
+ dataType:["datatype","data_type","データ型","型名"],
+ dataLength:["datalength","length","データ長","長さ","桁数"],
+ charLength:["charlength","charused","文字数","文字長"],
+ precision:["dataprecision","precision","精度","有効桁数"],
+ scale:["datascale","scale","小数点以下桁数","小数桁数","スケール"],
+ nullable:["nullable","null可","null許可","null"],
+ defaultValue:["datadefault","default","defaultvalue","デフォルト","デフォルト値","初期値"],
+ pk:["pk","primarykey","主キー","pkフラグ","主キーフラグ"],
+ comment:["comment","comments","コメント","備考","説明","論理名"],
+ status:["status","ステータス","状態"],
+ created:["created","作成日時","作成日"],
+ lastDdl:["lastddltime","lastddl","最終ddl日時","最終更新日時","更新日時"],
+ tablespace:["tablespacename","tablespace","表領域名","表領域"],
+ numRows:["numrows","rows","行数","レコード数"],
+ indexName:["indexname","インデックス名","索引名"],
+ uniqueness:["uniqueness","unique","一意性","ユニーク","一意"],
+ indexType:["indextype","インデックス種別","索引種別","インデックスタイプ"],
+ columnPosition:["columnposition","position","列位置","カラム位置","キー順序"],
+ descend:["descend","desc","降順"],
+ columnsList:["columns","columnlist","カラム一覧","列一覧","対象カラム","キーカラム"],
+ constraintName:["constraintname","制約名"],
+ constraintType:["constrainttype","制約種別","制約タイプ"],
+ rSchema:["rowner","rschema","referencedowner","参照先スキーマ","参照スキーマ"],
+ rTable:["rtablename","referencedtable","参照先テーブル","参照テーブル"],
+ rColumns:["rcolumns","referencedcolumns","参照先カラム","参照カラム"],
+ deleteRule:["deleterule","削除ルール","削除時動作"],
+ searchCondition:["searchcondition","condition","検索条件","チェック条件","条件式"],
+ viewName:["viewname","ビュー名"],
+ text:["text","sql","viewtext","query","sql文","ビュー定義","定義sql","テキスト"],
+ sequenceName:["sequencename","シーケンス名"],
+ minValue:["minvalue","最小値"],maxValue:["maxvalue","最大値"],
+ incrementBy:["incrementby","increment","増分","加算値"],
+ cacheSize:["cachesize","cache","キャッシュ","キャッシュサイズ"],
+ cycle:["cycleflag","cycle","循環","循環フラグ"],
+ synonymName:["synonymname","シノニム名"],
+ targetSchema:["tableowner2","targetowner","targetschema","リンク先スキーマ","参照先オーナー"],
+ targetTable:["targettable","リンク先テーブル","リンク先オブジェクト","参照先オブジェクト"],
+ dbLink:["dblink","dbリンク","データベースリンク"],
+ triggerName:["triggername","トリガー名"],
+ triggeringEvent:["triggeringevent","event","トリガーイベント","イベント","起動イベント"],
+ triggerType:["triggertype","トリガー種別","トリガータイプ"],
+ body:["triggerbody","body","source","ソース","本文","処理内容","定義"],
+ procedureName:["procedurename","functionname","packagename","プロシージャ名","ファンクション名","パッケージ名"]
+};
+/* tableowner is ambiguous: schema for most, target for synonyms -> handled in normalize */
+var HEADER_MAP={};
+Object.keys(ALIASES).forEach(function(k){ALIASES[k].forEach(function(a){var n=normHeader(a);if(!(n in HEADER_MAP))HEADER_MAP[n]=k;});});
+/* data_type normalizes same as datatype; ensure 'type' stays objectType unless column csv (handled contextually) */
+
+function detectDelimiter(text){
+  var first=text.split(/\r\n|\r|\n/)[0]||"",counts={",":0,"\t":0,";":0},inQ=false;
+  for(var i=0;i<first.length;i++){var c=first[i];if(c==='"')inQ=!inQ;else if(!inQ&&counts.hasOwnProperty(c))counts[c]++;}
+  var best=",",bestN=-1;Object.keys(counts).forEach(function(d){if(counts[d]>bestN){bestN=counts[d];best=d;}});
+  return best;
+}
+function parseCsv(text,delimiter){
+  text=String(text==null?"":text).replace(/^\uFEFF/,"");
+  var delim=delimiter||detectDelimiter(text),rows=[],row=[],field="",inQ=false,i,c;
+  for(i=0;i<text.length;i++){c=text[i];
+    if(inQ){if(c==='"'){if(text[i+1]==='"'){field+='"';i++;}else inQ=false;}else field+=c;}
+    else if(c==='"'&&field===""){inQ=true;}
+    else if(c===delim){row.push(field);field="";}
+    else if(c==="\r"||c==="\n"){if(c==="\r"&&text[i+1]==="\n")i++;row.push(field);field="";rows.push(row);row=[];}
+    else field+=c;
+  }
+  if(field!==""||row.length){row.push(field);rows.push(row);}
+  return rows.filter(function(r){return r.some(function(x){return trim(x)!=="";});});
+}
+function decodeBytes(buf){
+  var bytes=buf instanceof Uint8Array?buf:new Uint8Array(buf);
+  try{return new TextDecoder("utf-8",{fatal:true}).decode(bytes);}
+  catch(e){return new TextDecoder("shift_jis").decode(bytes);}
+}
+function mapHeaders(headers){
+  return headers.map(function(h){
+    var n=normHeader(h);
+    return {raw:trim(h).replace(/^\uFEFF/,""),canon:HEADER_MAP[n]||null};
+  });
+}
+function detectKind(headers){
+  var mapped=mapHeaders(headers),canons=mapped.map(function(m){return m.canon;});
+  function has(c){return canons.indexOf(c)>=0;}
+  if(has("objectType")&&has("column"))return "unified";
+  if(has("constraintName"))return "constraints";
+  if(has("indexName"))return "indexes";
+  if(has("column")&&(has("dataType")||has("columnId")||has("nullable")))return "columns";
+  if(has("viewName")||(has("text")&&has("name")))return "views";
+  if(has("sequenceName")||(has("minValue")&&has("incrementBy")))return "sequences";
+  if(has("synonymName")||has("dbLink"))return "synonyms";
+  if(has("triggerName")||has("triggeringEvent"))return "triggers";
+  if(has("procedureName"))return "procedures";
+  if(has("table")&&(has("tablespace")||has("numRows"))&&!has("column"))return "tables";
+  if(has("name")&&has("objectType"))return "objects";
+  if(has("table")&&!has("column"))return "tables";
+  if(has("schema")&&has("name"))return "objects";
+  return "unknown";
+}
+
+function splitList(v){
+  if(Array.isArray(v))return v.map(trim).filter(Boolean);
+  return trim(v).split(/[;|、]/).map(function(s){return trim(s).replace(/\s+(ASC|DESC)$/i,function(m){return " "+m.trim().toUpperCase();});}).filter(Boolean);
+  /* comma is CSV delimiter, so list columns use ; or | (documented in templates) */
+}
+function emptyData(){return {version:SCHEMA_VERSION,sample:false,objects:[],columns:[],indexes:[],constraints:[]};}
+function rowRecords(headers,rows){
+  var mapped=mapHeaders(headers);
+  return rows.map(function(r){
+    var rec={},attrs={},seen={};
+    mapped.forEach(function(m,i){
+      var v=r[i]==null?"":String(r[i]);
+      if(m.canon){
+        if(seen[m.canon]){ /* duplicate canon e.g. TABLE_OWNER after OWNER */
+          if(m.canon==="schema"&&!("targetSchema" in rec)){rec.targetSchema=trim(v);return;}
+          attrs[m.raw]=v;return;
+        }
+        seen[m.canon]=1;rec[m.canon]=trim(v);
+      }else if(m.raw){attrs[m.raw]=v;}
+    });
+    rec.__attrs=attrs;return rec;
+  });
+}
+function truthy(v){return /^(y|yes|true|1|○|◯|有|pk)$/i.test(trim(v));}
+function makeObject(schema,name,type,rec,fields){
+  var o={schema:up(schema)||"（未設定）",name:up(name),type:up(type)||"OBJECT",
+    status:up(rec.status)||"",created:trim(rec.created),lastDdl:trim(rec.lastDdl),
+    comment:trim(rec.comment),tablespace:trim(rec.tablespace),numRows:trim(rec.numRows),
+    text:trim(rec.text),source:trim(rec.body),fields:fields||{},attrs:rec.__attrs||{}};
+  return o;
+}
+function normalizeRows(kind,headers,rows){
+  var recs=rowRecords(headers,rows),out=emptyData(),warnings=[];
+  var unknown=headers.filter(function(h){return !HEADER_MAP[normHeader(h)];});
+  if(unknown.length)warnings.push("未知の列（属性として保持）: "+unknown.join(", "));
+  function pushObj(o){if(o.name)out.objects.push(o);}
+  recs.forEach(function(rec){
+    if(kind==="columns"||(kind==="unified"&&(up(rec.objectType)==="COLUMN"||(!rec.objectType&&rec.column)))){
+      if(!rec.table||!rec.column){warnings.push("カラム行にテーブル名/カラム名がありません");return;}
+      out.columns.push({schema:up(rec.schema)||"（未設定）",table:up(rec.table),
+        columnId:parseInt(rec.columnId,10)||0,name:up(rec.column),
+        dataType:up(rec.dataType),dataLength:trim(rec.dataLength),charLength:trim(rec.charLength),
+        precision:trim(rec.precision),scale:trim(rec.scale),
+        nullable:!/^(n|no|false|0|不可|not null)$/i.test(trim(rec.nullable)),
+        defaultValue:trim(rec.defaultValue),pk:truthy(rec.pk),comment:trim(rec.comment),attrs:rec.__attrs});
+      /* ensure parent table object exists (stub, merged without overwriting rich data) */
+      pushObj(makeObject(rec.schema,rec.table,"TABLE",{},{stub:true}));
+    }else if(kind==="indexes"||(kind==="unified"&&up(rec.objectType)==="INDEX")){
+      var iname=rec.indexName||rec.name;if(!iname)return;
+      var cols=[];
+      if(rec.columnsList)cols=splitList(rec.columnsList).map(function(c,i){var d=/\sDESC$/i.test(c);return {name:up(c.replace(/\s+(ASC|DESC)$/i,"")),position:i+1,desc:d};});
+      else if(rec.column)cols=[{name:up(rec.column),position:parseInt(rec.columnPosition,10)||1,desc:/desc/i.test(rec.descend||"")}];
+      out.indexes.push({schema:up(rec.schema)||"（未設定）",name:up(iname),table:up(rec.table),
+        uniqueness:up(rec.uniqueness),indexType:up(rec.indexType),columns:cols,
+        status:up(rec.status),tablespace:trim(rec.tablespace),attrs:rec.__attrs});
+      pushObj(makeObject(rec.schema,iname,"INDEX",rec,{}));
+      if(rec.table)pushObj(makeObject(rec.schema,rec.table,"TABLE",{},{stub:true}));
+    }else if(kind==="constraints"||(kind==="unified"&&up(rec.objectType)==="CONSTRAINT")){
+      var cname=rec.constraintName||rec.name;if(!cname)return;
+      var ccols=rec.columnsList?splitList(rec.columnsList).map(up):(rec.column?[up(rec.column)]:[]);
+      out.constraints.push({schema:up(rec.schema)||"（未設定）",table:up(rec.table),name:up(cname),
+        type:up(rec.constraintType),columns:ccols,
+        rSchema:up(rec.rSchema||rec.targetSchema),rTable:up(rec.rTable),rColumns:splitList(rec.rColumns).map(up),
+        deleteRule:up(rec.deleteRule),status:up(rec.status),searchCondition:trim(rec.searchCondition),attrs:rec.__attrs});
+      if(rec.table)pushObj(makeObject(rec.schema,rec.table,"TABLE",{},{stub:true}));
+    }else if(kind==="tables"||(kind==="unified"&&up(rec.objectType)==="TABLE")){
+      pushObj(makeObject(rec.schema,rec.table||rec.name,"TABLE",rec,{}));
+    }else if(kind==="views"){
+      var vt=up(rec.objectType);
+      if(/PROCEDURE|FUNCTION|PACKAGE|TRIGGER|TYPE/.test(vt)){
+        var po=makeObject(rec.schema,rec.name||rec.viewName,vt,rec,{});po.source=trim(rec.text)||po.source;pushObj(po);
+      }else pushObj(makeObject(rec.schema,rec.viewName||rec.name,"VIEW",rec,{}));
+    }else if(kind==="sequences"){
+      pushObj(makeObject(rec.schema,rec.sequenceName||rec.name,"SEQUENCE",rec,
+        {minValue:trim(rec.minValue),maxValue:trim(rec.maxValue),incrementBy:trim(rec.incrementBy),cacheSize:trim(rec.cacheSize),cycle:trim(rec.cycle)}));
+    }else if(kind==="synonyms"){
+      pushObj(makeObject(rec.schema,rec.synonymName||rec.name,"SYNONYM",rec,
+        {targetSchema:up(rec.targetSchema),targetTable:up(rec.targetTable||rec.table),dbLink:trim(rec.dbLink)}));
+    }else if(kind==="triggers"){
+      pushObj(makeObject(rec.schema,rec.triggerName||rec.name,"TRIGGER",rec,
+        {table:up(rec.table),tableSchema:up(rec.targetSchema||rec.schema),triggeringEvent:up(rec.triggeringEvent),triggerType:up(rec.triggerType)}));
+    }else if(kind==="procedures"){
+      pushObj(makeObject(rec.schema,rec.procedureName||rec.name,up(rec.objectType)||"PROCEDURE",rec,{}));
+    }else{ /* objects / unified / generic */
+      var t=up(rec.objectType)||"OBJECT";
+      if(t==="INDEX"&&kind==="unified"){/* handled above */}
+      var o=makeObject(rec.schema,rec.name||rec.table||rec.viewName||rec.sequenceName,t,rec,{});
+      if(rec.table&&t!=="TABLE")o.fields.table=up(rec.table);
+      pushObj(o);
+    }
+  });
+  /* aggregate index/constraint column-rows sharing a key */
+  out.indexes=aggregateCols(out.indexes);
+  out.constraints=aggregateCons(out.constraints);
+  /* aggregate source lines (ALL_SOURCE: same object, LINE in attrs) */
+  out.objects=aggregateSource(out.objects);
+  return {data:out,warnings:warnings};
+}
+function aggregateCols(list){
+  var map={},order=[];
+  list.forEach(function(x){var k=x.schema+"."+x.name;
+    if(!map[k]){map[k]=x;order.push(x);}
+    else{var m=map[k];x.columns.forEach(function(c){if(!m.columns.some(function(e){return e.name===c.name&&e.position===c.position;}))m.columns.push(c);});
+      Object.keys(x.attrs||{}).forEach(function(a){if(!(a in m.attrs))m.attrs[a]=x.attrs[a];});}
+  });
+  order.forEach(function(x){x.columns.sort(function(a,b){return a.position-b.position;});});
+  return order;
+}
+function aggregateCons(list){
+  var map={},order=[];
+  list.forEach(function(x){var k=x.schema+"."+x.name;
+    if(!map[k]){map[k]=x;order.push(x);}
+    else{var m=map[k];x.columns.forEach(function(c){if(m.columns.indexOf(c)<0)m.columns.push(c);});
+      x.rColumns.forEach(function(c){if(m.rColumns.indexOf(c)<0)m.rColumns.push(c);});}
+  });
+  return order;
+}
+function aggregateSource(list){
+  var map={},order=[];
+  list.forEach(function(o){var k=o.schema+"."+o.type+"."+o.name;
+    if(!map[k]){map[k]=o;order.push(o);}
+    else{var m=map[k];
+      if(o.source&&m.source.indexOf(o.source)<0)m.source=(m.source?m.source+"\n":"")+o.source;
+      if(o.text&&!m.text)m.text=o.text;
+      if(!m.comment&&o.comment)m.comment=o.comment;
+      Object.keys(o.attrs||{}).forEach(function(a){if(!(a in m.attrs))m.attrs[a]=o.attrs[a];});
+    }});
+  return order;
+}
+function objKey(o){return o.schema+"|"+o.type+"|"+o.name;}
+function mergeData(base,incoming,mode){
+  if(mode==="replace"){var r=JSON.parse(JSON.stringify(incoming));r.sample=false;return r;}
+  var out=JSON.parse(JSON.stringify(base));out.sample=false;
+  function upsert(list,items,keyFn,rich){
+    var idx={};list.forEach(function(x,i){idx[keyFn(x)]=i;});
+    items.forEach(function(it){var k=keyFn(it);
+      if(k in idx){var old=list[idx[k]];
+        if(rich&&it.fields&&it.fields.stub){/* stub must not erase rich object */return;}
+        list[idx[k]]=it;
+      }else{idx[k]=list.length;list.push(it);}
+    });
+  }
+  upsert(out.objects,incoming.objects,objKey,true);
+  upsert(out.columns,incoming.columns,function(c){return c.schema+"|"+c.table+"|"+c.name;});
+  upsert(out.indexes,incoming.indexes,function(x){return x.schema+"|"+x.name;});
+  upsert(out.constraints,incoming.constraints,function(x){return x.schema+"|"+x.name;});
+  return out;
+}
+function formatType(c){
+  var t=up(c.dataType);if(!t)return "";
+  if(/^(VARCHAR2|NVARCHAR2|CHAR|NCHAR|RAW)$/.test(t)){
+    var len=c.charLength||c.dataLength;return len?t+"("+len+")":t;}
+  if(t==="NUMBER"){
+    if(c.precision&&c.scale&&c.scale!=="0")return "NUMBER("+c.precision+","+c.scale+")";
+    if(c.precision)return "NUMBER("+c.precision+")";return "NUMBER";}
+  if(/^TIMESTAMP/.test(t)){return c.scale?"TIMESTAMP("+c.scale+")":t;}
+  if(/^(FLOAT|BINARY_FLOAT|BINARY_DOUBLE)$/.test(t)&&c.precision)return t+"("+c.precision+")";
+  return t;
+}
+function colsOf(data,schema,table){
+  return data.columns.filter(function(c){return c.schema===schema&&c.table===table;})
+    .sort(function(a,b){return (a.columnId||999)-(b.columnId||999);});
+}
+function consOf(data,schema,table){return data.constraints.filter(function(x){return x.schema===schema&&x.table===table;});}
+function idxOf(data,schema,table){return data.indexes.filter(function(x){return x.schema===schema&&x.table===table;});}
+function relations(data,obj){
+  var rel={fkOut:[],fkIn:[],indexes:[],synonyms:[],triggers:[],target:null};
+  consOf(data,obj.schema,obj.name).forEach(function(c){if(c.type==="R")rel.fkOut.push(c);});
+  data.constraints.forEach(function(c){
+    if(c.type==="R"&&(c.rTable===obj.name&&( !c.rSchema||c.rSchema===obj.schema)))rel.fkIn.push(c);});
+  rel.indexes=idxOf(data,obj.schema,obj.name);
+  data.objects.forEach(function(o){
+    if(o.type==="SYNONYM"&&o.fields&&o.fields.targetTable===obj.name&&(!o.fields.targetSchema||o.fields.targetSchema===obj.schema))rel.synonyms.push(o);
+    if(o.type==="TRIGGER"&&o.fields&&o.fields.table===obj.name)rel.triggers.push(o);
+  });
+  if(obj.type==="SYNONYM"&&obj.fields&&obj.fields.targetTable)
+    rel.target=data.objects.filter(function(o){return o.name===obj.fields.targetTable&&(!obj.fields.targetSchema||o.schema===obj.fields.targetSchema);})[0]||null;
+  return rel;
+}
+function generateDdl(data,obj){
+  if(obj.type==="VIEW")return "CREATE OR REPLACE VIEW "+obj.schema+"."+obj.name+" AS\n"+(obj.text||"-- (SQL未登録)")+";";
+  if(obj.type!=="TABLE"){
+    var body=obj.source||obj.text;
+    if(body)return "CREATE OR REPLACE "+obj.type+" "+obj.schema+"."+obj.name+"\n"+body;
+    var lines=["-- "+obj.schema+"."+obj.name+" ("+obj.type+")"];
+    Object.keys(obj.fields||{}).forEach(function(k){if(obj.fields[k])lines.push("-- "+k+": "+obj.fields[k]);});
+    Object.keys(obj.attrs||{}).forEach(function(k){lines.push("-- "+k+": "+obj.attrs[k]);});
+    return lines.join("\n");
+  }
+  var cols=colsOf(data,obj.schema,obj.name),cons=consOf(data,obj.schema,obj.name);
+  var pkCols=cols.filter(function(c){return c.pk;}).map(function(c){return c.name;});
+  var pkCon=cons.filter(function(c){return c.type==="P";})[0];
+  if(pkCon&&pkCon.columns.length)pkCols=pkCon.columns;
+  var defs=cols.map(function(c){
+    var s="  "+c.name+" "+formatType(c);
+    if(c.defaultValue)s+=" DEFAULT "+c.defaultValue;
+    if(!c.nullable)s+=" NOT NULL";
+    return s;});
+  if(pkCols.length)defs.push("  CONSTRAINT "+(pkCon?pkCon.name:"PK_"+obj.name)+" PRIMARY KEY ("+pkCols.join(", ")+")");
+  cons.forEach(function(c){
+    if(c.type==="U")defs.push("  CONSTRAINT "+c.name+" UNIQUE ("+c.columns.join(", ")+")");
+    else if(c.type==="R")defs.push("  CONSTRAINT "+c.name+" FOREIGN KEY ("+c.columns.join(", ")+") REFERENCES "+
+      (c.rSchema?c.rSchema+".":"")+c.rTable+(c.rColumns.length?" ("+c.rColumns.join(", ")+")":"")+
+      (c.deleteRule?" ON DELETE "+c.deleteRule:""));
+    else if(c.type==="C"&&c.searchCondition&&!/IS NOT NULL/i.test(c.searchCondition))
+      defs.push("  CONSTRAINT "+c.name+" CHECK ("+c.searchCondition+")");
+  });
+  var ddl="CREATE TABLE "+obj.schema+"."+obj.name+" (\n"+defs.join(",\n")+"\n)"+
+    (obj.tablespace?" TABLESPACE "+obj.tablespace:"")+";";
+  idxOf(data,obj.schema,obj.name).forEach(function(ix){
+    ddl+="\nCREATE "+(/UNIQUE/i.test(ix.uniqueness)?"UNIQUE ":"")+"INDEX "+ix.schema+"."+ix.name+
+      " ON "+obj.schema+"."+obj.name+" ("+ix.columns.map(function(c){return c.name+(c.desc?" DESC":"");}).join(", ")+")"+
+      (ix.tablespace?" TABLESPACE "+ix.tablespace:"")+";";});
+  cols.forEach(function(c){if(c.comment)ddl+="\nCOMMENT ON COLUMN "+obj.schema+"."+obj.name+"."+c.name+" IS '"+c.comment.replace(/'/g,"''")+"';";});
+  if(obj.comment)ddl+="\nCOMMENT ON TABLE "+obj.schema+"."+obj.name+" IS '"+obj.comment.replace(/'/g,"''")+"';";
+  return ddl;
+}
+
+var TEMPLATES={
+ objects:{label:"オブジェクト一覧",csv:"OWNER,OBJECT_NAME,OBJECT_TYPE,STATUS,CREATED,LAST_DDL_TIME,備考\nAPP,EMPLOYEES,TABLE,VALID,2024-01-10 09:00,2025-06-01 12:00,社員マスタ\nAPP,EMP_SEQ,SEQUENCE,VALID,2024-01-10 09:00,2024-01-10 09:00,\n"},
+ tables:{label:"テーブル",csv:"OWNER,TABLE_NAME,TABLESPACE_NAME,NUM_ROWS,COMMENTS\nAPP,EMPLOYEES,USERS,1200,社員マスタ\n"},
+ columns:{label:"カラム",csv:"OWNER,TABLE_NAME,COLUMN_ID,COLUMN_NAME,DATA_TYPE,DATA_LENGTH,CHAR_LENGTH,DATA_PRECISION,DATA_SCALE,NULLABLE,DATA_DEFAULT,PK,COMMENTS\nAPP,EMPLOYEES,1,EMP_ID,NUMBER,22,,10,0,N,,Y,社員ID\nAPP,EMPLOYEES,2,EMP_NAME,VARCHAR2,300,100,,,Y,,N,社員名\n"},
+ indexes:{label:"インデックス",csv:"OWNER,INDEX_NAME,TABLE_NAME,UNIQUENESS,INDEX_TYPE,COLUMNS,STATUS,TABLESPACE_NAME\nAPP,IDX_EMP_DEPT,EMPLOYEES,NONUNIQUE,NORMAL,DEPT_ID;EMP_NAME,VALID,USERS\nAPP,PK_EMPLOYEES,EMPLOYEES,UNIQUE,NORMAL,EMP_ID,VALID,USERS\n"},
+ constraints:{label:"制約",csv:"OWNER,TABLE_NAME,CONSTRAINT_NAME,CONSTRAINT_TYPE,COLUMNS,R_OWNER,R_TABLE_NAME,R_COLUMNS,DELETE_RULE,STATUS,SEARCH_CONDITION\nAPP,EMPLOYEES,PK_EMPLOYEES,P,EMP_ID,,,,,ENABLED,\nAPP,EMPLOYEES,FK_EMP_DEPT,R,DEPT_ID,APP,DEPARTMENTS,DEPT_ID,NO ACTION,ENABLED,\n"},
+ views:{label:"ビュー",csv:"OWNER,VIEW_NAME,TEXT,COMMENTS\nAPP,V_EMP,\"SELECT EMP_ID, EMP_NAME FROM EMPLOYEES\",社員ビュー\n"},
+ sequences:{label:"シーケンス",csv:"OWNER,SEQUENCE_NAME,MIN_VALUE,MAX_VALUE,INCREMENT_BY,CACHE_SIZE,CYCLE_FLAG\nAPP,EMP_SEQ,1,9999999999,1,20,N\n"},
+ synonyms:{label:"シノニム",csv:"OWNER,SYNONYM_NAME,TABLE_OWNER,TABLE_NAME,DB_LINK\nAPP,EMP,APP,EMPLOYEES,\n"},
+ triggers:{label:"トリガー",csv:"OWNER,TRIGGER_NAME,TRIGGER_TYPE,TRIGGERING_EVENT,TABLE_OWNER,TABLE_NAME,STATUS,BODY\nAPP,TRG_EMP_BI,BEFORE EACH ROW,INSERT,APP,EMPLOYEES,ENABLED,\"BEGIN :NEW.CREATED_AT := SYSDATE; END;\"\n"},
+ procedures:{label:"プロシージャ等",csv:"OWNER,PROCEDURE_NAME,OBJECT_TYPE,STATUS,BODY\nAPP,CALC_SALARY,PROCEDURE,VALID,\"BEGIN NULL; END;\"\n"},
+ unified:{label:"統合CSV（1ファイル）",csv:"OWNER,OBJECT_NAME,OBJECT_TYPE,TABLE_NAME,COLUMN_NAME,DATA_TYPE,DATA_PRECISION,DATA_SCALE,NULLABLE,PK,COMMENTS\nAPP,EMPLOYEES,TABLE,,,,,,,社員マスタ\nAPP,,COLUMN,EMPLOYEES,EMP_ID,NUMBER,10,0,N,Y,社員ID\n"}
+};
+var HELP_SQL=[
+ {title:"オブジェクト一覧（ALL_OBJECTS）",sql:"SELECT OWNER, OBJECT_NAME, OBJECT_TYPE, STATUS, CREATED, LAST_DDL_TIME\nFROM ALL_OBJECTS\nWHERE OWNER = 'APP'\nORDER BY OBJECT_TYPE, OBJECT_NAME;"},
+ {title:"テーブル（ALL_TABLES + ALL_TAB_COMMENTS）",sql:"SELECT t.OWNER, t.TABLE_NAME, t.TABLESPACE_NAME, t.NUM_ROWS, c.COMMENTS\nFROM ALL_TABLES t\nLEFT JOIN ALL_TAB_COMMENTS c ON c.OWNER = t.OWNER AND c.TABLE_NAME = t.TABLE_NAME\nWHERE t.OWNER = 'APP'\nORDER BY t.TABLE_NAME;"},
+ {title:"カラム（ALL_TAB_COLUMNS + ALL_COL_COMMENTS + PK判定）",sql:"SELECT c.OWNER, c.TABLE_NAME, c.COLUMN_ID, c.COLUMN_NAME, c.DATA_TYPE,\n       c.DATA_LENGTH, c.CHAR_LENGTH, c.DATA_PRECISION, c.DATA_SCALE,\n       c.NULLABLE, c.DATA_DEFAULT,\n       CASE WHEN pk.COLUMN_NAME IS NOT NULL THEN 'Y' ELSE 'N' END AS PK,\n       cc.COMMENTS\nFROM ALL_TAB_COLUMNS c\nLEFT JOIN ALL_COL_COMMENTS cc\n  ON cc.OWNER = c.OWNER AND cc.TABLE_NAME = c.TABLE_NAME AND cc.COLUMN_NAME = c.COLUMN_NAME\nLEFT JOIN (SELECT con.OWNER, con.TABLE_NAME, col.COLUMN_NAME\n           FROM ALL_CONSTRAINTS con\n           JOIN ALL_CONS_COLUMNS col ON col.OWNER = con.OWNER AND col.CONSTRAINT_NAME = con.CONSTRAINT_NAME\n           WHERE con.CONSTRAINT_TYPE = 'P') pk\n  ON pk.OWNER = c.OWNER AND pk.TABLE_NAME = c.TABLE_NAME AND pk.COLUMN_NAME = c.COLUMN_NAME\nWHERE c.OWNER = 'APP'\nORDER BY c.TABLE_NAME, c.COLUMN_ID;"},
+ {title:"インデックス（ALL_INDEXES + ALL_IND_COLUMNS、1列1行）",sql:"SELECT i.OWNER, i.INDEX_NAME, i.TABLE_NAME, i.UNIQUENESS, i.INDEX_TYPE,\n       ic.COLUMN_NAME, ic.COLUMN_POSITION, ic.DESCEND, i.STATUS, i.TABLESPACE_NAME\nFROM ALL_INDEXES i\nJOIN ALL_IND_COLUMNS ic ON ic.INDEX_OWNER = i.OWNER AND ic.INDEX_NAME = i.INDEX_NAME\nWHERE i.OWNER = 'APP'\nORDER BY i.INDEX_NAME, ic.COLUMN_POSITION;"},
+ {title:"制約（ALL_CONSTRAINTS + ALL_CONS_COLUMNS、1列1行）",sql:"SELECT con.OWNER, con.TABLE_NAME, con.CONSTRAINT_NAME, con.CONSTRAINT_TYPE,\n       col.COLUMN_NAME, col.POSITION AS COLUMN_POSITION,\n       rcon.OWNER AS R_OWNER, rcon.TABLE_NAME AS R_TABLE_NAME,\n       rcol.COLUMN_NAME AS R_COLUMNS, con.DELETE_RULE, con.STATUS, con.SEARCH_CONDITION\nFROM ALL_CONSTRAINTS con\nLEFT JOIN ALL_CONS_COLUMNS col\n  ON col.OWNER = con.OWNER AND col.CONSTRAINT_NAME = con.CONSTRAINT_NAME\nLEFT JOIN ALL_CONSTRAINTS rcon\n  ON rcon.OWNER = con.R_OWNER AND rcon.CONSTRAINT_NAME = con.R_CONSTRAINT_NAME\nLEFT JOIN ALL_CONS_COLUMNS rcol\n  ON rcol.OWNER = rcon.OWNER AND rcol.CONSTRAINT_NAME = rcon.CONSTRAINT_NAME\n AND rcol.POSITION = col.POSITION\nWHERE con.OWNER = 'APP'\nORDER BY con.TABLE_NAME, con.CONSTRAINT_NAME, col.POSITION;"},
+ {title:"ビュー（ALL_VIEWS）",sql:"SELECT OWNER, VIEW_NAME, TEXT\nFROM ALL_VIEWS\nWHERE OWNER = 'APP'\nORDER BY VIEW_NAME;"},
+ {title:"シーケンス（ALL_SEQUENCES）",sql:"SELECT SEQUENCE_OWNER AS OWNER, SEQUENCE_NAME, MIN_VALUE, MAX_VALUE,\n       INCREMENT_BY, CACHE_SIZE, CYCLE_FLAG\nFROM ALL_SEQUENCES\nWHERE SEQUENCE_OWNER = 'APP'\nORDER BY SEQUENCE_NAME;"},
+ {title:"シノニム（ALL_SYNONYMS）",sql:"SELECT OWNER, SYNONYM_NAME, TABLE_OWNER, TABLE_NAME, DB_LINK\nFROM ALL_SYNONYMS\nWHERE OWNER = 'APP'\nORDER BY SYNONYM_NAME;"},
+ {title:"トリガー（ALL_TRIGGERS）",sql:"SELECT OWNER, TRIGGER_NAME, TRIGGER_TYPE, TRIGGERING_EVENT,\n       TABLE_OWNER, TABLE_NAME, STATUS, TRIGGER_BODY AS BODY\nFROM ALL_TRIGGERS\nWHERE OWNER = 'APP'\nORDER BY TRIGGER_NAME;"},
+ {title:"プロシージャ/パッケージ等のソース（ALL_SOURCE、1行1レコード）",sql:"SELECT OWNER, NAME AS OBJECT_NAME, TYPE AS OBJECT_TYPE, LINE, TEXT\nFROM ALL_SOURCE\nWHERE OWNER = 'APP'\nORDER BY NAME, TYPE, LINE;"}
+];
+function csvEscape(v){v=v==null?"":String(v);return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function toCsv(headers,rows){
+  return "\uFEFF"+[headers].concat(rows).map(function(r){return r.map(csvEscape).join(",");}).join("\r\n")+"\r\n";
+}
+function exportCsv(data,kind){
+  if(kind==="objects")return toCsv(["OWNER","OBJECT_NAME","OBJECT_TYPE","STATUS","CREATED","LAST_DDL_TIME","TABLESPACE_NAME","NUM_ROWS","COMMENTS"],
+    data.objects.map(function(o){return [o.schema,o.name,o.type,o.status,o.created,o.lastDdl,o.tablespace,o.numRows,o.comment];}));
+  if(kind==="columns")return toCsv(["OWNER","TABLE_NAME","COLUMN_ID","COLUMN_NAME","DATA_TYPE","DATA_LENGTH","CHAR_LENGTH","DATA_PRECISION","DATA_SCALE","NULLABLE","DATA_DEFAULT","PK","COMMENTS"],
+    data.columns.map(function(c){return [c.schema,c.table,c.columnId,c.name,c.dataType,c.dataLength,c.charLength,c.precision,c.scale,c.nullable?"Y":"N",c.defaultValue,c.pk?"Y":"N",c.comment];}));
+  if(kind==="indexes")return toCsv(["OWNER","INDEX_NAME","TABLE_NAME","UNIQUENESS","INDEX_TYPE","COLUMNS","STATUS","TABLESPACE_NAME"],
+    data.indexes.map(function(x){return [x.schema,x.name,x.table,x.uniqueness,x.indexType,
+      x.columns.map(function(c){return c.name+(c.desc?" DESC":"");}).join(";"),x.status,x.tablespace];}));
+  if(kind==="constraints")return toCsv(["OWNER","TABLE_NAME","CONSTRAINT_NAME","CONSTRAINT_TYPE","COLUMNS","R_OWNER","R_TABLE_NAME","R_COLUMNS","DELETE_RULE","STATUS","SEARCH_CONDITION"],
+    data.constraints.map(function(x){return [x.schema,x.table,x.name,x.type,x.columns.join(";"),x.rSchema,x.rTable,x.rColumns.join(";"),x.deleteRule,x.status,x.searchCondition];}));
+  if(kind==="views")return toCsv(["OWNER","VIEW_NAME","TEXT","COMMENTS"],
+    data.objects.filter(function(o){return o.type==="VIEW";}).map(function(o){return [o.schema,o.name,o.text,o.comment];}));
+  return "";
+}
+function sampleData(){
+  var d=emptyData();d.sample=true;
+  function O(schema,name,type,comment,extra){var o={schema:schema,name:name,type:type,status:"VALID",created:"2024-01-10 09:00",lastDdl:"2025-06-01 12:00",comment:comment||"",tablespace:type==="TABLE"||type==="INDEX"?"USERS":"",numRows:"",text:"",source:"",fields:{},attrs:{}};if(extra)Object.keys(extra).forEach(function(k){o[k]=extra[k];});d.objects.push(o);return o;}
+  function C(schema,table,id,name,type,opts){opts=opts||{};d.columns.push({schema:schema,table:table,columnId:id,name:name,dataType:type,
+    dataLength:opts.len||"",charLength:opts.charLen||"",precision:opts.prec||"",scale:opts.scale||"",
+    nullable:opts.nullable!==false,defaultValue:opts.def||"",pk:!!opts.pk,comment:opts.comment||"",attrs:opts.attrs||{}});}
+  O("APP","DEPARTMENTS","TABLE","部署マスタ",{numRows:"12"});
+  O("APP","EMPLOYEES","TABLE","社員マスタ",{numRows:"1200"});
+  O("APP","ORDERS","TABLE","受注ヘッダ",{numRows:"85000"});
+  O("APP","ORDER_ITEMS","TABLE","受注明細",{numRows:"320000"});
+  O("APP","PRODUCTS","TABLE","商品マスタ",{numRows:"450"});
+  O("APP_HIST","EMPLOYEES_HIST","TABLE","社員履歴（月次退避）",{numRows:"54000"});
+  C("APP","DEPARTMENTS",1,"DEPT_ID","NUMBER",{prec:"10",scale:"0",nullable:false,pk:true,comment:"部署ID"});
+  C("APP","DEPARTMENTS",2,"DEPT_NAME","VARCHAR2",{charLen:"50",nullable:false,comment:"部署名"});
+  C("APP","DEPARTMENTS",3,"LOCATION","VARCHAR2",{charLen:"100",comment:"所在地"});
+  C("APP","EMPLOYEES",1,"EMP_ID","NUMBER",{prec:"10",scale:"0",nullable:false,pk:true,comment:"社員ID"});
+  C("APP","EMPLOYEES",2,"EMP_NAME","VARCHAR2",{charLen:"100",nullable:false,comment:"社員名",attrs:{"現場備考":"表示名として使用"}});
+  C("APP","EMPLOYEES",3,"EMAIL","VARCHAR2",{charLen:"255",comment:"メールアドレス"});
+  C("APP","EMPLOYEES",4,"DEPT_ID","NUMBER",{prec:"10",scale:"0",comment:"所属部署ID"});
+  C("APP","EMPLOYEES",5,"SALARY","NUMBER",{prec:"10",scale:"2",def:"0",comment:"給与"});
+  C("APP","EMPLOYEES",6,"HIRED_AT","DATE",{def:"SYSDATE",comment:"入社日"});
+  C("APP","EMPLOYEES",7,"CREATED_AT","TIMESTAMP",{scale:"6",nullable:false,def:"SYSTIMESTAMP",comment:"作成日時"});
+  C("APP","PRODUCTS",1,"PRODUCT_ID","NUMBER",{prec:"10",scale:"0",nullable:false,pk:true,comment:"商品ID"});
+  C("APP","PRODUCTS",2,"PRODUCT_NAME","VARCHAR2",{charLen:"200",nullable:false,comment:"商品名"});
+  C("APP","PRODUCTS",3,"UNIT_PRICE","NUMBER",{prec:"12",scale:"2",nullable:false,comment:"単価"});
+  C("APP","ORDERS",1,"ORDER_ID","NUMBER",{prec:"12",scale:"0",nullable:false,pk:true,comment:"受注ID"});
+  C("APP","ORDERS",2,"EMP_ID","NUMBER",{prec:"10",scale:"0",comment:"担当社員ID"});
+  C("APP","ORDERS",3,"ORDER_DATE","DATE",{nullable:false,def:"SYSDATE",comment:"受注日"});
+  C("APP","ORDERS",4,"STATUS","VARCHAR2",{charLen:"20",nullable:false,def:"'NEW'",comment:"状態"});
+  C("APP","ORDER_ITEMS",1,"ORDER_ID","NUMBER",{prec:"12",scale:"0",nullable:false,pk:true,comment:"受注ID"});
+  C("APP","ORDER_ITEMS",2,"LINE_NO","NUMBER",{prec:"5",scale:"0",nullable:false,pk:true,comment:"行番号"});
+  C("APP","ORDER_ITEMS",3,"PRODUCT_ID","NUMBER",{prec:"10",scale:"0",nullable:false,comment:"商品ID"});
+  C("APP","ORDER_ITEMS",4,"QTY","NUMBER",{prec:"10",scale:"0",nullable:false,def:"1",comment:"数量"});
+  C("APP_HIST","EMPLOYEES_HIST",1,"EMP_ID","NUMBER",{prec:"10",scale:"0",nullable:false,pk:true,comment:"社員ID"});
+  C("APP_HIST","EMPLOYEES_HIST",2,"SNAPSHOT_YM","VARCHAR2",{charLen:"6",nullable:false,pk:true,comment:"スナップショット年月"});
+  C("APP_HIST","EMPLOYEES_HIST",3,"EMP_NAME","VARCHAR2",{charLen:"100",comment:"社員名"});
+  function IX(schema,name,table,uq,cols){d.indexes.push({schema:schema,name:name,table:table,uniqueness:uq,indexType:"NORMAL",
+    columns:cols.map(function(c,i){return {name:c.replace(/ DESC$/,""),position:i+1,desc:/ DESC$/.test(c)};}),
+    status:"VALID",tablespace:"USERS",attrs:{}});O(schema,name,"INDEX","");}
+  IX("APP","PK_DEPARTMENTS","DEPARTMENTS","UNIQUE",["DEPT_ID"]);
+  IX("APP","PK_EMPLOYEES","EMPLOYEES","UNIQUE",["EMP_ID"]);
+  IX("APP","IDX_EMP_DEPT","EMPLOYEES","NONUNIQUE",["DEPT_ID","EMP_NAME"]);
+  IX("APP","UQ_EMP_EMAIL","EMPLOYEES","UNIQUE",["EMAIL"]);
+  IX("APP","IDX_ORDERS_DATE","ORDERS","NONUNIQUE",["ORDER_DATE DESC"]);
+  IX("APP","IDX_ITEMS_PRODUCT","ORDER_ITEMS","NONUNIQUE",["PRODUCT_ID"]);
+  function CON(schema,table,name,type,cols,extra){var x={schema:schema,table:table,name:name,type:type,columns:cols,
+    rSchema:"",rTable:"",rColumns:[],deleteRule:"",status:"ENABLED",searchCondition:"",attrs:{}};
+    if(extra)Object.keys(extra).forEach(function(k){x[k]=extra[k];});d.constraints.push(x);}
+  CON("APP","DEPARTMENTS","PK_DEPARTMENTS","P",["DEPT_ID"]);
+  CON("APP","EMPLOYEES","PK_EMPLOYEES","P",["EMP_ID"]);
+  CON("APP","EMPLOYEES","UQ_EMP_EMAIL","U",["EMAIL"]);
+  CON("APP","EMPLOYEES","FK_EMP_DEPT","R",["DEPT_ID"],{rSchema:"APP",rTable:"DEPARTMENTS",rColumns:["DEPT_ID"],deleteRule:"NO ACTION"});
+  CON("APP","EMPLOYEES","CK_EMP_SALARY","C",["SALARY"],{searchCondition:"SALARY >= 0"});
+  CON("APP","ORDERS","PK_ORDERS","P",["ORDER_ID"]);
+  CON("APP","ORDERS","FK_ORDERS_EMP","R",["EMP_ID"],{rSchema:"APP",rTable:"EMPLOYEES",rColumns:["EMP_ID"],deleteRule:"SET NULL"});
+  CON("APP","ORDER_ITEMS","PK_ORDER_ITEMS","P",["ORDER_ID","LINE_NO"]);
+  CON("APP","ORDER_ITEMS","FK_ITEMS_ORDER","R",["ORDER_ID"],{rSchema:"APP",rTable:"ORDERS",rColumns:["ORDER_ID"],deleteRule:"CASCADE"});
+  CON("APP","ORDER_ITEMS","FK_ITEMS_PRODUCT","R",["PRODUCT_ID"],{rSchema:"APP",rTable:"PRODUCTS",rColumns:["PRODUCT_ID"],deleteRule:"NO ACTION"});
+  O("APP","V_EMP_DEPT","VIEW","社員と部署の一覧",{text:"SELECT e.EMP_ID, e.EMP_NAME, d.DEPT_NAME\nFROM APP.EMPLOYEES e\nLEFT JOIN APP.DEPARTMENTS d ON d.DEPT_ID = e.DEPT_ID"});
+  O("APP","EMP_SEQ","SEQUENCE","社員ID採番",{fields:{minValue:"1",maxValue:"9999999999",incrementBy:"1",cacheSize:"20",cycle:"N"}});
+  O("APP","ORDER_SEQ","SEQUENCE","受注ID採番",{fields:{minValue:"1",maxValue:"999999999999",incrementBy:"1",cacheSize:"100",cycle:"N"}});
+  O("APP","EMP","SYNONYM","社員マスタの別名",{fields:{targetSchema:"APP",targetTable:"EMPLOYEES",dbLink:""}});
+  O("APP","TRG_EMP_BI","TRIGGER","作成日時を自動設定",{source:"BEGIN\n  :NEW.CREATED_AT := SYSTIMESTAMP;\nEND;",
+    fields:{table:"EMPLOYEES",tableSchema:"APP",triggeringEvent:"INSERT",triggerType:"BEFORE EACH ROW"}});
+  O("APP","PKG_EMP","PACKAGE","社員関連パッケージ",{source:"PROCEDURE CALC_SALARY(p_emp_id IN NUMBER);\nFUNCTION GET_DEPT_NAME(p_dept_id IN NUMBER) RETURN VARCHAR2;"});
+  O("APP","CALC_SALARY","PROCEDURE","給与計算",{source:"BEGIN\n  NULL; -- 実処理は現場定義を参照\nEND;"});
+  return d;
+}
+
+/* ===== Browser UI ===== */
+var state={data:null,selected:null,tab:"overview",search:"",
+  fSchema:null,fType:null,fStatus:null,sortKey:"name",sortDir:1,pending:null};
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
+function badge(text,cls){return el("span","badge "+(cls||""),text);}
+function save(){
+  try{localStorage.setItem(LS_KEY,JSON.stringify(state.data));}
+  catch(e){alert("localStorageへの保存に失敗しました（容量不足の可能性）。⚙設定からJSON出力でバックアップしてください。");}
+}
+function load(){
+  try{var raw=localStorage.getItem(LS_KEY);
+    if(raw){var d=JSON.parse(raw);if(d&&d.version===SCHEMA_VERSION)return d;}
+  }catch(e){}
+  return sampleData();
+}
+function download(name,text,mime){
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([text],{type:mime||"text/csv;charset=utf-8"}));
+  a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);
+}
+function copyText(text,btn){
+  function done(){if(btn){var o=btn.textContent;btn.textContent="コピーしました";setTimeout(function(){btn.textContent=o;},1500);}}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done,function(){fallback();});
+  else fallback();
+  function fallback(){var t=document.createElement("textarea");t.value=text;document.body.appendChild(t);t.select();
+    try{document.execCommand("copy");}catch(e){}t.remove();done();}
+}
+function counts(list,keyFn){var m={};list.forEach(function(x){var k=keyFn(x)||"（なし）";m[k]=(m[k]||0)+1;});return m;}
+function renderFilters(){
+  [["schemaFilter",counts(state.data.objects,function(o){return o.schema;}),"fSchema"],
+   ["typeFilter",counts(state.data.objects,function(o){return o.type;}),"fType"],
+   ["statusFilter",counts(state.data.objects,function(o){return o.status;}),"fStatus"]
+  ].forEach(function(cfg){
+    var wrap=document.getElementById(cfg[0]);wrap.textContent="";
+    Object.keys(cfg[1]).sort().forEach(function(k){
+      var label=el("label"),cb=document.createElement("input");cb.type="checkbox";
+      cb.checked=!state[cfg[2]]||state[cfg[2]].has(k);
+      cb.addEventListener("change",function(){
+        if(!state[cfg[2]])state[cfg[2]]=new Set(Object.keys(cfg[1]));
+        if(cb.checked)state[cfg[2]].add(k);else state[cfg[2]].delete(k);
+        renderList();
+      });
+      label.appendChild(cb);label.appendChild(el("span",null,k));
+      label.appendChild(el("span","cnt",String(cfg[1][k])));wrap.appendChild(label);
+    });
+  });
+}
+function columnMatches(){
+  var q=state.search.trim().toLowerCase(),map={};
+  if(!q)return map;
+  state.data.columns.forEach(function(c){
+    if(c.name.toLowerCase().indexOf(q)>=0||(c.comment||"").toLowerCase().indexOf(q)>=0){
+      var k=c.schema+"."+c.table;(map[k]=map[k]||[]).push(c.name);}});
+  return map;
+}
+function filteredObjects(){
+  var q=state.search.trim().toLowerCase(),cm=columnMatches();
+  var list=state.data.objects.filter(function(o){
+    if(state.fSchema&&!state.fSchema.has(o.schema))return false;
+    if(state.fType&&!state.fType.has(o.type))return false;
+    if(state.fStatus&&!state.fStatus.has(o.status||"（なし）"))return false;
+    if(!q)return true;
+    return o.name.toLowerCase().indexOf(q)>=0||o.schema.toLowerCase().indexOf(q)>=0||
+      (o.comment||"").toLowerCase().indexOf(q)>=0||!!cm[o.schema+"."+o.name];
+  });
+  var k=state.sortKey,dir=state.sortDir;
+  list.sort(function(a,b){
+    var va,vb;
+    if(k==="cols"){va=colsOf(state.data,a.schema,a.name).length;vb=colsOf(state.data,b.schema,b.name).length;}
+    else if(k==="idxs"){va=idxOf(state.data,a.schema,a.name).length;vb=idxOf(state.data,b.schema,b.name).length;}
+    else{va=String(a[k]||"");vb=String(b[k]||"");}
+    return (va<vb?-1:va>vb?1:0)*dir;
+  });
+  return {list:list,cm:cm};
+}
+function renderStats(){
+  var d=state.data,schemas=Object.keys(counts(d.objects,function(o){return o.schema;})).length;
+  var tables=d.objects.filter(function(o){return o.type==="TABLE";}).length;
+  document.getElementById("stats").textContent=
+    "スキーマ "+schemas+" / オブジェクト "+d.objects.length+" / テーブル "+tables+
+    " / カラム "+d.columns.length+" / インデックス "+d.indexes.length+" / 制約 "+d.constraints.length;
+  document.getElementById("sampleBanner").style.display=d.sample?"block":"none";
+}
+function renderList(){
+  renderStats();
+  var wrap=document.getElementById("listWrap");wrap.textContent="";
+  var res=filteredObjects();
+  wrap.appendChild(el("p","muted",res.list.length+" 件"));
+  var table=el("table"),thead=el("thead"),tr=el("tr");
+  [["schema","スキーマ"],["name","名前"],["type","種別"],["comment","コメント"],["cols","カラム数"],["idxs","IDX数"],["status","状態"],["lastDdl","最終DDL"]]
+  .forEach(function(h){
+    var th=el("th","sortable",h[1]+(state.sortKey===h[0]?(state.sortDir>0?" ▲":" ▼"):""));
+    th.addEventListener("click",function(){
+      if(state.sortKey===h[0])state.sortDir*=-1;else{state.sortKey=h[0];state.sortDir=1;}
+      renderList();});
+    tr.appendChild(th);});
+  thead.appendChild(tr);table.appendChild(thead);
+  var tbody=el("tbody");
+  res.list.forEach(function(o){
+    var row=el("tr");
+    if(state.selected&&objKey(state.selected)===objKey(o))row.className="sel";
+    row.appendChild(el("td",null,o.schema));
+    var nameTd=el("td",null,o.name);
+    var m=res.cm[o.schema+"."+o.name];
+    if(m&&state.search){nameTd.appendChild(document.createTextNode(" "));nameTd.appendChild(badge("カラム一致: "+m.join(", "),"colmatch"));}
+    row.appendChild(nameTd);
+    var typeTd=el("td");typeTd.appendChild(badge(o.type));row.appendChild(typeTd);
+    row.appendChild(el("td",null,o.comment||""));
+    row.appendChild(el("td",null,o.type==="TABLE"?String(colsOf(state.data,o.schema,o.name).length):""));
+    row.appendChild(el("td",null,o.type==="TABLE"?String(idxOf(state.data,o.schema,o.name).length):""));
+    row.appendChild(el("td",null,o.status||""));
+    row.appendChild(el("td",null,o.lastDdl||""));
+    row.addEventListener("click",function(){state.selected=o;state.tab="overview";renderList();renderDetail();});
+    tbody.appendChild(row);
+  });
+  table.appendChild(tbody);wrap.appendChild(table);
+}
+function jumpTo(schema,name){
+  var o=state.data.objects.filter(function(x){return x.name===name&&(!schema||x.schema===schema);})[0];
+  if(o){state.selected=o;state.tab="overview";renderList();renderDetail();}
+  else alert("対象オブジェクトが見つかりません: "+(schema?schema+".":"")+name);
+}
+function kvTable(pairs){
+  var dl=el("dl","kv");
+  pairs.forEach(function(p){if(p[1]===""||p[1]==null)return;
+    dl.appendChild(el("dt",null,p[0]));dl.appendChild(el("dd",null,String(p[1])));});
+  return dl;
+}
+function simpleTable(headers,rows){
+  var table=el("table"),thead=el("thead"),tr=el("tr");
+  headers.forEach(function(h){tr.appendChild(el("th",null,h));});
+  thead.appendChild(tr);table.appendChild(thead);
+  var tbody=el("tbody");
+  rows.forEach(function(r){var row=el("tr");
+    r.forEach(function(cell){var td=el("td");
+      if(cell&&cell.nodeType)td.appendChild(cell);else td.textContent=cell==null?"":String(cell);
+      row.appendChild(td);});
+    tbody.appendChild(row);});
+  table.appendChild(tbody);return table;
+}
+function frag(){return document.createDocumentFragment();}
+function renderDetail(){
+  var wrap=document.getElementById("detailWrap");wrap.textContent="";
+  var o=state.selected;
+  if(!o){wrap.appendChild(el("p","muted","左の一覧からオブジェクトを選択してください。"));return;}
+  var h=el("h2",null,o.schema+"."+o.name);h.style.margin="0 0 4px";wrap.appendChild(h);
+  var sub=el("div");sub.appendChild(badge(o.type));
+  if(o.status)sub.appendChild(document.createTextNode(" "+o.status));
+  if(o.comment)sub.appendChild(el("div",null,o.comment));
+  wrap.appendChild(sub);
+  var tabs=el("div","tabs");
+  [["overview","概要"],["columns","カラム"],["indexes","インデックス"],["constraints","制約"],["relations","関連"],["ddl","DDL"],["attrs","属性"]]
+  .forEach(function(t){
+    var b=el("button",state.tab===t[0]?"on":"",t[1]);b.type="button";
+    b.addEventListener("click",function(){state.tab=t[0];renderDetail();});
+    tabs.appendChild(b);});
+  wrap.appendChild(tabs);
+  var body=el("div");wrap.appendChild(body);
+  var d=state.data;
+  if(state.tab==="overview"){
+    var pairs=[["スキーマ",o.schema],["名前",o.name],["種別",o.type],["ステータス",o.status],
+      ["コメント",o.comment],["表領域",o.tablespace],["行数",o.numRows],["作成日時",o.created],["最終DDL日時",o.lastDdl]];
+    Object.keys(o.fields||{}).forEach(function(k){pairs.push([k,o.fields[k]]);});
+    body.appendChild(kvTable(pairs));
+    if(o.text){body.appendChild(el("h3",null,"SQL"));body.appendChild(el("pre",null,o.text));}
+    if(o.source){body.appendChild(el("h3",null,"ソース"));body.appendChild(el("pre",null,o.source));}
+  }else if(state.tab==="columns"){
+    var fkCols={};consOf(d,o.schema,o.name).forEach(function(c){if(c.type==="R")c.columns.forEach(function(x){fkCols[x]=c;});});
+    var rows=colsOf(d,o.schema,o.name).map(function(c){
+      var nameCell=frag();nameCell.appendChild(document.createTextNode(c.name+" "));
+      if(c.pk)nameCell.appendChild(badge("PK","pk"));
+      if(fkCols[c.name]){nameCell.appendChild(document.createTextNode(" "));nameCell.appendChild(badge("FK","fk"));}
+      var nullCell=frag();
+      if(c.nullable)nullCell.appendChild(document.createTextNode("可"));else nullCell.appendChild(badge("NOT NULL","nn"));
+      return [c.columnId||"",nameCell,formatType(c),nullCell,c.defaultValue,c.comment];
+    });
+    body.appendChild(rows.length?simpleTable(["No","カラム名","型","NULL","デフォルト","コメント"],rows)
+      :el("p","muted","カラム情報がありません（カラムCSVをインポートしてください）。"));
+  }else if(state.tab==="indexes"){
+    var irows=idxOf(d,o.schema,o.name).map(function(ix){
+      var nameCell=frag();nameCell.appendChild(document.createTextNode(ix.name+" "));
+      if(/UNIQUE/i.test(ix.uniqueness)&&!/NONUNIQUE/i.test(ix.uniqueness))nameCell.appendChild(badge("UNIQUE","uq"));
+      return [nameCell,ix.indexType,ix.columns.map(function(c){return c.position+". "+c.name+(c.desc?" DESC":"");}).join(", "),ix.status,ix.tablespace];
+    });
+    if(o.type==="INDEX"){var self=d.indexes.filter(function(x){return x.schema===o.schema&&x.name===o.name;})[0];
+      if(self)irows=[[self.name,self.indexType,self.columns.map(function(c){return c.position+". "+c.name+(c.desc?" DESC":"");}).join(", "),self.status,self.tablespace]];}
+    body.appendChild(irows.length?simpleTable(["インデックス名","種別","カラム（順序）","状態","表領域"],irows)
+      :el("p","muted","インデックス情報がありません。"));
+  }else if(state.tab==="constraints"){
+    var crows=consOf(d,o.schema,o.name).map(function(c){
+      var typeLabel={P:"PK（主キー）",U:"UK（一意）",R:"FK（外部キー）",C:"CHECK"}[c.type]||c.type;
+      var target=frag();
+      if(c.type==="R"){
+        var a=el("span","link",(c.rSchema?c.rSchema+".":"")+c.rTable+" ("+c.rColumns.join(", ")+")");
+        a.addEventListener("click",function(){jumpTo(c.rSchema,c.rTable);});
+        target.appendChild(a);
+        if(c.deleteRule)target.appendChild(document.createTextNode(" / ON DELETE "+c.deleteRule));
+      }else if(c.searchCondition)target.appendChild(document.createTextNode(c.searchCondition));
+      return [c.name,typeLabel,c.columns.join(", "),target,c.status];
+    });
+    body.appendChild(crows.length?simpleTable(["制約名","種別","カラム","参照先 / 条件","状態"],crows)
+      :el("p","muted","制約情報がありません。"));
+  }else if(state.tab==="relations"){
+    var rel=relations(d,o);
+    function section(title,items,render){
+      body.appendChild(el("h3",null,title));
+      if(!items.length){body.appendChild(el("p","muted","なし"));return;}
+      items.forEach(function(it){var p=el("p");render(p,it);body.appendChild(p);});
+    }
+    section("FK参照先",rel.fkOut,function(p,c){
+      p.appendChild(document.createTextNode(c.name+": "+c.columns.join(", ")+" → "));
+      var a=el("span","link",(c.rSchema?c.rSchema+".":"")+c.rTable);a.addEventListener("click",function(){jumpTo(c.rSchema,c.rTable);});
+      p.appendChild(a);});
+    section("被参照元（この表を参照するFK）",rel.fkIn,function(p,c){
+      var a=el("span","link",c.schema+"."+c.table);a.addEventListener("click",function(){jumpTo(c.schema,c.table);});
+      p.appendChild(a);p.appendChild(document.createTextNode(" の "+c.name+" ("+c.columns.join(", ")+")"));});
+    section("インデックス",rel.indexes,function(p,ix){p.textContent=ix.name+" ("+ix.columns.map(function(c){return c.name;}).join(", ")+")";});
+    section("シノニム",rel.synonyms,function(p,s){
+      var a=el("span","link",s.schema+"."+s.name);a.addEventListener("click",function(){jumpTo(s.schema,s.name);});p.appendChild(a);});
+    section("トリガー",rel.triggers,function(p,t){
+      var a=el("span","link",t.schema+"."+t.name);a.addEventListener("click",function(){jumpTo(t.schema,t.name);});
+      p.appendChild(a);p.appendChild(document.createTextNode(" "+(t.fields.triggeringEvent||"")));});
+    if(rel.target){body.appendChild(el("h3",null,"シノニムの参照先"));
+      var p=el("p"),a=el("span","link",rel.target.schema+"."+rel.target.name);
+      a.addEventListener("click",function(){jumpTo(rel.target.schema,rel.target.name);});
+      p.appendChild(a);body.appendChild(p);}
+    if(o.type==="VIEW")body.appendChild(el("p","muted","ビュー依存関係はSQL本文から自動判定していません（依存CSVを属性として取り込むと属性タブで確認できます）。"));
+  }else if(state.tab==="ddl"){
+    body.appendChild(el("p","warn","簡易生成DDL（実定義と異なる場合があります）"));
+    var ddl=generateDdl(d,o);
+    var btn=el("button",null,"DDLをコピー");btn.type="button";
+    btn.addEventListener("click",function(){copyText(ddl,btn);});
+    body.appendChild(btn);body.appendChild(el("pre",null,ddl));
+  }else if(state.tab==="attrs"){
+    var pairs=[];
+    Object.keys(o.fields||{}).forEach(function(k){pairs.push([k,o.fields[k]]);});
+    Object.keys(o.attrs||{}).forEach(function(k){pairs.push([k,o.attrs[k]]);});
+    colsOf(d,o.schema,o.name).forEach(function(c){
+      Object.keys(c.attrs||{}).forEach(function(k){pairs.push([c.name+" / "+k,c.attrs[k]]);});});
+    body.appendChild(pairs.length?kvTable(pairs):el("p","muted","追加属性はありません。CSVに未知の列があるとここに保持されます。"));
+  }
+}
+function openModal(id){document.getElementById(id).classList.add("open");}
+function closeModal(id){document.getElementById(id).classList.remove("open");}
+var KIND_LABEL={objects:"オブジェクト一覧",tables:"テーブル",columns:"カラム",indexes:"インデックス",
+  constraints:"制約",views:"ビュー",sequences:"シーケンス",synonyms:"シノニム",triggers:"トリガー",
+  procedures:"プロシージャ等",unified:"統合CSV",unknown:"不明"};
+var REQUIRED={columns:["table","column"],indexes:["indexName"],constraints:["constraintName"],
+  tables:["table"],objects:["name"],views:[],sequences:[],synonyms:[],triggers:[],procedures:[],unified:["objectType"]};
+function handleFiles(fileList){
+  var files=Array.prototype.slice.call(fileList);if(!files.length)return;
+  var pending=[];
+  Promise.all(files.map(function(f){
+    return f.arrayBuffer().then(function(buf){
+      var text=decodeBytes(buf),rows=parseCsv(text);
+      if(!rows.length)return {file:f.name,error:"空のファイルです"};
+      var headers=rows[0],kind=detectKind(headers);
+      if(kind==="unknown")return {file:f.name,kind:kind,error:"CSV種別を判定できません（ヘッダを確認してください）: "+headers.join(", ")};
+      var canons=mapHeaders(headers).map(function(m){return m.canon;});
+      var missing=(REQUIRED[kind]||[]).filter(function(r){return canons.indexOf(r)<0;});
+      if(missing.length)return {file:f.name,kind:kind,error:"必須列が不足しています: "+missing.join(", ")};
+      var norm=normalizeRows(kind,headers,rows.slice(1));
+      return {file:f.name,kind:kind,rowCount:rows.length-1,warnings:norm.warnings,data:norm.data};
+    }).catch(function(e){return {file:f.name,error:String(e&&e.message||e)};});
+  })).then(function(results){
+    state.pending=results;
+    var wrap=document.getElementById("previewWrap");wrap.textContent="";
+    var rows=results.map(function(r){
+      if(r.error)return [r.file,KIND_LABEL[r.kind]||"-",el("span","err","エラー: "+r.error)];
+      var d=r.data;
+      var summary="オブジェクト "+d.objects.length+" / カラム "+d.columns.length+" / IDX "+d.indexes.length+" / 制約 "+d.constraints.length+"（"+r.rowCount+"行）";
+      var cell=frag();cell.appendChild(el("span","ok",summary));
+      (r.warnings||[]).forEach(function(w){cell.appendChild(el("div","warn",w));});
+      return [r.file,KIND_LABEL[r.kind]||r.kind,cell];
+    });
+    wrap.appendChild(simpleTable(["ファイル","判定種別","内容"],rows));
+    wrap.appendChild(el("p","muted","エラーのファイルは取り込まれません（既存データは壊れません）。"));
+    openModal("previewModal");
+  });
+}
+function applyImport(){
+  var mode=document.querySelector('input[name="mergeMode"]:checked').value;
+  var combined=emptyData();
+  (state.pending||[]).forEach(function(r){if(r.data)combined=mergeData(combined,r.data,"merge");});
+  state.data=mergeData(state.data,combined,mode);
+  state.fSchema=state.fType=state.fStatus=null;state.selected=null;
+  save();closeModal("previewModal");renderFilters();renderList();renderDetail();
+}
+function templateButtons(wrap){
+  Object.keys(TEMPLATES).forEach(function(k){
+    var b=el("button",null,TEMPLATES[k].label);b.type="button";
+    b.addEventListener("click",function(){download("template_"+k+".csv","\uFEFF"+TEMPLATES[k].csv);});
+    wrap.appendChild(b);});
+}
+function init(){
+  state.data=load();
+  renderFilters();renderList();renderDetail();
+  document.getElementById("searchBox").addEventListener("input",function(e){state.search=e.target.value;renderList();});
+  document.getElementById("settingsBtn").addEventListener("click",function(){openModal("settingsModal");});
+  document.getElementById("helpBtn").addEventListener("click",function(){openModal("helpModal");});
+  var fi=document.getElementById("fileInput");
+  document.getElementById("importBtn").addEventListener("click",function(){fi.click();});
+  fi.addEventListener("change",function(){handleFiles(fi.files);fi.value="";});
+  ["dragenter","dragover"].forEach(function(ev){document.addEventListener(ev,function(e){e.preventDefault();document.body.classList.add("dragging");});});
+  ["dragleave","drop"].forEach(function(ev){document.addEventListener(ev,function(e){e.preventDefault();document.body.classList.remove("dragging");});});
+  document.addEventListener("drop",function(e){if(e.dataTransfer)handleFiles(e.dataTransfer.files);});
+  document.querySelectorAll("[data-close]").forEach(function(b){
+    b.addEventListener("click",function(){closeModal(b.getAttribute("data-close"));});});
+  document.getElementById("applyImportBtn").addEventListener("click",applyImport);
+  templateButtons(document.getElementById("templateRow"));
+  templateButtons(document.getElementById("helpTemplateRow"));
+  var er=document.getElementById("exportRow");
+  [["objects","オブジェクト"],["columns","カラム"],["indexes","インデックス"],["constraints","制約"],["views","ビュー"]]
+  .forEach(function(cfg){
+    var b=el("button",null,cfg[1]+"CSV");b.type="button";
+    b.addEventListener("click",function(){download(cfg[0]+".csv",exportCsv(state.data,cfg[0]));});
+    er.appendChild(b);});
+  document.getElementById("jsonExportBtn").addEventListener("click",function(){
+    download("oracle-objects-backup.json",JSON.stringify(state.data,null,2),"application/json");});
+  var ji=document.getElementById("jsonInput");
+  document.getElementById("jsonImportBtn").addEventListener("click",function(){ji.click();});
+  ji.addEventListener("change",function(){
+    var f=ji.files[0];ji.value="";if(!f)return;
+    f.arrayBuffer().then(__decodeImportText).then(function(t){
+      try{var d=JSON.parse(t);
+        if(!d||!Array.isArray(d.objects))throw new Error("形式が違います");
+        if(!confirm("現在のデータをJSONの内容で置き換えますか？"))return;
+        d.version=SCHEMA_VERSION;d.columns=d.columns||[];d.indexes=d.indexes||[];d.constraints=d.constraints||[];
+        state.data=d;state.selected=null;state.fSchema=state.fType=state.fStatus=null;
+        save();renderFilters();renderList();renderDetail();
+      }catch(e){alert("JSON読込に失敗しました: "+e.message);}
+    });});
+  document.getElementById("sampleBtn").addEventListener("click",function(){
+    if(!confirm("サンプルデータに戻しますか？（現在のデータは消えます）"))return;
+    state.data=sampleData();state.selected=null;state.fSchema=state.fType=state.fStatus=null;
+    save();renderFilters();renderList();renderDetail();});
+  document.getElementById("clearBtn").addEventListener("click",function(){
+    if(!confirm("全データを消去しますか？"))return;
+    state.data=emptyData();state.selected=null;state.fSchema=state.fType=state.fStatus=null;
+    save();renderFilters();renderList();renderDetail();});
+  var hw=document.getElementById("helpSqlWrap");
+  HELP_SQL.forEach(function(q){
+    hw.appendChild(el("h3",null,q.title));
+    var b=el("button",null,"SQLをコピー");b.type="button";
+    b.addEventListener("click",function(){copyText(q.sql,b);});
+    hw.appendChild(b);hw.appendChild(el("pre",null,q.sql));});
+}
+if(typeof document!=="undefined")document.addEventListener("DOMContentLoaded",init);
+var __test={parseCsv:parseCsv,detectKind:detectKind,detectDelimiter:detectDelimiter,decodeBytes:decodeBytes,
+  normalizeRows:normalizeRows,mergeData:mergeData,formatType:formatType,generateDdl:generateDdl,
+  relations:relations,sampleData:sampleData,exportCsv:exportCsv,emptyData:emptyData,colsOf:colsOf,
+  TEMPLATES:TEMPLATES,HELP_SQL:HELP_SQL};
+if(typeof globalThis!=="undefined")globalThis.__test=__test;
+if(typeof module!=="undefined"&&module.exports)module.exports=__test;
+</script>
+</body>
+</html>

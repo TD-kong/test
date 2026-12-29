@@ -1,0 +1,1807 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>機能ID・アセット対応マップ</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Ccircle cx='10' cy='10' r='4' fill='white'/%3E%3Ccircle cx='22' cy='22' r='4' fill='white'/%3E%3Cpath d='M13 13 L19 19' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<script>/* SJIS自動判定(2026-12-28追加): 取込ファイルの文字コードを自動判定する */
+function __decodeImportText(buf){var b=new Uint8Array(buf);if(b.length>=3&&b[0]===0xEF&&b[1]===0xBB&&b[2]===0xBF)return new TextDecoder("utf-8").decode(b.subarray(3));if(b.length>=2&&b[0]===0xFF&&b[1]===0xFE)return new TextDecoder("utf-16le").decode(b.subarray(2));if(b.length>=2&&b[0]===0xFE&&b[1]===0xFF)return new TextDecoder("utf-16be").decode(b.subarray(2));try{return new TextDecoder("utf-8",{fatal:true}).decode(b);}catch(e){return new TextDecoder("shift_jis").decode(b);}}
+</script>
+<script>
+(function(){try{var p=JSON.parse(localStorage.getItem('func-asset-map:ui')||'{}');var t=p.theme||(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}})();
+</script>
+<style>
+:root{
+  --bg:#eef1f4;--panel:#ffffff;--panel2:#f6f8f9;--ink:#17242e;--muted:#5d6d79;--line:#d7e0e6;
+  --accent:#0f766e;--accent-ink:#ffffff;--accent-soft:#e0f2ef;--warn:#b45309;--warn-soft:#fef3c7;
+  --danger:#b42318;--danger-soft:#fee4e2;--ok:#067647;--chip:#e8eef2;--shadow:0 10px 30px rgba(16,42,55,.14);
+  --mono:ui-monospace,"SF Mono",Consolas,"Liberation Mono",monospace;
+  --sans:system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",Meiryo,sans-serif;
+}
+html[data-theme="dark"]{
+  --bg:#0d1419;--panel:#16212a;--panel2:#1b2934;--ink:#e7eef3;--muted:#9db0bd;--line:#2b3d4a;
+  --accent:#2dd4bf;--accent-ink:#06231f;--accent-soft:#123b37;--warn:#fbbf24;--warn-soft:#3a2d10;
+  --danger:#f97066;--danger-soft:#3d1a16;--ok:#32d583;--chip:#223543;--shadow:0 10px 30px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.55;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button,[role="button"],select,summary{min-height:36px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+svg.ic{flex:none;display:inline-block;vertical-align:-3px}
+header.top{position:sticky;top:0;z-index:40;background:var(--panel);border-bottom:1px solid var(--line)}
+.top-in{max-width:1500px;margin:0 auto;padding:8px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo-btn{display:flex;align-items:center;gap:10px;background:none;border:0;padding:4px 6px 4px 2px;min-height:44px;min-width:44px;text-align:left;border-radius:10px;color:var(--ink)}
+.logo-btn:hover{background:var(--panel2)}
+.logo-mark{width:40px;height:40px;border-radius:10px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;flex:none}
+.logo-name{font-weight:700;font-size:16px;letter-spacing:.01em;line-height:1.25}
+.logo-sub{font-size:11px;color:var(--muted);line-height:1.3}
+.search-box{flex:1 1 280px;max-width:560px;display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:0 10px;min-height:40px;color:var(--muted)}
+.search-box input{flex:1;border:0;background:none;outline:none;min-width:60px;color:var(--ink);min-height:38px}
+kbd{font-family:var(--mono);font-size:11px;background:var(--chip);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;color:var(--muted);white-space:nowrap}
+.top-actions{margin-left:auto;display:flex;gap:6px;align-items:center}
+.icon-btn{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;color:var(--ink)}
+.icon-btn:hover{background:var(--panel2);border-color:var(--accent)}
+.stats{display:flex;gap:6px;flex-wrap:wrap}
+.stat{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;color:var(--muted)}
+.stat b{color:var(--ink);font-family:var(--mono)}
+nav.tabs{max-width:1500px;margin:0 auto;padding:12px 16px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tab-btn{border:1px solid var(--line);background:var(--panel);border-radius:10px 10px 0 0;border-bottom:0;padding:9px 16px;font-weight:600;color:var(--muted);display:inline-flex;gap:7px;align-items:center}
+.tab-btn[aria-selected="true"]{background:var(--panel);color:var(--accent);box-shadow:inset 0 -3px 0 var(--accent)}
+.tabs-spacer{flex:1}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:none;padding:7px 12px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:8px 14px;display:inline-flex;gap:7px;align-items:center;font-weight:600}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.danger{background:var(--danger-soft);color:var(--danger);border-color:transparent}
+.btn.small{padding:5px 10px;min-height:34px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+main.wrap{max-width:1500px;margin:0 auto;padding:0 16px 40px}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:0 12px 12px 12px;box-shadow:var(--shadow)}
+.filters{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.filters label{font-size:12px;color:var(--muted);display:inline-flex;gap:5px;align-items:center}
+select,input[type="text"],input[type="search"],textarea{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 9px;min-height:36px}
+textarea{width:100%;resize:vertical}
+.tag-row{padding:0 14px 12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tag-row .lbl{font-size:12px;color:var(--muted);display:inline-flex;gap:5px;align-items:center}
+.chip{border:1px solid var(--line);background:var(--chip);border-radius:999px;padding:4px 11px;font-size:12px;min-height:30px;display:inline-flex;gap:5px;align-items:center}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.chip .n{font-family:var(--mono);opacity:.75;font-size:11px}
+.result-line{padding:8px 14px;color:var(--muted);font-size:12px;border-bottom:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 420px;min-height:520px}
+.grid.no-detail{grid-template-columns:minmax(0,1fr)}
+.list-pane{min-width:0}
+.detail-pane{border-left:1px solid var(--line);background:var(--panel2);padding:16px;min-width:0}
+table.data{width:100%;border-collapse:collapse}
+table.data th{position:sticky;top:0;background:var(--panel2);text-align:left;font-size:11px;letter-spacing:.06em;color:var(--muted);padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:2}
+table.data td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle;max-width:280px}
+table.data tbody tr{cursor:pointer}
+table.data tbody tr:hover{background:var(--panel2)}
+table.data tbody tr.sel{background:var(--accent-soft)}
+.ellipsis{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mono{font-family:var(--mono);font-size:13px}
+.muted{color:var(--muted)} .small{font-size:12px}
+.badge{display:inline-flex;align-items:center;gap:4px;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:700;background:var(--chip);white-space:nowrap}
+.badge.cat-PGM{background:#e0eaff;color:#1849a9}.badge.cat-ORACLE{background:#fee4e2;color:#b42318}
+.badge.cat-IO_FILE{background:#fef0c7;color:#b54708}.badge.cat-CONFIG{background:#e6f4ea;color:#067647}
+.badge.cat-JP1{background:#ece5ff;color:#5925dc}.badge.cat-LOG{background:#e4e7ec;color:#344054}
+html[data-theme="dark"] .badge.cat-PGM{background:#16294d;color:#84adff}html[data-theme="dark"] .badge.cat-ORACLE{background:#3d1a16;color:#f97066}
+html[data-theme="dark"] .badge.cat-IO_FILE{background:#3a2d10;color:#fec84b}html[data-theme="dark"] .badge.cat-CONFIG{background:#123527;color:#32d583}
+html[data-theme="dark"] .badge.cat-JP1{background:#2a1a4d;color:#bdb4fe}html[data-theme="dark"] .badge.cat-LOG{background:#26313b;color:#c3ced7}
+.count-pill{font-family:var(--mono);font-weight:700;background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:2px 9px;font-size:12px}
+.count-pill.zero{background:var(--warn-soft);color:var(--warn)}
+.tag-mini{display:inline-block;background:var(--chip);border-radius:999px;padding:1px 8px;font-size:11px;margin:1px 2px 1px 0}
+.row-actions{display:flex;gap:4px}
+.mini-btn{width:34px;height:34px;border-radius:8px;border:1px solid transparent;background:none;display:grid;place-items:center;color:var(--muted)}
+.mini-btn:hover{background:var(--panel);border-color:var(--line);color:var(--ink)}
+.mini-btn.danger:hover{color:var(--danger)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;padding:14px}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--panel);cursor:pointer;text-align:left;width:100%}
+.card:hover{border-color:var(--accent)}
+.card.sel{border-color:var(--accent);background:var(--accent-soft)}
+.card h3{margin:4px 0 6px;font-size:15px;overflow-wrap:anywhere}
+.empty{padding:56px 24px;text-align:center;color:var(--muted)}
+.empty h2{color:var(--ink);font-size:19px;margin:12px 0 6px}
+.empty .row{display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+.detail-pane h2{font-size:18px;margin:2px 0 4px;overflow-wrap:anywhere}
+.detail-head{display:flex;gap:8px;align-items:flex-start}
+.detail-head .grow{flex:1;min-width:0}
+.kv{display:grid;grid-template-columns:92px 1fr;gap:6px 10px;margin:14px 0;font-size:13px}
+.kv dt{color:var(--muted)} .kv dd{margin:0;overflow-wrap:anywhere;min-width:0}
+.copy-line{display:flex;gap:6px;align-items:center;min-width:0}
+.copy-line .val{flex:1;min-width:0;overflow-wrap:anywhere}
+.sec-title{font-size:13px;font-weight:700;margin:20px 0 8px;display:flex;align-items:center;gap:7px}
+.link-item{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:9px 11px;margin-bottom:8px}
+.link-item .top{display:flex;gap:7px;align-items:center;min-width:0}
+.link-item .name{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.note-row{display:flex;gap:6px;margin-top:7px}
+.note-row input{flex:1;min-width:0;min-height:34px;font-size:13px}
+.add-box{border:1px dashed var(--line);border-radius:12px;padding:12px;margin-top:14px;background:var(--panel)}
+.add-box h3{margin:0 0 9px;font-size:13px}
+.cand-list{max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:9px;margin:8px 0;background:var(--panel2)}
+.cand{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer;min-height:40px}
+.cand:last-child{border-bottom:0}
+.cand input{width:18px;height:18px;flex:none}
+.cand .grow{flex:1;min-width:0}
+.inline-form{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.inline-form input,.inline-form select{flex:1;min-width:110px}
+.more-row{padding:14px;text-align:center}
+.modal-overlay{position:fixed;inset:0;background:rgba(8,20,28,.55);z-index:80;display:grid;place-items:center;padding:16px;overflow:auto}
+.modal{background:var(--panel);color:var(--ink);border-radius:14px;box-shadow:var(--shadow);width:min(640px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:20px}
+.modal.wide{width:min(780px,100%)}
+.modal h2{margin:0 0 4px;font-size:18px;display:flex;gap:9px;align-items:center}
+.modal .sub{color:var(--muted);font-size:13px;margin:0 0 14px}
+.field{margin-bottom:12px}
+.field label{display:block;font-weight:600;font-size:13px;margin-bottom:5px}
+.field input,.field select,.field textarea{width:100%}
+.field .hint{font-size:12px;color:var(--muted);margin-top:4px}
+.field .err{font-size:12px;color:var(--danger);margin-top:4px;font-weight:600}
+.form-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.notice{border-radius:10px;padding:11px 13px;font-size:13px;margin:12px 0;display:flex;gap:9px}
+.notice.warn{background:var(--warn-soft);color:var(--warn)}
+.notice.info{background:var(--accent-soft);color:var(--ink)}
+.notice.danger{background:var(--danger-soft);color:var(--danger)}
+.io-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.io-box{border:1px solid var(--line);border-radius:12px;padding:14px}
+.io-box h3{margin:0 0 6px;font-size:14px}
+.io-box p{margin:0 0 10px;color:var(--muted);font-size:12px}
+.io-box .stack{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.preview{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:12px;background:var(--panel2);font-size:13px}
+.preview table{border-collapse:collapse;width:100%}
+.preview td,.preview th{padding:4px 8px;text-align:left;border-bottom:1px solid var(--line)}
+.radio-row{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px}
+.radio-row label{display:inline-flex;gap:6px;align-items:center;cursor:pointer;min-height:36px}
+.radio-row input{width:18px;height:18px}
+.meter{height:10px;background:var(--chip);border-radius:999px;overflow:hidden;margin:6px 0}
+.meter i{display:block;height:100%;background:var(--accent);border-radius:999px}
+.help-table{border-collapse:collapse;width:100%}
+.help-table td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+#toastWrap{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:100;display:flex;flex-direction:column;gap:8px;align-items:center;width:min(560px,calc(100vw - 24px))}
+.toast{background:#17242e;color:#fff;border-radius:11px;padding:11px 14px;display:flex;gap:12px;align-items:center;box-shadow:var(--shadow);width:100%}
+html[data-theme="dark"] .toast{background:#e7eef3;color:#17242e}
+.toast .msg{flex:1;min-width:0;overflow-wrap:anywhere}
+.toast button{background:none;border:1px solid currentColor;color:inherit;border-radius:8px;padding:5px 12px;font-weight:700;flex:none}
+.banner{max-width:1500px;margin:12px auto 0;padding:0 16px}
+.banner-in{background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-weight:600}
+.hidden{display:none!important}
+a{color:var(--accent)}
+@media (max-width:1080px){.grid{grid-template-columns:minmax(0,1fr) 360px}}
+@media (max-width:860px){
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .detail-pane{border-left:0;border-top:1px solid var(--line)}
+  .logo-sub{display:none}
+  .stats{display:none}
+  table.data thead{display:none}
+  table.data,table.data tbody,table.data tr,table.data td{display:block;width:100%}
+  table.data tbody tr{border-bottom:1px solid var(--line);padding:10px 12px}
+  table.data td{border:0;padding:3px 0;max-width:none}
+  table.data td::before{content:attr(data-label);display:inline-block;min-width:86px;color:var(--muted);font-size:11px;vertical-align:top}
+  table.data td .ellipsis{display:inline-block;max-width:calc(100% - 92px);vertical-align:top}
+  .form-2,.io-grid{grid-template-columns:1fr}
+  .tab-btn{padding:9px 11px;font-size:13px}
+  .search-box{order:3;flex-basis:100%;max-width:none}
+  .top-actions{margin-left:auto}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <button type="button" class="logo-btn" id="logoBtn" aria-label="機能ID一覧（トップ）へ戻る">
+      <span class="logo-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="3.2" fill="currentColor" stroke="none"/><circle cx="18" cy="18" r="3.2" fill="currentColor" stroke="none"/><circle cx="18" cy="6" r="2.4"/><circle cx="6" cy="18" r="2.4"/><path d="M8.3 8.3 15.7 15.7M15.8 7.2 8.2 16.8"/></svg></span>
+      <span><span class="logo-name">機能ID・アセット対応マップ</span><br><span class="logo-sub">正引き・逆引き・タグ管理（完全ローカル）</span></span>
+    </button>
+    <div class="search-box">
+      <svg class="ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+      <input type="search" id="searchInput" placeholder="機能ID・名称・アセット名・タグを横断検索" aria-label="横断検索">
+      <kbd title="検索へフォーカス">/</kbd><kbd>Ctrl+K</kbd>
+    </div>
+    <div class="stats" id="stats" aria-label="件数"></div>
+    <div class="top-actions">
+      <button type="button" class="icon-btn" id="themeBtn" aria-label="ライト／ダーク切替" title="ライト／ダーク切替"></button>
+      <button type="button" class="icon-btn" id="helpBtn" aria-label="ヘルプ" title="ヘルプ（使い方・ショートカット）"></button>
+      <button type="button" class="icon-btn" id="settingsBtn" aria-label="設定（入出力・データ管理）" title="設定：JSON / CSV 入出力・データ管理"></button>
+    </div>
+  </div>
+</header>
+
+<div class="banner hidden" id="syncBanner"><div class="banner-in"><span id="syncMsg"></span><button type="button" class="btn small" id="syncReloadBtn">最新を読み込む</button><button type="button" class="btn small" id="syncDismissBtn">閉じる</button></div></div>
+
+<nav class="tabs" aria-label="メインナビゲーション">
+  <button type="button" class="tab-btn" data-tab="functions" aria-selected="true"></button>
+  <button type="button" class="tab-btn" data-tab="assets" aria-selected="false"></button>
+  <button type="button" class="tab-btn" data-tab="tags" aria-selected="false"></button>
+  <span class="tabs-spacer"></span>
+  <span class="seg" role="group" aria-label="表示モード">
+    <button type="button" id="viewListBtn" aria-pressed="true"></button>
+    <button type="button" id="viewCardBtn" aria-pressed="false"></button>
+  </span>
+  <button type="button" class="btn primary" id="newBtn"></button>
+</nav>
+
+<main class="wrap">
+  <section class="sheet">
+    <div class="filters" id="filterBar"></div>
+    <div class="tag-row" id="tagRow"></div>
+    <div class="result-line" id="resultLine"></div>
+    <div class="grid" id="mainGrid">
+      <div class="list-pane" id="listPane"></div>
+      <aside class="detail-pane" id="detailPane" aria-label="詳細"></aside>
+    </div>
+  </section>
+  <p class="muted small" style="margin:12px 2px 0">データはこのブラウザの localStorage にのみ保存されます。パスワード等の機密情報は入力しないでください。バックアップは右上の設定（歯車）から JSON エクスポートで行えます。</p>
+</main>
+
+<div id="modalRoot"></div>
+<div id="toastWrap" aria-live="polite"></div>
+
+<script>
+'use strict';
+/* ===== 定数 ===== */
+var DATA_KEY='func-asset-map:data:v1';
+var UI_KEY='func-asset-map:ui';
+var CATEGORIES=['PGM','ORACLE','IO_FILE','CONFIG','JP1','LOG'];
+var CAT_LABEL={PGM:'PGM',ORACLE:'Oracle',IO_FILE:'入出力ファイル',CONFIG:'設定ファイル',JP1:'JP1ジョブ',LOG:'ログ'};
+var SUBTYPES={
+  PGM:['COBOL','Java','PL/SQL','シェル','バッチ','オンライン','共通部品','その他'],
+  ORACLE:['TABLE','VIEW','INDEX','SEQUENCE','PROCEDURE','FUNCTION','PACKAGE','TRIGGER','SYNONYM','その他'],
+  IO_FILE:['入力ファイル','出力ファイル','連携ファイル','帳票','CSV','固定長','その他'],
+  CONFIG:['properties','XML','YAML','INI','環境変数','マスタ設定','その他'],
+  JP1:['ジョブネット','ジョブ','ジョブグループ','スケジュール','その他'],
+  LOG:['アプリログ','エラーログ','監査ログ','バッチログ','その他']
+};
+var ENVS=['本番','検証','開発','共通','その他'];
+
+/* ===== 状態 ===== */
+var DB={schemaVersion:1,functions:[],assets:[],links:[]};
+var ui={tab:'functions',view:'list',query:'',selFunc:null,selAsset:null,
+  tagSel:{},tagMode:'AND',domain:'',env:'',cat:'',sub:'',integrity:'',sort:'updatedDesc',
+  limit:200,linkQuery:'',linkChecked:{},bulkCat:'PGM'};
+var dirtyEdit=false;
+var pendingImport=null;
+
+/* ===== DOM ヘルパー（textContent 描画のみ） ===== */
+function $(id){return document.getElementById(id);}
+function el(tag,cls,text){var n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;}
+function clear(n){while(n.firstChild)n.removeChild(n.firstChild);}
+var ICONS={
+  gear:'M12 8.5A3.5 3.5 0 1 0 12 15.5 3.5 3.5 0 0 0 12 8.5Z M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L14.9 3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4L6.4 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6Z',
+  sun:'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
+  moon:'M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5Z',
+  help:'M9.5 9a2.5 2.5 0 1 1 3.4 2.3c-.8.3-.9 1-.9 1.7 M12 17h.01 M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z',
+  plus:'M12 5v14M5 12h14',
+  copy:'M9 9h10v12H9z M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1',
+  pencil:'M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4L16.5 3.5Z',
+  trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6',
+  x:'M6 6l12 12M18 6L6 18',
+  link:'M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7 M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7',
+  unlink:'M9 15l-2.5 2.5a4.2 4.2 0 0 1-6-6L3 9 M15 9l2.5-2.5a4.2 4.2 0 0 1 6 6L21 15 M4 4l16 16',
+  download:'M12 3v12M6.5 10.5 12 16l5.5-5.5M4 20h16',
+  upload:'M12 15V3M6.5 8.5 12 3l5.5 5.5M4 20h16',
+  tag:'M3 12V4a1 1 0 0 1 1-1h8l9 9-8 8-9-9Z M7.5 7.5h.01',
+  list:'M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01',
+  grid:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  check:'m4.5 12.5 5 5 10-11',
+  alert:'M12 3 2.5 20h19L12 3Z M12 10v4M12 17.5h.01',
+  func:'M5 4h14v16H5z M9 8h6M9 12h6M9 16h4',
+  asset:'M12 3 3 8l9 5 9-5-9-5Z M3 13l9 5 9-5',
+  search:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Z m9 2-3.8-3.8'
+};
+function icon(name,size){
+  var s=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  s.setAttribute('width',size||17);s.setAttribute('height',size||17);
+  s.setAttribute('viewBox','0 0 24 24');s.setAttribute('fill','none');
+  s.setAttribute('stroke','currentColor');s.setAttribute('stroke-width','1.9');
+  s.setAttribute('stroke-linecap','round');s.setAttribute('stroke-linejoin','round');
+  s.setAttribute('class','ic');s.setAttribute('aria-hidden','true');
+  var p=document.createElementNS('http://www.w3.org/2000/svg','path');
+  p.setAttribute('d',ICONS[name]||'');s.appendChild(p);return s;
+}
+function btn(cls,label,iconName,onClick){
+  var b=el('button',cls);b.type='button';
+  if(iconName)b.appendChild(icon(iconName,16));
+  if(label)b.appendChild(document.createTextNode(label));
+  if(onClick)b.addEventListener('click',onClick);
+  return b;
+}
+function miniBtn(iconName,title,onClick,danger){
+  var b=btn('mini-btn'+(danger?' danger':''),'',iconName,function(ev){ev.stopPropagation();onClick(ev);});
+  b.title=title;b.setAttribute('aria-label',title);return b;
+}
+/* ===== ユーティリティ ===== */
+function uid(){return 'id-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9);}
+function nowISO(){return new Date().toISOString();}
+function clone(o){return JSON.parse(JSON.stringify(o));}
+function fmtDate(iso){if(!iso)return '—';var d=new Date(iso);if(isNaN(d))return String(iso);
+  function p(n){return (n<10?'0':'')+n;}
+  return d.getFullYear()+'/'+p(d.getMonth()+1)+'/'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());}
+function stamp(){var d=new Date();function p(n){return (n<10?'0':'')+n;}
+  return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds());}
+function normTags(v){
+  var arr=Array.isArray(v)?v:String(v||'').split(/[,、;；\n]/);
+  var out=[],seen={};
+  arr.forEach(function(t){t=String(t).trim();if(t&&!seen[t]){seen[t]=1;out.push(t);}});
+  return out;
+}
+function findFunc(id){for(var i=0;i<DB.functions.length;i++)if(DB.functions[i].id===id)return DB.functions[i];return null;}
+function findAsset(id){for(var i=0;i<DB.assets.length;i++)if(DB.assets[i].id===id)return DB.assets[i];return null;}
+function funcLinks(fid){return DB.links.filter(function(l){return l.functionId===fid;});}
+function assetLinks(aid){return DB.links.filter(function(l){return l.assetId===aid;});}
+function allTags(){
+  var m={};
+  DB.functions.forEach(function(f){(f.tags||[]).forEach(function(t){m[t]=m[t]||{tag:t,func:0,asset:0};m[t].func++;});});
+  DB.assets.forEach(function(a){(a.tags||[]).forEach(function(t){m[t]=m[t]||{tag:t,func:0,asset:0};m[t].asset++;});});
+  return Object.keys(m).map(function(k){return m[k];}).sort(function(a,b){return (b.func+b.asset)-(a.func+a.asset)||a.tag.localeCompare(b.tag,'ja');});
+}
+function validUrlToken(tok){
+  if(!/^(https?|javascript|data|vbscript|file):/i.test(tok))return true;
+  if(!/^https?:\/\//i.test(tok))return false;
+  try{var u=new URL(tok);return u.protocol==='http:'||u.protocol==='https:';}catch(e){return false;}
+}
+function urlError(text){
+  var toks=String(text||'').split(/\s+/);
+  for(var i=0;i<toks.length;i++){if(toks[i]&&!validUrlToken(toks[i]))return 'URL は http: / https: のみ許可されます: '+toks[i];}
+  return '';
+}
+function renderRichText(parent,text){
+  /* http/https URL のみリンク化し、それ以外はテキストとして描画 */
+  var parts=String(text||'').split(/(https?:\/\/[^\s<>"']+)/g);
+  parts.forEach(function(part){
+    if(/^https?:\/\//.test(part)&&validUrlToken(part)){
+      var a=el('a','',part);a.href=part;a.target='_blank';a.rel='noopener noreferrer';parent.appendChild(a);
+    }else if(part){parent.appendChild(document.createTextNode(part));}
+  });
+}
+function copyText(text,label){
+  function done(){toast((label||'コピー')+'しました: '+text);}
+  function fallback(){
+    var ta=el('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+    document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');done();}catch(e){toast('コピーできませんでした。手動で選択してください。');}
+    document.body.removeChild(ta);
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done,fallback);
+  }else fallback();
+}
+
+/* ===== トースト（Undo 付き） ===== */
+function toast(msg,undoSnapshot){
+  var wrap=$('toastWrap');clear(wrap);
+  var t=el('div','toast');t.appendChild(el('span','msg',msg));
+  var timer=setTimeout(function(){if(t.parentNode)t.parentNode.removeChild(t);},undoSnapshot?9000:4200);
+  if(undoSnapshot){
+    var u=btn('','元に戻す','',function(){
+      clearTimeout(timer);DB=undoSnapshot;saveDB();renderAll();toast('元に戻しました。');
+    });
+    t.appendChild(u);
+  }
+  var x=btn('','閉じる','',function(){clearTimeout(timer);if(t.parentNode)t.parentNode.removeChild(t);});
+  t.appendChild(x);wrap.appendChild(t);
+}
+
+/* ===== 保存・読込 ===== */
+function saveDB(){
+  try{
+    localStorage.setItem(DATA_KEY,JSON.stringify(DB));
+    return true;
+  }catch(e){
+    var quota=(e&&(e.name==='QuotaExceededError'||e.code===22||e.code===1014));
+    showQuotaError(quota?e:null);
+    return false;
+  }
+}
+function showQuotaError(e){
+  openModal('保存できませんでした',function(body,close){
+    var n=el('div','notice danger');n.appendChild(icon('alert',18));
+    n.appendChild(el('span','',e?'localStorage の容量上限（QuotaExceededError）に達したため保存できませんでした。変更はこの画面上には残っていますが、再読み込みすると失われます。':'保存中にエラーが発生しました。'));
+    body.appendChild(n);
+    body.appendChild(el('p','','まず JSON エクスポートで現在のデータを退避し、不要なデータを削除するか、別のブラウザ／プロファイルへ移行してください。'));
+    var acts=el('div','modal-actions');
+    acts.appendChild(btn('btn','閉じる','',close));
+    acts.appendChild(btn('btn primary','JSONを退避エクスポート','download',function(){exportJSON();}));
+    body.appendChild(acts);
+  });
+}
+function validateDBShape(obj){
+  if(!obj||typeof obj!=='object')return 'JSON の形式が正しくありません。';
+  if(obj.schemaVersion!==1)return 'schemaVersion が 1 ではありません（対応していない形式です）。';
+  if(!Array.isArray(obj.functions)||!Array.isArray(obj.assets)||!Array.isArray(obj.links))
+    return 'functions / assets / links の配列が必要です。';
+  return '';
+}
+function loadDB(){
+  try{
+    var raw=localStorage.getItem(DATA_KEY);
+    if(!raw)return;
+    var obj=JSON.parse(raw);
+    if(validateDBShape(obj)){toast('保存データの形式が不正なため、空の状態で開始しました。設定から JSON を取り込んで復旧できます。');return;}
+    DB=sanitizeDB(obj).data;
+  }catch(e){toast('保存データを読み込めませんでした。空の状態で開始します。');}
+}
+function sanitizeDB(obj){
+  var errors=[],funcs=[],assets=[],links=[],fids={},aids={},pairs={};
+  (obj.functions||[]).forEach(function(f,i){
+    if(!f||!f.id||!f.funcId||!f.name){errors.push('機能ID '+(i+1)+' 件目: id / funcId / name が不足');return;}
+    if(fids[f.id]){errors.push('機能ID id 重複: '+f.id);return;}
+    fids[f.id]=1;
+    funcs.push({id:String(f.id),funcId:String(f.funcId),name:String(f.name),domain:String(f.domain||''),
+      env:String(f.env||''),description:String(f.description||''),tags:normTags(f.tags),updatedAt:String(f.updatedAt||nowISO())});
+  });
+  (obj.assets||[]).forEach(function(a,i){
+    if(!a||!a.id||!a.name||CATEGORIES.indexOf(a.category)<0){errors.push('アセット '+(i+1)+' 件目: id / name / category が不正');return;}
+    if(aids[a.id]){errors.push('アセット id 重複: '+a.id);return;}
+    aids[a.id]=1;
+    assets.push({id:String(a.id),category:a.category,subType:String(a.subType||''),name:String(a.name),
+      description:String(a.description||''),tags:normTags(a.tags),updatedAt:String(a.updatedAt||nowISO())});
+  });
+  (obj.links||[]).forEach(function(l,i){
+    if(!l||!l.functionId||!l.assetId){errors.push('リンク '+(i+1)+' 件目: functionId / assetId が不足');return;}
+    var key=l.functionId+'\u0000'+l.assetId;
+    if(pairs[key]){errors.push('リンク重複: '+l.functionId+' × '+l.assetId);return;}
+    pairs[key]=1;
+    links.push({id:String(l.id||uid()),functionId:String(l.functionId),assetId:String(l.assetId),note:String(l.note||'')});
+  });
+  return {data:{schemaVersion:1,functions:funcs,assets:assets,links:links},errors:errors};
+}
+function loadPrefs(){
+  try{
+    var p=JSON.parse(localStorage.getItem(UI_KEY)||'{}');
+    if(p.view==='card'||p.view==='list')ui.view=p.view;
+    if(p.theme)document.documentElement.dataset.theme=p.theme;
+  }catch(e){}
+}
+function savePrefs(){
+  try{
+    var p={};
+    try{p=JSON.parse(localStorage.getItem(UI_KEY)||'{}');}catch(e){}
+    p.view=ui.view;p.theme=document.documentElement.dataset.theme;
+    localStorage.setItem(UI_KEY,JSON.stringify(p));
+  }catch(e){/* 表示設定の保存失敗は致命的ではない */}
+}
+function mutate(msg,fn,undoable){
+  var before=undoable===false?null:clone(DB);
+  fn();
+  saveDB();renderAll();
+  if(msg)toast(msg,before);
+}
+
+/* ===== サンプルデータ ===== */
+function sampleDB(){
+  var t=nowISO();
+  function F(id,funcId,name,domain,env,desc,tags){return{id:id,funcId:funcId,name:name,domain:domain,env:env,description:desc,tags:tags,updatedAt:t};}
+  function A(id,cat,sub,name,desc,tags){return{id:id,category:cat,subType:sub,name:name,description:desc,tags:tags,updatedAt:t};}
+  var functions=[
+    F('s-f1','F-ORD-001','受注登録','受注','本番','受注ヘッダ・明細を登録し、在庫引当を起動する。',['基幹','オンライン']),
+    F('s-f2','F-ORD-002','受注取消・返品','受注','本番','受注取消と返品伝票の作成。',['基幹']),
+    F('s-f3','F-INV-010','在庫照会','在庫','共通','倉庫別・ロット別の在庫数量を照会する。',['オンライン','照会']),
+    F('s-f4','F-BIL-020','請求書発行バッチ','請求','本番','月次で請求書PDFと請求データを生成する。',['バッチ','月次']),
+    F('s-f5','F-CUS-005','顧客マスタ連携','顧客','本番','CRMから顧客マスタを取り込む。',['連携','バッチ']),
+    F('s-f6','F-SHP-030','出荷指示','出荷','本番','WMSへ出荷指示ファイルを送信する。',['連携']),
+    F('s-f7','F-RPT-040','売上日報','帳票','検証','日次売上を集計し日報を出力する。',['帳票','日次']),
+    F('s-f8','F-ADM-099','権限管理','共通','共通','ロールと画面権限を管理する。',[])
+  ];
+  var assets=[
+    A('s-a1','PGM','Java','OrderRegisterAction','受注登録画面のアクション。',['オンライン']),
+    A('s-a2','PGM','COBOL','ORDCANCEL','受注取消バッチプログラム。',['バッチ']),
+    A('s-a3','PGM','PL/SQL','PKG_STOCK_ALLOC','在庫引当パッケージ。',['基幹']),
+    A('s-a4','PGM','シェル','run_billing.sh','請求バッチ起動シェル。',['バッチ','月次']),
+    A('s-a5','ORACLE','TABLE','T_ORDER_H','受注ヘッダテーブル。',['基幹']),
+    A('s-a6','ORACLE','TABLE','T_ORDER_D','受注明細テーブル。',['基幹']),
+    A('s-a7','ORACLE','TABLE','T_STOCK','在庫テーブル。',[]),
+    A('s-a8','ORACLE','VIEW','V_SALES_DAILY','売上日次集計ビュー。',['帳票']),
+    A('s-a9','ORACLE','SEQUENCE','SEQ_ORDER_NO','受注番号採番シーケンス。',[]),
+    A('s-a10','IO_FILE','連携ファイル','customer_in_YYYYMMDD.csv','CRM連携の顧客入力ファイル。',['連携']),
+    A('s-a11','IO_FILE','出力ファイル','ship_order_YYYYMMDDHHMM.dat','WMS向け出荷指示ファイル（固定長）。',['連携']),
+    A('s-a12','IO_FILE','帳票','invoice_YYYYMM.pdf','請求書PDF。',['月次','帳票']),
+    A('s-a13','CONFIG','properties','order.properties','受注業務の設定値。',[]),
+    A('s-a14','CONFIG','XML','billing-config.xml','請求締め日・税率設定。',['月次']),
+    A('s-a15','JP1','ジョブネット','JN_BILLING_MONTHLY','月次請求ジョブネット。',['バッチ','月次']),
+    A('s-a16','JP1','ジョブ','JOB_CUST_IMPORT','顧客マスタ取込ジョブ。',['連携','バッチ']),
+    A('s-a17','LOG','アプリログ','/var/log/app/order.log','受注アプリのログ。',['オンライン']),
+    A('s-a18','LOG','エラーログ','/var/log/batch/billing_err.log','請求バッチのエラーログ。',['バッチ'])
+  ];
+  function L(id,f,a,note){return{id:id,functionId:f,assetId:a,note:note||''};}
+  var links=[
+    L('s-l1','s-f1','s-a1'),L('s-l2','s-f1','s-a3','引当はこのパッケージ'),L('s-l3','s-f1','s-a5'),
+    L('s-l4','s-f1','s-a6'),L('s-l5','s-f1','s-a9'),L('s-l6','s-f1','s-a13'),L('s-l7','s-f1','s-a17'),
+    L('s-l8','s-f2','s-a2'),L('s-l9','s-f2','s-a5'),L('s-l10','s-f2','s-a6'),
+    L('s-l11','s-f3','s-a7'),L('s-l12','s-f3','s-a3','引当済数量の算出で参照'),
+    L('s-l13','s-f4','s-a4'),L('s-l14','s-f4','s-a12'),L('s-l15','s-f4','s-a14'),
+    L('s-l16','s-f4','s-a15'),L('s-l17','s-f4','s-a18'),L('s-l18','s-f4','s-a5'),
+    L('s-l19','s-f5','s-a10'),L('s-l20','s-f5','s-a16'),
+    L('s-l21','s-f6','s-a11'),L('s-l22','s-f6','s-a5'),
+    L('s-l23','s-f7','s-a8'),L('s-l24','s-f7','s-a6')
+  ];
+  return {schemaVersion:1,functions:functions,assets:assets,links:links};
+}
+/* ===== 検索・フィルタ・ソート ===== */
+function queryTokens(){return ui.query.trim().toLowerCase().split(/\s+/).filter(Boolean);}
+function matchQuery(hay){
+  var toks=queryTokens();if(!toks.length)return true;
+  var s=hay.toLowerCase();
+  return toks.every(function(t){return s.indexOf(t)>=0;});
+}
+function matchTags(tags){
+  var sel=Object.keys(ui.tagSel).filter(function(t){return ui.tagSel[t];});
+  if(!sel.length)return true;
+  tags=tags||[];
+  if(ui.tagMode==='OR')return sel.some(function(t){return tags.indexOf(t)>=0;});
+  return sel.every(function(t){return tags.indexOf(t)>=0;});
+}
+function funcHay(f){
+  var linked=funcLinks(f.id).map(function(l){var a=findAsset(l.assetId);return a?a.name+' '+a.category+' '+a.subType:'';}).join(' ');
+  return [f.funcId,f.name,f.domain,f.env,f.description,(f.tags||[]).join(' '),linked].join(' ');
+}
+function assetHay(a){
+  var linked=assetLinks(a.id).map(function(l){var f=findFunc(l.functionId);return f?f.funcId+' '+f.name:'';}).join(' ');
+  return [a.name,a.category,CAT_LABEL[a.category],a.subType,a.description,(a.tags||[]).join(' '),linked].join(' ');
+}
+function sortItems(items,countFn,nameFn){
+  var arr=items.slice();
+  arr.sort(function(x,y){
+    if(ui.sort==='nameAsc')return nameFn(x).localeCompare(nameFn(y),'ja',{numeric:true});
+    if(ui.sort==='linkDesc')return countFn(y)-countFn(x)||nameFn(x).localeCompare(nameFn(y),'ja',{numeric:true});
+    if(ui.sort==='linkAsc')return countFn(x)-countFn(y)||nameFn(x).localeCompare(nameFn(y),'ja',{numeric:true});
+    return String(y.updatedAt||'').localeCompare(String(x.updatedAt||''))||nameFn(x).localeCompare(nameFn(y),'ja',{numeric:true});
+  });
+  return arr;
+}
+function filteredFunctions(){
+  var items=DB.functions.filter(function(f){
+    if(ui.domain&&f.domain!==ui.domain)return false;
+    if(ui.env&&f.env!==ui.env)return false;
+    if(ui.integrity==='unlinkedFunc'&&funcLinks(f.id).length>0)return false;
+    return matchTags(f.tags)&&matchQuery(funcHay(f));
+  });
+  return sortItems(items,function(f){return funcLinks(f.id).length;},function(f){return f.funcId+' '+f.name;});
+}
+function filteredAssets(){
+  var items=DB.assets.filter(function(a){
+    if(ui.cat&&a.category!==ui.cat)return false;
+    if(ui.sub&&a.subType!==ui.sub)return false;
+    if(ui.integrity==='orphanAsset'&&assetLinks(a.id).length>0)return false;
+    return matchTags(a.tags)&&matchQuery(assetHay(a));
+  });
+  return sortItems(items,function(a){return assetLinks(a.id).length;},function(a){return a.name;});
+}
+function catBreakdown(fid){
+  var m={};
+  funcLinks(fid).forEach(function(l){var a=findAsset(l.assetId);if(a)m[a.category]=(m[a.category]||0)+1;});
+  return CATEGORIES.filter(function(c){return m[c];}).map(function(c){return CAT_LABEL[c]+' '+m[c];}).join(' / ');
+}
+
+/* ===== 描画：ヘッダー・タブ・フィルタ ===== */
+function renderChrome(){
+  var stats=$('stats');clear(stats);
+  [['機能ID',DB.functions.length],['アセット',DB.assets.length],['リンク',DB.links.length]].forEach(function(pair){
+    var s=el('span','stat');s.appendChild(document.createTextNode(pair[0]+' '));
+    s.appendChild(el('b','',String(pair[1])));stats.appendChild(s);
+  });
+  var themeBtn=$('themeBtn');clear(themeBtn);
+  themeBtn.appendChild(icon(document.documentElement.dataset.theme==='dark'?'sun':'moon',19));
+  var helpBtn=$('helpBtn');clear(helpBtn);helpBtn.appendChild(icon('help',19));
+  var setBtn=$('settingsBtn');clear(setBtn);setBtn.appendChild(icon('gear',19));
+
+  var tabDefs=[['functions','機能ID一覧（正引き）','func'],['assets','アセット逆引き','asset'],['tags','タグ管理','tag']];
+  document.querySelectorAll('.tab-btn').forEach(function(b){
+    var def=tabDefs.filter(function(d){return d[0]===b.dataset.tab;})[0];
+    clear(b);b.appendChild(icon(def[2],16));b.appendChild(document.createTextNode(def[1]));
+    b.setAttribute('aria-selected',ui.tab===def[0]?'true':'false');
+  });
+  var vl=$('viewListBtn'),vc=$('viewCardBtn');
+  clear(vl);vl.appendChild(icon('list',15));vl.appendChild(document.createTextNode('リスト'));
+  clear(vc);vc.appendChild(icon('grid',15));vc.appendChild(document.createTextNode('カード'));
+  vl.setAttribute('aria-pressed',ui.view==='list'?'true':'false');
+  vc.setAttribute('aria-pressed',ui.view==='card'?'true':'false');
+  var nb=$('newBtn');clear(nb);nb.appendChild(icon('plus',16));
+  nb.appendChild(document.createTextNode(ui.tab==='assets'?'アセット追加':ui.tab==='tags'?'タグについて':'機能ID追加'));
+  renderFilters();renderTagRow();
+}
+function selectEl(labelText,value,options,onChange){
+  var wrap=el('label','',labelText+' ');
+  var s=el('select');
+  options.forEach(function(o){
+    var op=el('option','',o.label);op.value=o.value;if(o.value===value)op.selected=true;s.appendChild(op);
+  });
+  s.addEventListener('change',function(){onChange(s.value);});
+  wrap.appendChild(s);return wrap;
+}
+function uniqVals(arr){var seen={},out=[];arr.forEach(function(v){if(v&&!seen[v]){seen[v]=1;out.push(v);}});return out.sort(function(a,b){return a.localeCompare(b,'ja');});}
+function renderFilters(){
+  var bar=$('filterBar');clear(bar);
+  function resetLimit(){ui.limit=200;}
+  if(ui.tab==='functions'){
+    var domains=uniqVals(DB.functions.map(function(f){return f.domain;}));
+    bar.appendChild(selectEl('業務領域',ui.domain,[{value:'',label:'すべて'}].concat(domains.map(function(d){return{value:d,label:d};})),
+      function(v){ui.domain=v;resetLimit();renderAll();}));
+    bar.appendChild(selectEl('環境',ui.env,[{value:'',label:'すべて'}].concat(ENVS.map(function(e){return{value:e,label:e};})),
+      function(v){ui.env=v;resetLimit();renderAll();}));
+    bar.appendChild(selectEl('整合性',ui.integrity,
+      [{value:'',label:'すべて'},{value:'unlinkedFunc',label:'紐づけ0件の機能ID'}],
+      function(v){ui.integrity=v;resetLimit();renderAll();}));
+  }else if(ui.tab==='assets'){
+    bar.appendChild(selectEl('カテゴリ',ui.cat,[{value:'',label:'すべて'}].concat(CATEGORIES.map(function(c){return{value:c,label:CAT_LABEL[c]+' ('+c+')'};})),
+      function(v){ui.cat=v;ui.sub='';resetLimit();renderAll();}));
+    var subs=uniqVals(DB.assets.filter(function(a){return !ui.cat||a.category===ui.cat;}).map(function(a){return a.subType;}));
+    bar.appendChild(selectEl('サブ種別',ui.sub,[{value:'',label:'すべて'}].concat(subs.map(function(s){return{value:s,label:s};})),
+      function(v){ui.sub=v;resetLimit();renderAll();}));
+    bar.appendChild(selectEl('整合性',ui.integrity,
+      [{value:'',label:'すべて'},{value:'orphanAsset',label:'孤立アセット（紐づけ0件）'}],
+      function(v){ui.integrity=v;resetLimit();renderAll();}));
+  }else{
+    bar.appendChild(el('span','muted small','タグは機能ID・アセット双方に付けられます。名称変更・削除は両方に反映されます。'));
+  }
+  if(ui.tab!=='tags'){
+    bar.appendChild(selectEl('並び順',ui.sort,[
+      {value:'updatedDesc',label:'更新日（新しい順）'},{value:'nameAsc',label:'名称（昇順）'},
+      {value:'linkDesc',label:'紐づけ数（多い順）'},{value:'linkAsc',label:'紐づけ数（少ない順）'}],
+      function(v){ui.sort=v;renderAll();}));
+  }
+  var hasFilter=ui.query||ui.domain||ui.env||ui.cat||ui.sub||ui.integrity||Object.keys(ui.tagSel).some(function(t){return ui.tagSel[t];});
+  if(hasFilter)bar.appendChild(btn('btn small','絞り込みを解除','x',clearFilters));
+}
+function clearFilters(){
+  ui.query='';$('searchInput').value='';ui.domain='';ui.env='';ui.cat='';ui.sub='';
+  ui.integrity='';ui.tagSel={};ui.limit=200;renderAll();
+}
+function renderTagRow(){
+  var row=$('tagRow');clear(row);
+  if(ui.tab==='tags'){row.classList.add('hidden');return;}
+  row.classList.remove('hidden');
+  var tags=allTags();
+  var lbl=el('span','lbl');lbl.appendChild(icon('tag',14));lbl.appendChild(document.createTextNode('タグ'));
+  row.appendChild(lbl);
+  if(!tags.length){row.appendChild(el('span','muted small','（タグはまだありません。編集画面で追加できます）'));return;}
+  tags.forEach(function(t){
+    var c=el('button','chip');c.type='button';
+    c.setAttribute('aria-pressed',ui.tagSel[t.tag]?'true':'false');
+    c.appendChild(document.createTextNode(t.tag));
+    c.appendChild(el('span','n',String(ui.tab==='functions'?t.func:t.asset)));
+    c.addEventListener('click',function(){ui.tagSel[t.tag]=!ui.tagSel[t.tag];ui.limit=200;renderAll();});
+    row.appendChild(c);
+  });
+  var mode=btn('btn small','条件: '+ui.tagMode,'',function(){
+    ui.tagMode=ui.tagMode==='AND'?'OR':'AND';renderAll();
+  });
+  mode.title='タグ複数選択時の条件（AND=すべて含む / OR=いずれか含む）';
+  row.appendChild(mode);
+}
+
+/* ===== 描画：一覧 ===== */
+function tagMinis(tags){
+  var span=el('span');
+  (tags||[]).forEach(function(t){span.appendChild(el('span','tag-mini',t));});
+  if(!(tags||[]).length)span.appendChild(el('span','muted small','—'));
+  return span;
+}
+function ellipsisCell(text,cls){
+  var s=el('span','ellipsis '+(cls||''),text||'—');s.title=text||'';return s;
+}
+function renderAll(){
+  renderChrome();
+  var grid=$('mainGrid'),list=$('listPane'),detail=$('detailPane'),line=$('resultLine');
+  clear(list);clear(detail);clear(line);
+  if(ui.tab==='tags'){
+    grid.classList.add('no-detail');detail.classList.add('hidden');
+    renderTags(list,line);return;
+  }
+  grid.classList.remove('no-detail');detail.classList.remove('hidden');
+  if(DB.functions.length===0&&DB.assets.length===0){renderEmpty(list,line);renderDetailEmpty(detail);return;}
+  if(ui.tab==='functions')renderFuncList(list,line);else renderAssetList(list,line);
+  renderDetail(detail);
+}
+function renderEmpty(list,line){
+  line.appendChild(el('span','','データはまだありません'));
+  var e=el('div','empty');
+  e.appendChild(icon('link',40));
+  e.appendChild(el('h2','','機能IDとアセットの対応を、ここに集約しましょう'));
+  e.appendChild(el('p','','機能ID（例: F-ORD-001）と、PGM・Oracleオブジェクト・入出力ファイル・設定ファイル・JP1ジョブ・ログを多対多で紐づけ、正引き・逆引きできます。まずはサンプルで動きを確認するか、機能IDを1件登録してください。'));
+  var row=el('div','row');
+  row.appendChild(btn('btn primary','サンプルデータを読み込む','download',loadSample));
+  row.appendChild(btn('btn','機能IDを登録する','plus',function(){openFuncEditor(null);}));
+  row.appendChild(btn('btn','アセットを登録する','plus',function(){openAssetEditor(null);}));
+  e.appendChild(row);list.appendChild(e);
+}
+function loadSample(){
+  if(DB.functions.length||DB.assets.length){
+    confirmModal('サンプルを読み込みますか？','現在のデータをサンプルデータで置き換えます（直後に「元に戻す」で戻せます）。',function(){
+      mutate('サンプルデータを読み込みました。',function(){DB=sampleDB();ui.selFunc=DB.functions[0].id;});
+    });
+  }else{
+    mutate('サンプルデータを読み込みました。',function(){DB=sampleDB();ui.selFunc=DB.functions[0].id;});
+  }
+}
+function moreButton(list,total,shown){
+  if(total<=shown)return;
+  var row=el('div','more-row');
+  row.appendChild(btn('btn','さらに表示（残り '+(total-shown)+' 件）','',function(){ui.limit+=200;renderAll();}));
+  list.appendChild(row);
+}
+function renderFuncList(list,line){
+  var items=filteredFunctions();
+  line.appendChild(el('span','','機能ID '+items.length+' 件 / 全 '+DB.functions.length+' 件'));
+  var unlinked=DB.functions.filter(function(f){return funcLinks(f.id).length===0;}).length;
+  if(unlinked)line.appendChild(el('span','','紐づけ0件: '+unlinked+' 件'));
+  if(!items.length){list.appendChild(el('div','empty','条件に合う機能IDがありません。絞り込みを解除するか、新規登録してください。'));return;}
+  var shown=items.slice(0,ui.limit);
+  if(ui.view==='card'){
+    var cards=el('div','cards');
+    shown.forEach(function(f){
+      var c=el('button','card'+(ui.selFunc===f.id?' sel':''));c.type='button';c.dataset.id=f.id;c.dataset.kind='func';
+      c.appendChild(el('span','mono muted',f.funcId));
+      c.appendChild(el('h3','',f.name));
+      c.appendChild(el('div','small muted',[f.domain,f.env].filter(Boolean).join(' / ')||'—'));
+      var p=el('p','small');var n=funcLinks(f.id).length;
+      p.appendChild(el('span','count-pill'+(n?'':' zero'),'紐づけ '+n));
+      p.appendChild(document.createTextNode(' '+(catBreakdown(f.id)||'')));c.appendChild(p);
+      c.appendChild(tagMinis(f.tags));
+      c.addEventListener('click',function(){selectFunc(f.id);});
+      cards.appendChild(c);
+    });
+    list.appendChild(cards);
+  }else{
+    var table=el('table','data');
+    var thead=el('thead'),hr=el('tr');
+    ['機能ID','名称','業務領域','環境','紐づけ','内訳','タグ','更新日',''].forEach(function(h){hr.appendChild(el('th','',h));});
+    thead.appendChild(hr);table.appendChild(thead);
+    var tbody=el('tbody');
+    shown.forEach(function(f){
+      var tr=el('tr',ui.selFunc===f.id?'sel':'');tr.tabIndex=0;tr.dataset.id=f.id;tr.dataset.kind='func';
+      tr.setAttribute('aria-label',f.funcId+' '+f.name);
+      function td(label,node){var c=el('td');c.dataset.label=label;c.appendChild(node);tr.appendChild(c);}
+      td('機能ID',ellipsisCell(f.funcId,'mono'));
+      td('名称',ellipsisCell(f.name));
+      td('業務領域',ellipsisCell(f.domain));
+      td('環境',ellipsisCell(f.env));
+      var n=funcLinks(f.id).length;
+      td('紐づけ',el('span','count-pill'+(n?'':' zero'),String(n)));
+      td('内訳',ellipsisCell(catBreakdown(f.id)));
+      td('タグ',tagMinis(f.tags));
+      td('更新日',ellipsisCell(fmtDate(f.updatedAt),'small muted'));
+      var acts=el('span','row-actions');
+      acts.appendChild(miniBtn('copy','機能IDをコピー',function(){copyText(f.funcId,'機能IDをコピー');}));
+      acts.appendChild(miniBtn('pencil','編集',function(){openFuncEditor(f);}));
+      acts.appendChild(miniBtn('trash','削除',function(){deleteFunc(f);},true));
+      td('操作',acts);
+      tr.addEventListener('click',function(){selectFunc(f.id);});
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);list.appendChild(table);
+  }
+  moreButton(list,items.length,shown.length);
+}
+function renderAssetList(list,line){
+  var items=filteredAssets();
+  line.appendChild(el('span','','アセット '+items.length+' 件 / 全 '+DB.assets.length+' 件'));
+  var orphan=DB.assets.filter(function(a){return assetLinks(a.id).length===0;}).length;
+  if(orphan)line.appendChild(el('span','','孤立アセット: '+orphan+' 件'));
+  if(!items.length){list.appendChild(el('div','empty','条件に合うアセットがありません。絞り込みを解除するか、新規登録してください。'));return;}
+  var shown=items.slice(0,ui.limit);
+  if(ui.view==='card'){
+    var cards=el('div','cards');
+    shown.forEach(function(a){
+      var c=el('button','card'+(ui.selAsset===a.id?' sel':''));c.type='button';c.dataset.id=a.id;c.dataset.kind='asset';
+      c.appendChild(el('span','badge cat-'+a.category,CAT_LABEL[a.category]));
+      c.appendChild(el('h3','mono',a.name));
+      c.appendChild(el('div','small muted',a.subType||'—'));
+      var p=el('p','small');var n=assetLinks(a.id).length;
+      p.appendChild(el('span','count-pill'+(n?'':' zero'),'使用機能 '+n));c.appendChild(p);
+      c.appendChild(tagMinis(a.tags));
+      c.addEventListener('click',function(){selectAsset(a.id);});
+      cards.appendChild(c);
+    });
+    list.appendChild(cards);
+  }else{
+    var table=el('table','data');
+    var thead=el('thead'),hr=el('tr');
+    ['カテゴリ','サブ種別','名称','使用機能','タグ','更新日',''].forEach(function(h){hr.appendChild(el('th','',h));});
+    thead.appendChild(hr);table.appendChild(thead);
+    var tbody=el('tbody');
+    shown.forEach(function(a){
+      var tr=el('tr',ui.selAsset===a.id?'sel':'');tr.tabIndex=0;tr.dataset.id=a.id;tr.dataset.kind='asset';
+      tr.setAttribute('aria-label',CAT_LABEL[a.category]+' '+a.name);
+      function td(label,node){var c=el('td');c.dataset.label=label;c.appendChild(node);tr.appendChild(c);}
+      td('カテゴリ',el('span','badge cat-'+a.category,CAT_LABEL[a.category]));
+      td('サブ種別',ellipsisCell(a.subType));
+      td('名称',ellipsisCell(a.name,'mono'));
+      var n=assetLinks(a.id).length;
+      td('使用機能',el('span','count-pill'+(n?'':' zero'),String(n)));
+      td('タグ',tagMinis(a.tags));
+      td('更新日',ellipsisCell(fmtDate(a.updatedAt),'small muted'));
+      var acts=el('span','row-actions');
+      acts.appendChild(miniBtn('copy','名称をコピー',function(){copyText(a.name,'名称をコピー');}));
+      acts.appendChild(miniBtn('pencil','編集',function(){openAssetEditor(a);}));
+      acts.appendChild(miniBtn('trash','削除',function(){deleteAsset(a);},true));
+      td('操作',acts);
+      tr.addEventListener('click',function(){selectAsset(a.id);});
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);list.appendChild(table);
+  }
+  moreButton(list,items.length,shown.length);
+}
+function selectFunc(id){ui.selFunc=id;ui.linkQuery='';ui.linkChecked={};renderAll();}
+function selectAsset(id){ui.selAsset=id;ui.linkQuery='';ui.linkChecked={};renderAll();}
+/* ===== 描画：詳細ペイン ===== */
+function renderDetailEmpty(detail){
+  detail.appendChild(el('h2','','詳細'));
+  detail.appendChild(el('p','muted','左の一覧で項目を選ぶと、全文・紐づけ先・コピーボタンがここに表示されます。'));
+}
+function copyLine(value,label,mono){
+  var row=el('span','copy-line');
+  row.appendChild(el('span','val '+(mono?'mono':''),value||'—'));
+  if(value)row.appendChild(miniBtn('copy',label+'をコピー',function(){copyText(value,label+'をコピー');}));
+  return row;
+}
+function kvRow(dl,term,node){
+  dl.appendChild(el('dt','',term));
+  var dd=el('dd');if(typeof node==='string')dd.textContent=node;else dd.appendChild(node);
+  dl.appendChild(dd);
+}
+function renderDetail(detail){
+  if(ui.tab==='functions'){
+    var f=findFunc(ui.selFunc)||filteredFunctions()[0];
+    if(!f){renderDetailEmpty(detail);return;}
+    ui.selFunc=f.id;
+    var head=el('div','detail-head');var grow=el('div','grow');
+    grow.appendChild(el('span','mono muted',f.funcId));
+    grow.appendChild(el('h2','',f.name));head.appendChild(grow);
+    head.appendChild(miniBtn('pencil','編集',function(){openFuncEditor(f);}));
+    head.appendChild(miniBtn('trash','削除',function(){deleteFunc(f);},true));
+    detail.appendChild(head);
+    var dl=el('dl','kv');
+    kvRow(dl,'機能ID',copyLine(f.funcId,'機能ID',true));
+    kvRow(dl,'名称',copyLine(f.name,'名称'));
+    kvRow(dl,'業務領域',f.domain||'—');kvRow(dl,'環境',f.env||'—');
+    var desc=el('span');renderRichText(desc,f.description||'—');kvRow(dl,'説明',desc);
+    kvRow(dl,'タグ',tagMinis(f.tags));
+    kvRow(dl,'更新日',fmtDate(f.updatedAt));
+    detail.appendChild(dl);
+
+    var links=funcLinks(f.id);
+    var sec=el('div','sec-title');sec.appendChild(icon('link',15));
+    sec.appendChild(document.createTextNode('紐づくアセット（'+links.length+' 件）'));
+    detail.appendChild(sec);
+    if(!links.length)detail.appendChild(el('p','muted small','まだ紐づけがありません。下の「アセットを紐づける」から追加してください。'));
+    CATEGORIES.forEach(function(cat){
+      var group=links.filter(function(l){var a=findAsset(l.assetId);return a&&a.category===cat;});
+      if(!group.length)return;
+      detail.appendChild(el('div','small muted',CAT_LABEL[cat]+'（'+cat+'）'));
+      group.forEach(function(l){detail.appendChild(linkItemAsset(l));});
+    });
+    detail.appendChild(linkAddBox('asset',f));
+  }else{
+    var a=findAsset(ui.selAsset)||filteredAssets()[0];
+    if(!a){renderDetailEmpty(detail);return;}
+    ui.selAsset=a.id;
+    var head2=el('div','detail-head');var grow2=el('div','grow');
+    grow2.appendChild(el('span','badge cat-'+a.category,CAT_LABEL[a.category]+' / '+a.category));
+    var h=el('h2','mono',a.name);grow2.appendChild(h);head2.appendChild(grow2);
+    head2.appendChild(miniBtn('pencil','編集',function(){openAssetEditor(a);}));
+    head2.appendChild(miniBtn('trash','削除',function(){deleteAsset(a);},true));
+    detail.appendChild(head2);
+    var dl2=el('dl','kv');
+    kvRow(dl2,'名称',copyLine(a.name,'名称',true));
+    kvRow(dl2,'カテゴリ',CAT_LABEL[a.category]+'（'+a.category+'）');
+    kvRow(dl2,'サブ種別',a.subType||'—');
+    var desc2=el('span');renderRichText(desc2,a.description||'—');kvRow(dl2,'説明',desc2);
+    kvRow(dl2,'タグ',tagMinis(a.tags));
+    kvRow(dl2,'更新日',fmtDate(a.updatedAt));
+    detail.appendChild(dl2);
+
+    var links2=assetLinks(a.id);
+    var sec2=el('div','sec-title');sec2.appendChild(icon('link',15));
+    sec2.appendChild(document.createTextNode('このアセットを使う機能ID（'+links2.length+' 件）'));
+    detail.appendChild(sec2);
+    if(!links2.length)detail.appendChild(el('p','muted small','孤立アセットです。どの機能IDからも紐づけられていません。下から機能IDを紐づけられます。'));
+    links2.forEach(function(l){detail.appendChild(linkItemFunc(l));});
+    detail.appendChild(linkAddBox('func',a));
+  }
+}
+function noteRow(link){
+  var row=el('div','note-row');
+  var input=el('input');input.type='text';input.value=link.note||'';
+  input.placeholder='リンクメモ（例: 引当はこのPGM）';input.setAttribute('aria-label','リンクメモ');
+  var save=btn('btn small','メモ保存','check',function(){
+    mutate('リンクメモを保存しました。',function(){
+      var l=DB.links.filter(function(x){return x.id===link.id;})[0];if(l)l.note=input.value.trim();
+    },false);
+  });
+  row.appendChild(input);row.appendChild(save);return row;
+}
+function linkItemAsset(link){
+  var a=findAsset(link.assetId);var box=el('div','link-item');
+  if(!a){box.appendChild(el('span','muted','（削除済みアセットへのリンク）'));return box;}
+  var top=el('div','top');
+  top.appendChild(el('span','badge cat-'+a.category,CAT_LABEL[a.category]));
+  var name=el('span','name mono',a.name);name.title=a.name;top.appendChild(name);
+  top.appendChild(miniBtn('copy','名称をコピー',function(){copyText(a.name,'名称をコピー');}));
+  top.appendChild(miniBtn('search','逆引きで開く',function(){ui.tab='assets';ui.selAsset=a.id;ui.linkQuery='';ui.linkChecked={};renderAll();}));
+  top.appendChild(miniBtn('unlink','紐づけを外す',function(){unlink(link,a.name);},true));
+  box.appendChild(top);
+  if(a.subType||a.description)box.appendChild(el('div','small muted',[a.subType,a.description].filter(Boolean).join(' / ')));
+  box.appendChild(noteRow(link));
+  return box;
+}
+function linkItemFunc(link){
+  var f=findFunc(link.functionId);var box=el('div','link-item');
+  if(!f){box.appendChild(el('span','muted','（削除済み機能IDへのリンク）'));return box;}
+  var top=el('div','top');
+  top.appendChild(el('span','badge',f.funcId));
+  var name=el('span','name',f.name);name.title=f.funcId+' '+f.name;top.appendChild(name);
+  top.appendChild(miniBtn('copy','機能IDをコピー',function(){copyText(f.funcId,'機能IDをコピー');}));
+  top.appendChild(miniBtn('search','正引きで開く',function(){ui.tab='functions';ui.selFunc=f.id;ui.linkQuery='';ui.linkChecked={};renderAll();}));
+  top.appendChild(miniBtn('unlink','紐づけを外す',function(){unlink(link,f.funcId+' '+f.name);},true));
+  box.appendChild(top);
+  if(f.domain||f.env)box.appendChild(el('div','small muted',[f.domain,f.env].filter(Boolean).join(' / ')));
+  box.appendChild(noteRow(link));
+  return box;
+}
+function unlink(link,label){
+  mutate('「'+label+'」との紐づけを外しました。',function(){
+    DB.links=DB.links.filter(function(l){return l.id!==link.id;});
+  });
+}
+function addLinks(pairs){
+  var added=0,skipped=0;
+  pairs.forEach(function(pair){
+    var exists=DB.links.some(function(l){return l.functionId===pair[0]&&l.assetId===pair[1];});
+    if(exists){skipped++;return;}
+    DB.links.push({id:uid(),functionId:pair[0],assetId:pair[1],note:pair[2]||''});added++;
+  });
+  return {added:added,skipped:skipped};
+}
+/* 紐づけ追加パネル: 検索＋複数選択／その場新規作成／改行一括 */
+function linkAddBox(kind,owner){
+  var box=el('div','add-box');
+  box.appendChild(el('h3','',kind==='asset'?'アセットを紐づける':'機能IDを紐づける'));
+  var search=el('input');search.type='search';search.value=ui.linkQuery;
+  search.placeholder=kind==='asset'?'アセット名・カテゴリ・タグで検索':'機能ID・名称・タグで検索';
+  search.setAttribute('aria-label','紐づけ候補を検索');search.style.width='100%';
+  box.appendChild(search);
+  var candWrap=el('div','cand-list');
+  box.appendChild(candWrap);
+  var actions=el('div','inline-form');
+  var linkBtn=btn('btn primary small','選択した項目を紐づける','link',function(){
+    var ids=Object.keys(ui.linkChecked).filter(function(k){return ui.linkChecked[k];});
+    if(!ids.length){toast('候補にチェックを入れてください。');return;}
+    var res;
+    mutate('',function(){
+      res=addLinks(ids.map(function(id){return kind==='asset'?[owner.id,id]:[id,owner.id];}));
+      ui.linkChecked={};
+    });
+    toast(res.added+' 件を紐づけました'+(res.skipped?'（重複 '+res.skipped+' 件はスキップ）':'')+'。');
+  });
+  actions.appendChild(linkBtn);box.appendChild(actions);
+
+  function candidates(){
+    var q=ui.linkQuery.trim().toLowerCase();
+    if(kind==='asset'){
+      var linked={};funcLinks(owner.id).forEach(function(l){linked[l.assetId]=1;});
+      return DB.assets.filter(function(a){
+        return !linked[a.id]&&(!q||assetHay(a).toLowerCase().indexOf(q)>=0);
+      }).slice(0,50);
+    }
+    var linked2={};assetLinks(owner.id).forEach(function(l){linked2[l.functionId]=1;});
+    return DB.functions.filter(function(f){
+      return !linked2[f.id]&&(!q||funcHay(f).toLowerCase().indexOf(q)>=0);
+    }).slice(0,50);
+  }
+  function renderCands(){
+    clear(candWrap);
+    var items=candidates();
+    if(!items.length){
+      candWrap.appendChild(el('div','cand muted',kind==='asset'?'候補がありません。下からその場で新規作成できます。':'候補がありません。下からその場で新規作成できます。'));
+      return;
+    }
+    items.forEach(function(item){
+      var label=el('label','cand');
+      var cb=el('input');cb.type='checkbox';cb.checked=!!ui.linkChecked[item.id];
+      cb.addEventListener('change',function(){ui.linkChecked[item.id]=cb.checked;});
+      label.appendChild(cb);
+      var grow=el('span','grow');
+      if(kind==='asset'){
+        grow.appendChild(el('span','badge cat-'+item.category,CAT_LABEL[item.category]));
+        grow.appendChild(document.createTextNode(' '));
+        var nm=el('span','mono',item.name);nm.title=item.name;grow.appendChild(nm);
+        if(item.subType)grow.appendChild(el('span','muted small',' / '+item.subType));
+      }else{
+        grow.appendChild(el('span','badge',item.funcId));
+        grow.appendChild(document.createTextNode(' '+item.name));
+      }
+      label.appendChild(grow);candWrap.appendChild(label);
+    });
+  }
+  renderCands();
+  var debounce=null;
+  search.addEventListener('input',function(){
+    clearTimeout(debounce);
+    debounce=setTimeout(function(){ui.linkQuery=search.value;renderCands();},90);
+  });
+
+  /* その場新規作成 */
+  box.appendChild(el('div','sec-title','その場で新規作成して紐づける'));
+  var form=el('div','inline-form');
+  if(kind==='asset'){
+    var catSel=el('select');catSel.setAttribute('aria-label','カテゴリ');
+    CATEGORIES.forEach(function(c){var o=el('option','',CAT_LABEL[c]);o.value=c;catSel.appendChild(o);});
+    var nameIn=el('input');nameIn.type='text';nameIn.placeholder='アセット名（例: T_ORDER_H）';nameIn.setAttribute('aria-label','アセット名');
+    form.appendChild(catSel);form.appendChild(nameIn);
+    form.appendChild(btn('btn small','作成して紐づけ','plus',function(){
+      var name=nameIn.value.trim();
+      if(!name){toast('アセット名を入力してください。');nameIn.focus();return;}
+      var existing=DB.assets.filter(function(a){return a.category===catSel.value&&a.name===name;})[0];
+      mutate(existing?'既存アセットを紐づけました。':'アセットを作成して紐づけました。',function(){
+        var a=existing||{id:uid(),category:catSel.value,subType:'',name:name,description:'',tags:[],updatedAt:nowISO()};
+        if(!existing)DB.assets.push(a);
+        addLinks([[owner.id,a.id]]);
+      });
+    }));
+  }else{
+    var fidIn=el('input');fidIn.type='text';fidIn.placeholder='機能ID（例: F-ORD-001）';fidIn.setAttribute('aria-label','機能ID');
+    var fnameIn=el('input');fnameIn.type='text';fnameIn.placeholder='機能名';fnameIn.setAttribute('aria-label','機能名');
+    form.appendChild(fidIn);form.appendChild(fnameIn);
+    form.appendChild(btn('btn small','作成して紐づけ','plus',function(){
+      var fid=fidIn.value.trim(),fname=fnameIn.value.trim();
+      if(!fid||!fname){toast('機能IDと機能名を入力してください。');return;}
+      var existing=DB.functions.filter(function(f){return f.funcId===fid;})[0];
+      mutate(existing?'既存の機能IDを紐づけました。':'機能IDを作成して紐づけました。',function(){
+        var f=existing||{id:uid(),funcId:fid,name:fname,domain:'',env:'',description:'',tags:[],updatedAt:nowISO()};
+        if(!existing)DB.functions.push(f);
+        addLinks([[f.id,owner.id]]);
+      });
+    }));
+  }
+  box.appendChild(form);
+
+  /* 改行区切り一括追加 */
+  box.appendChild(el('div','sec-title','改行区切りで一括追加'));
+  var bulk=el('textarea');bulk.rows=4;
+  bulk.placeholder=kind==='asset'
+    ?'1行に1アセット名（既存は再利用、なければ下のカテゴリで新規作成）\n例:\nT_ORDER_H\nPKG_STOCK_ALLOC'
+    :'1行に「機能ID 機能名」または機能IDのみ（既存は再利用）\n例:\nF-ORD-001 受注登録\nF-INV-010 在庫照会';
+  bulk.setAttribute('aria-label','改行区切り一括追加');
+  box.appendChild(bulk);
+  var bulkForm=el('div','inline-form');
+  var bulkCat=null;
+  if(kind==='asset'){
+    bulkCat=el('select');bulkCat.setAttribute('aria-label','一括追加のカテゴリ');
+    CATEGORIES.forEach(function(c){var o=el('option','',CAT_LABEL[c]+'で作成');o.value=c;if(c===ui.bulkCat)o.selected=true;bulkCat.appendChild(o);});
+    bulkCat.addEventListener('change',function(){ui.bulkCat=bulkCat.value;});
+    bulkForm.appendChild(bulkCat);
+  }
+  bulkForm.appendChild(btn('btn small','一括で紐づける','link',function(){
+    var lines=bulk.value.split(/\r?\n/).map(function(s){return s.trim();}).filter(Boolean);
+    if(!lines.length){toast('1行に1件ずつ入力してください。');bulk.focus();return;}
+    var created=0,res;
+    mutate('',function(){
+      var pairs=[];
+      lines.forEach(function(line){
+        if(kind==='asset'){
+          var a=DB.assets.filter(function(x){return x.name===line;})[0];
+          if(!a){a={id:uid(),category:bulkCat.value,subType:'',name:line,description:'',tags:[],updatedAt:nowISO()};DB.assets.push(a);created++;}
+          pairs.push([owner.id,a.id]);
+        }else{
+          var m=line.split(/[\s\t,]+/);var fid=m[0];var fname=m.slice(1).join(' ')||fid;
+          var f=DB.functions.filter(function(x){return x.funcId===fid;})[0];
+          if(!f){f={id:uid(),funcId:fid,name:fname,domain:'',env:'',description:'',tags:[],updatedAt:nowISO()};DB.functions.push(f);created++;}
+          pairs.push([f.id,owner.id]);
+        }
+      });
+      res=addLinks(pairs);
+    });
+    toast(res.added+' 件を紐づけました（新規作成 '+created+' 件、重複スキップ '+res.skipped+' 件）。');
+  }));
+  box.appendChild(bulkForm);
+  return box;
+}
+
+/* ===== タグ管理 ===== */
+function renderTags(list,line){
+  var all=allTags();
+  var tags=all.filter(function(t){return matchQuery(t.tag);});
+  line.appendChild(el('span','','タグ '+tags.length+' 種 / 全 '+all.length+' 種'));
+  if(all.length&&!tags.length){
+    list.appendChild(el('div','empty','検索条件に合うタグがありません。'));
+    return;
+  }
+  if(!tags.length){
+    var e=el('div','empty');
+    e.appendChild(icon('tag',38));
+    e.appendChild(el('h2','','タグはまだありません'));
+    e.appendChild(el('p','','機能IDやアセットの編集画面でタグ（カンマ区切り）を付けると、ここで一覧・名称変更・削除ができます。'));
+    list.appendChild(e);return;
+  }
+  var table=el('table','data');
+  var thead=el('thead'),hr=el('tr');
+  ['タグ','機能ID','アセット','合計','操作'].forEach(function(h){hr.appendChild(el('th','',h));});
+  thead.appendChild(hr);table.appendChild(thead);
+  var tbody=el('tbody');
+  tags.forEach(function(t){
+    var tr=el('tr');
+    function td(label,node){var c=el('td');c.dataset.label=label;c.appendChild(node);tr.appendChild(c);}
+    td('タグ',el('span','tag-mini',t.tag));
+    td('機能ID',el('span','count-pill',String(t.func)));
+    td('アセット',el('span','count-pill',String(t.asset)));
+    td('合計',el('span','mono',String(t.func+t.asset)));
+    var acts=el('span','row-actions');
+    acts.appendChild(btn('btn small','このタグで絞り込む','search',function(){
+      ui.tagSel={};ui.tagSel[t.tag]=true;ui.tab='functions';renderAll();
+    }));
+    acts.appendChild(btn('btn small','名称変更','pencil',function(){renameTag(t);}));
+    acts.appendChild(btn('btn small danger','削除','trash',function(){deleteTag(t);}));
+    td('操作',acts);
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);list.appendChild(table);
+}
+function renameTag(t){
+  openModal('タグ名の変更',function(body,close){
+    body.appendChild(el('p','sub','機能ID '+t.func+' 件・アセット '+t.asset+' 件に付いているタグ「'+t.tag+'」を変更します。既存のタグ名を指定すると統合されます。'));
+    var field=el('div','field');field.appendChild(el('label','','新しいタグ名'));
+    var input=el('input');input.type='text';input.value=t.tag;field.appendChild(input);body.appendChild(field);
+    var acts=el('div','modal-actions');
+    acts.appendChild(btn('btn','キャンセル','',close));
+    acts.appendChild(btn('btn primary','変更する','check',function(){
+      var next=input.value.trim();
+      if(!next){toast('タグ名を入力してください。');return;}
+      close();
+      mutate('タグ「'+t.tag+'」を「'+next+'」に変更しました。',function(){
+        DB.functions.forEach(function(f){f.tags=normTags((f.tags||[]).map(function(x){return x===t.tag?next:x;}));});
+        DB.assets.forEach(function(a){a.tags=normTags((a.tags||[]).map(function(x){return x===t.tag?next:x;}));});
+        if(ui.tagSel[t.tag]){delete ui.tagSel[t.tag];ui.tagSel[next]=true;}
+      });
+    }));
+    body.appendChild(acts);
+    setTimeout(function(){input.focus();input.select();},30);
+  });
+}
+function deleteTag(t){
+  confirmModal('タグ「'+t.tag+'」を削除しますか？',
+    '機能ID '+t.func+' 件・アセット '+t.asset+' 件からこのタグを取り除きます（項目自体は削除されません）。直後に「元に戻す」で戻せます。',
+    function(){
+      mutate('タグ「'+t.tag+'」を削除しました。',function(){
+        DB.functions.forEach(function(f){f.tags=(f.tags||[]).filter(function(x){return x!==t.tag;});});
+        DB.assets.forEach(function(a){a.tags=(a.tags||[]).filter(function(x){return x!==t.tag;});});
+        delete ui.tagSel[t.tag];
+      });
+    });
+}
+/* ===== モーダル基盤 ===== */
+var modalStack=[];
+function openModal(title,build,opts){
+  opts=opts||{};
+  var root=$('modalRoot');
+  var overlay=el('div','modal-overlay');
+  var modal=el('div','modal'+(opts.wide?' wide':''));modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');
+  modal.setAttribute('aria-label',title);
+  var head=el('div','detail-head');
+  var h=el('h2','grow',title);head.appendChild(h);
+  var entry={overlay:overlay,guard:opts.guard||null,close:null};
+  function close(force){
+    if(!force&&entry.guard&&entry.guard())return;
+    if(overlay.parentNode)overlay.parentNode.removeChild(overlay);
+    modalStack=modalStack.filter(function(m){return m!==entry;});
+  }
+  entry.close=close;
+  head.appendChild(miniBtn('x','閉じる',function(){close(false);}));
+  modal.appendChild(head);
+  var body=el('div');modal.appendChild(body);
+  overlay.appendChild(modal);root.appendChild(overlay);
+  modalStack.push(entry);
+  overlay.addEventListener('mousedown',function(ev){if(ev.target===overlay)close(false);});
+  build(body,function(){close(true);},entry);
+  var first=modal.querySelector('input,select,textarea,button:not(.mini-btn)');
+  if(first)setTimeout(function(){first.focus();},30);
+  return entry;
+}
+function confirmModal(title,message,onOk,okLabel){
+  openModal(title,function(body,close){
+    var n=el('div','notice warn');n.appendChild(icon('alert',18));n.appendChild(el('span','',message));
+    body.appendChild(n);
+    var acts=el('div','modal-actions');
+    acts.appendChild(btn('btn','キャンセル','',close));
+    acts.appendChild(btn('btn danger',okLabel||'実行する','check',function(){close();onOk();}));
+    body.appendChild(acts);
+  });
+}
+function guardUnsaved(onProceed){
+  if(!dirtyEdit){onProceed();return true;}
+  confirmModal('未保存の編集があります','保存していない変更を破棄して移動しますか？',function(){
+    dirtyEdit=false;
+    modalStack.slice().forEach(function(m){m.close(true);});
+    onProceed();
+  },'破棄して移動');
+  return false;
+}
+
+/* ===== 編集モーダル ===== */
+function fieldWrap(labelText,control,hint){
+  var f=el('div','field');f.appendChild(el('label','',labelText));f.appendChild(control);
+  if(hint)f.appendChild(el('div','hint',hint));
+  var err=el('div','err hidden');f.appendChild(err);f._err=err;
+  return f;
+}
+function textInput(value,placeholder){
+  var i=el('input');i.type='text';i.value=value||'';if(placeholder)i.placeholder=placeholder;return i;
+}
+function sensitiveNotice(body){
+  var n=el('div','notice warn');n.appendChild(icon('alert',17));
+  n.appendChild(el('span','','パスワード・接続文字列・個人情報などの機密情報は入力しないでください。データはこのブラウザ内に平文で保存されます。'));
+  body.appendChild(n);
+}
+function watchDirty(controls,initial){
+  function check(){
+    var cur=controls.map(function(c){return c.value;}).join('\u0001');
+    dirtyEdit=cur!==initial;
+  }
+  controls.forEach(function(c){c.addEventListener('input',check);c.addEventListener('change',check);});
+  return check;
+}
+function openFuncEditor(existing){
+  var isNew=!existing;
+  var entry=openModal(isNew?'機能IDを追加':'機能IDを編集',function(body,close){
+    body.appendChild(el('p','sub',isNew?'機能IDと名称は必須です。保存後、詳細ペインからアセットを紐づけられます。':'変更は保存ボタンで反映されます。'));
+    var funcId=textInput(existing?existing.funcId:'','例: F-ORD-001');
+    var name=textInput(existing?existing.name:'','例: 受注登録');
+    var domain=textInput(existing?existing.domain:'','例: 受注');
+    var env=el('select');
+    [''].concat(ENVS).forEach(function(e){var o=el('option','',e||'（未設定）');o.value=e;if(existing&&existing.env===e)o.selected=true;env.appendChild(o);});
+    var desc=el('textarea');desc.rows=4;desc.value=existing?existing.description:'';
+    desc.placeholder='機能の概要、関連ドキュメントURL（http/https）など';
+    var tags=textInput(existing?(existing.tags||[]).join(', '):'','例: 基幹, オンライン');
+    var f1=fieldWrap('機能ID *',funcId,'一意である必要があります');
+    var f2=fieldWrap('名称 *',name);
+    body.appendChild(f1);body.appendChild(f2);
+    var two=el('div','form-2');
+    two.appendChild(fieldWrap('業務領域',domain));two.appendChild(fieldWrap('環境',env));
+    body.appendChild(two);
+    var fDesc=fieldWrap('説明',desc,'URLを書く場合は http: / https: のみ');
+    body.appendChild(fDesc);
+    body.appendChild(fieldWrap('タグ（カンマ区切り）',tags,'既存タグ: '+(allTags().map(function(t){return t.tag;}).join(', ')||'なし')));
+    sensitiveNotice(body);
+    var controls=[funcId,name,domain,env,desc,tags];
+    var initial=controls.map(function(c){return c.value;}).join('\u0001');
+    watchDirty(controls,initial);
+    var acts=el('div','modal-actions');
+    acts.appendChild(btn('btn','キャンセル','',function(){
+      if(dirtyEdit){guardUnsaved(function(){});}else close();
+    }));
+    acts.appendChild(btn('btn primary',isNew?'追加する':'保存する','check',function(){
+      [f1,f2,fDesc].forEach(function(f){f._err.classList.add('hidden');});
+      var fid=funcId.value.trim(),nm=name.value.trim(),ok=true;
+      if(!fid){f1._err.textContent='機能IDを入力してください。';f1._err.classList.remove('hidden');ok=false;}
+      if(!nm){f2._err.textContent='名称を入力してください。';f2._err.classList.remove('hidden');ok=false;}
+      var dup=DB.functions.some(function(f){return f.funcId===fid&&(!existing||f.id!==existing.id);});
+      if(dup){f1._err.textContent='同じ機能IDが既に存在します。';f1._err.classList.remove('hidden');ok=false;}
+      var ue=urlError(desc.value);
+      if(ue){fDesc._err.textContent=ue;fDesc._err.classList.remove('hidden');ok=false;}
+      if(!ok)return;
+      dirtyEdit=false;close();
+      mutate(isNew?'機能ID「'+fid+'」を追加しました。':'機能ID「'+fid+'」を保存しました。',function(){
+        if(existing){
+          var f=findFunc(existing.id);
+          f.funcId=fid;f.name=nm;f.domain=domain.value.trim();f.env=env.value;
+          f.description=desc.value.trim();f.tags=normTags(tags.value);f.updatedAt=nowISO();
+          ui.selFunc=f.id;
+        }else{
+          var nf={id:uid(),funcId:fid,name:nm,domain:domain.value.trim(),env:env.value,
+            description:desc.value.trim(),tags:normTags(tags.value),updatedAt:nowISO()};
+          DB.functions.push(nf);ui.selFunc=nf.id;ui.tab='functions';
+        }
+      },false);
+    }));
+    body.appendChild(acts);
+  },{guard:function(){
+    if(!dirtyEdit)return false;
+    guardUnsaved(function(){});return true;
+  }});
+  return entry;
+}
+function openAssetEditor(existing){
+  var isNew=!existing;
+  openModal(isNew?'アセットを追加':'アセットを編集',function(body,close){
+    body.appendChild(el('p','sub',isNew?'カテゴリと名称は必須です。保存後、詳細ペインから機能IDを紐づけられます。':'変更は保存ボタンで反映されます。'));
+    var cat=el('select');
+    CATEGORIES.forEach(function(c){
+      var o=el('option','',CAT_LABEL[c]+'（'+c+'）');o.value=c;
+      if(existing&&existing.category===c)o.selected=true;cat.appendChild(o);
+    });
+    var sub=textInput(existing?existing.subType:'','例: TABLE / COBOL / ジョブネット');
+    var dl=el('datalist');dl.id='subtype-list-'+Math.random().toString(36).slice(2,7);
+    sub.setAttribute('list',dl.id);
+    function fillSubs(){
+      clear(dl);
+      (SUBTYPES[cat.value]||[]).forEach(function(s){var o=el('option');o.value=s;dl.appendChild(o);});
+    }
+    fillSubs();cat.addEventListener('change',fillSubs);
+    var name=textInput(existing?existing.name:'','例: T_ORDER_H / run_billing.sh / JN_BILLING_MONTHLY');
+    var desc=el('textarea');desc.rows=4;desc.value=existing?existing.description:'';
+    desc.placeholder='役割、配置パス、関連ドキュメントURL（http/https）など';
+    var tags=textInput(existing?(existing.tags||[]).join(', '):'','例: 基幹, バッチ');
+    var two=el('div','form-2');
+    two.appendChild(fieldWrap('カテゴリ *',cat));
+    var subField=fieldWrap('サブ種別',sub,'候補から選択、または自由入力');
+    subField.appendChild(dl);two.appendChild(subField);
+    body.appendChild(two);
+    var fName=fieldWrap('名称 *',name,'正式名称（大文字小文字含む）で登録すると検索しやすくなります');
+    body.appendChild(fName);
+    var fDesc=fieldWrap('説明',desc,'URLを書く場合は http: / https: のみ');
+    body.appendChild(fDesc);
+    body.appendChild(fieldWrap('タグ（カンマ区切り）',tags,'既存タグ: '+(allTags().map(function(t){return t.tag;}).join(', ')||'なし')));
+    sensitiveNotice(body);
+    var controls=[cat,sub,name,desc,tags];
+    var initial=controls.map(function(c){return c.value;}).join('\u0001');
+    watchDirty(controls,initial);
+    var acts=el('div','modal-actions');
+    acts.appendChild(btn('btn','キャンセル','',function(){
+      if(dirtyEdit){guardUnsaved(function(){});}else close();
+    }));
+    acts.appendChild(btn('btn primary',isNew?'追加する':'保存する','check',function(){
+      [fName,fDesc].forEach(function(f){f._err.classList.add('hidden');});
+      var nm=name.value.trim(),ok=true;
+      if(!nm){fName._err.textContent='名称を入力してください。';fName._err.classList.remove('hidden');ok=false;}
+      var ue=urlError(desc.value);
+      if(ue){fDesc._err.textContent=ue;fDesc._err.classList.remove('hidden');ok=false;}
+      if(!ok)return;
+      dirtyEdit=false;close();
+      mutate(isNew?'アセット「'+nm+'」を追加しました。':'アセット「'+nm+'」を保存しました。',function(){
+        if(existing){
+          var a=findAsset(existing.id);
+          a.category=cat.value;a.subType=sub.value.trim();a.name=nm;
+          a.description=desc.value.trim();a.tags=normTags(tags.value);a.updatedAt=nowISO();
+          ui.selAsset=a.id;
+        }else{
+          var na={id:uid(),category:cat.value,subType:sub.value.trim(),name:nm,
+            description:desc.value.trim(),tags:normTags(tags.value),updatedAt:nowISO()};
+          DB.assets.push(na);ui.selAsset=na.id;ui.tab='assets';
+        }
+      },false);
+    }));
+    body.appendChild(acts);
+  },{guard:function(){
+    if(!dirtyEdit)return false;
+    guardUnsaved(function(){});return true;
+  }});
+}
+function deleteFunc(f){
+  var n=funcLinks(f.id).length;
+  confirmModal('機能IDを削除しますか？',
+    '「'+f.funcId+' '+f.name+'」を削除します。紐づくリンク '+n+' 件も同時に削除されます（アセット自体は残ります）。直後に「元に戻す」で戻せます。',
+    function(){
+      mutate('機能ID「'+f.funcId+'」を削除しました。',function(){
+        DB.functions=DB.functions.filter(function(x){return x.id!==f.id;});
+        DB.links=DB.links.filter(function(l){return l.functionId!==f.id;});
+        if(ui.selFunc===f.id)ui.selFunc=null;
+      });
+    },'削除する');
+}
+function deleteAsset(a){
+  var n=assetLinks(a.id).length;
+  confirmModal('アセットを削除しますか？',
+    '「'+a.name+'」（'+CAT_LABEL[a.category]+'）を削除します。紐づくリンク '+n+' 件も同時に削除されます（機能ID自体は残ります）。直後に「元に戻す」で戻せます。',
+    function(){
+      mutate('アセット「'+a.name+'」を削除しました。',function(){
+        DB.assets=DB.assets.filter(function(x){return x.id!==a.id;});
+        DB.links=DB.links.filter(function(l){return l.assetId!==a.id;});
+        if(ui.selAsset===a.id)ui.selAsset=null;
+      });
+    },'削除する');
+}
+/* ===== JSON / CSV 入出力 ===== */
+function downloadBlob(blob,filename){
+  var url=URL.createObjectURL(blob);
+  var a=el('a');a.href=url;a.download=filename;
+  document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(url);if(a.parentNode)a.parentNode.removeChild(a);},400);
+}
+function exportJSON(){
+  var payload={schemaVersion:1,exportedAt:nowISO(),functions:DB.functions,assets:DB.assets,links:DB.links};
+  downloadBlob(new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'}),
+    'func-asset-map-'+stamp()+'.json');
+  toast('JSONをエクスポートしました。');
+}
+var CSV_COLS=['recordType','id','funcId','name','domain','env','category','subType','description','tags','functionId','assetId','note','updatedAt'];
+function csvEscape(v){
+  var s=String(v==null?'':v);
+  /* 数式インジェクション対策: = + - @ やタブ/CR 始まりは ' を前置 */
+  if(/^[=+\-@\t\r]/.test(s))s="'"+s;
+  if(/[",\r\n]/.test(s))s='"'+s.replace(/"/g,'""')+'"';
+  return s;
+}
+function exportCSV(){
+  var rows=[CSV_COLS.join(',')];
+  DB.functions.forEach(function(f){
+    rows.push(['FUNCTION',f.id,f.funcId,f.name,f.domain,f.env,'','',f.description,(f.tags||[]).join(';'),'','', '',f.updatedAt].map(csvEscape).join(','));
+  });
+  DB.assets.forEach(function(a){
+    rows.push(['ASSET',a.id,'',a.name,'','',a.category,a.subType,a.description,(a.tags||[]).join(';'),'','', '',a.updatedAt].map(csvEscape).join(','));
+  });
+  DB.links.forEach(function(l){
+    rows.push(['LINK',l.id,'','','','','','','','',l.functionId,l.assetId,l.note,''].map(csvEscape).join(','));
+  });
+  var bom='\uFEFF';
+  downloadBlob(new Blob([bom+rows.join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'}),
+    'func-asset-map-'+stamp()+'.csv');
+  toast('CSVをエクスポートしました（UTF-8 BOM付き）。');
+}
+function parseCSV(text){
+  if(text.charCodeAt(0)===0xFEFF)text=text.slice(1);
+  var rows=[],row=[],field='',inQuotes=false,i,c;
+  for(i=0;i<text.length;i++){
+    c=text[i];
+    if(inQuotes){
+      if(c==='"'){
+        if(text[i+1]==='"'){field+='"';i++;}else inQuotes=false;
+      }else field+=c;
+    }else if(c==='"'&&field===''){inQuotes=true;}
+    else if(c===','){row.push(field);field='';}
+    else if(c==='\r'){if(text[i+1]==='\n')i++;row.push(field);field='';rows.push(row);row=[];}
+    else if(c==='\n'){row.push(field);field='';rows.push(row);row=[];}
+    else field+=c;
+  }
+  if(field!==''||row.length){row.push(field);rows.push(row);}
+  return rows.filter(function(r){return r.some(function(v){return String(v).trim()!=='';});});
+}
+function unformula(s){
+  s=String(s==null?'':s);
+  if(/^'[=+\-@\t\r]/.test(s))return s.slice(1);
+  return s;
+}
+function csvToDB(text){
+  var rows=parseCSV(text);
+  if(!rows.length)throw new Error('CSVが空です。');
+  var header=rows[0].map(function(h){return h.trim();});
+  if(header[0]!=='recordType')throw new Error('CSVの1列目は recordType である必要があります（このツールのエクスポート形式）。');
+  var idx={};header.forEach(function(h,i){idx[h]=i;});
+  function get(r,col){return idx[col]!=null?unformula(r[idx[col]]||''):'';}
+  var obj={schemaVersion:1,functions:[],assets:[],links:[]};
+  rows.slice(1).forEach(function(r){
+    var type=get(r,'recordType').trim().toUpperCase();
+    if(type==='FUNCTION'){
+      obj.functions.push({id:get(r,'id'),funcId:get(r,'funcId'),name:get(r,'name'),domain:get(r,'domain'),
+        env:get(r,'env'),description:get(r,'description'),tags:normTags(get(r,'tags').split(';')),updatedAt:get(r,'updatedAt')||nowISO()});
+    }else if(type==='ASSET'){
+      obj.assets.push({id:get(r,'id'),category:get(r,'category').trim(),subType:get(r,'subType'),name:get(r,'name'),
+        description:get(r,'description'),tags:normTags(get(r,'tags').split(';')),updatedAt:get(r,'updatedAt')||nowISO()});
+    }else if(type==='LINK'){
+      obj.links.push({id:get(r,'id'),functionId:get(r,'functionId'),assetId:get(r,'assetId'),note:get(r,'note')});
+    }else{
+      obj.links.push({id:'',functionId:'',assetId:'',note:'unknown recordType: '+type});
+    }
+  });
+  return obj;
+}
+function importPreview(incoming){
+  var clean=sanitizeDB(incoming);
+  var data=clean.data;
+  var stats={addF:0,updF:0,addA:0,updA:0,addL:0,dupL:0,errors:clean.errors.slice()};
+  data.functions.forEach(function(f){if(findFunc(f.id))stats.updF++;else stats.addF++;});
+  data.assets.forEach(function(a){if(findAsset(a.id))stats.updA++;else stats.addA++;});
+  var existingPairs={};
+  DB.links.forEach(function(l){existingPairs[l.functionId+'\u0000'+l.assetId]=1;});
+  var knownF={},knownA={};
+  DB.functions.concat(data.functions).forEach(function(f){knownF[f.id]=1;});
+  DB.assets.concat(data.assets).forEach(function(a){knownA[a.id]=1;});
+  data.links.forEach(function(l){
+    if(existingPairs[l.functionId+'\u0000'+l.assetId])stats.dupL++;
+    else if(!knownF[l.functionId]||!knownA[l.assetId])stats.errors.push('リンク参照先が存在しません: '+l.functionId+' × '+l.assetId);
+    else stats.addL++;
+  });
+  return {data:data,stats:stats};
+}
+function applyImport(mode){
+  if(!pendingImport)return;
+  var data=pendingImport.data;
+  var dropped=0;
+  mutate('',function(){
+    if(mode==='overwrite'){
+      var fids={},aids={};
+      data.functions.forEach(function(f){fids[f.id]=1;});
+      data.assets.forEach(function(a){aids[a.id]=1;});
+      var links=data.links.filter(function(l){
+        var ok=fids[l.functionId]&&aids[l.assetId];if(!ok)dropped++;return ok;
+      });
+      DB={schemaVersion:1,functions:clone(data.functions),assets:clone(data.assets),links:links};
+    }else{
+      data.functions.forEach(function(f){
+        var ex=findFunc(f.id);
+        if(ex)Object.assign(ex,clone(f));else DB.functions.push(clone(f));
+      });
+      data.assets.forEach(function(a){
+        var ex=findAsset(a.id);
+        if(ex)Object.assign(ex,clone(a));else DB.assets.push(clone(a));
+      });
+      data.links.forEach(function(l){
+        if(!findFunc(l.functionId)||!findAsset(l.assetId)){dropped++;return;}
+        var dup=DB.links.some(function(x){return x.functionId===l.functionId&&x.assetId===l.assetId;});
+        if(!dup)DB.links.push(clone(l));
+      });
+    }
+    ui.selFunc=DB.functions.length?DB.functions[0].id:null;
+    ui.selAsset=DB.assets.length?DB.assets[0].id:null;
+  });
+  toast('インポートしました（'+(mode==='overwrite'?'全件上書き置換':'ID基準マージ')+'）'+(dropped?'。参照先のないリンク '+dropped+' 件は除外しました。':'。'));
+  pendingImport=null;
+}
+
+/* ===== 設定モーダル（入出力・データ管理を集約） ===== */
+function storageUsage(){
+  var raw='';
+  try{raw=localStorage.getItem(DATA_KEY)||'';}catch(e){}
+  var bytes=raw.length*2; /* UTF-16 概算 */
+  var limit=5*1024*1024;
+  return {bytes:bytes,limit:limit,pct:Math.min(100,Math.round(bytes/limit*1000)/10)};
+}
+function fmtBytes(n){
+  if(n<1024)return n+' B';
+  if(n<1024*1024)return (Math.round(n/102.4)/10)+' KB';
+  return (Math.round(n/104857.6)/10)+' MB';
+}
+function openSettings(){
+  openModal('設定 — 入出力 / データ管理',function(body,close){
+    body.appendChild(el('p','sub','CSV / JSON の入出力はここに集約しています。データはこのブラウザの localStorage にのみ保存されます。'));
+    sensitiveNotice(body);
+
+    var io=el('div','io-grid');
+    var exp=el('div','io-box');
+    exp.appendChild(el('h3','','エクスポート'));
+    exp.appendChild(el('p','','ファイル名には日時が付きます（func-asset-map-YYYYMMDD-HHMMSS）。CSVは RFC 4180 / UTF-8 BOM / 数式インジェクション対策済みです。'));
+    var expStack=el('div','stack');
+    expStack.appendChild(btn('btn','JSONをエクスポート','download',exportJSON));
+    expStack.appendChild(btn('btn','CSVをエクスポート','download',exportCSV));
+    exp.appendChild(expStack);io.appendChild(exp);
+
+    var imp=el('div','io-box');
+    imp.appendChild(el('h3','','インポート'));
+    imp.appendChild(el('p','','取り込む前に追加／更新／重複／エラーの件数をプレビューします。形式が不正な場合は既存データを変更しません。'));
+    var impStack=el('div','stack');
+    var jsonFile=el('input');jsonFile.type='file';jsonFile.accept='.json,application/json';jsonFile.classList.add('hidden');
+    var csvFile=el('input');csvFile.type='file';csvFile.accept='.csv,text/csv';csvFile.classList.add('hidden');
+    impStack.appendChild(btn('btn','JSONファイルを選ぶ','upload',function(){jsonFile.click();}));
+    impStack.appendChild(btn('btn','CSVファイルを選ぶ','upload',function(){csvFile.click();}));
+    impStack.appendChild(jsonFile);impStack.appendChild(csvFile);
+    imp.appendChild(impStack);io.appendChild(imp);
+    body.appendChild(io);
+
+    var previewWrap=el('div');
+    body.appendChild(previewWrap);
+
+    function showPreview(fileName){
+      clear(previewWrap);
+      var s=pendingImport.stats;
+      var box=el('div','preview');
+      box.appendChild(el('div','','取込前プレビュー: '+fileName));
+      var table=el('table');
+      [['機能ID','追加 '+s.addF+' 件 / 更新 '+s.updF+' 件'],
+       ['アセット','追加 '+s.addA+' 件 / 更新 '+s.updA+' 件'],
+       ['リンク','追加 '+s.addL+' 件 / 重複スキップ '+s.dupL+' 件'],
+       ['エラー',s.errors.length+' 件（エラー行は取り込まれません）']].forEach(function(r){
+        var tr=el('tr');tr.appendChild(el('th','',r[0]));tr.appendChild(el('td','',r[1]));table.appendChild(tr);
+      });
+      box.appendChild(table);
+      if(s.errors.length){
+        var ul=el('ul','small');
+        s.errors.slice(0,8).forEach(function(e){ul.appendChild(el('li','',e));});
+        if(s.errors.length>8)ul.appendChild(el('li','','ほか '+(s.errors.length-8)+' 件'));
+        box.appendChild(ul);
+      }
+      var radios=el('div','radio-row');
+      [['merge','ID基準マージ（既存を残して追加・更新）'],['overwrite','全件上書き置換（既存をすべて置換）']].forEach(function(pair,i){
+        var label=el('label');
+        var r=el('input');r.type='radio';r.name='import-mode';r.value=pair[0];if(i===0)r.checked=true;
+        label.appendChild(r);label.appendChild(document.createTextNode(pair[1]));
+        radios.appendChild(label);
+      });
+      box.appendChild(radios);
+      var acts=el('div','modal-actions');
+      acts.appendChild(btn('btn','取り込みをやめる','',function(){pendingImport=null;clear(previewWrap);}));
+      acts.appendChild(btn('btn primary','この内容で取り込む','check',function(){
+        var mode=box.querySelector('input[name="import-mode"]:checked').value;
+        close();applyImport(mode);
+      }));
+      box.appendChild(acts);
+      previewWrap.appendChild(box);
+    }
+    function handleFile(file,isJSON){
+      if(!file)return;
+      var reader=new FileReader();
+      reader.onload=function(){
+        try{
+          var obj;
+          if(isJSON){
+            obj=JSON.parse(__decodeImportText(reader.result));
+            var err=validateDBShape(obj);
+            if(err)throw new Error(err);
+          }else{
+            obj=csvToDB(__decodeImportText(reader.result));
+          }
+          pendingImport=importPreview(obj);
+          showPreview(file.name);
+        }catch(e){
+          pendingImport=null;clear(previewWrap);
+          var n=el('div','notice danger');n.appendChild(icon('alert',17));
+          n.appendChild(el('span','','インポートできませんでした: '+e.message+' 既存データは変更されていません。'));
+          previewWrap.appendChild(n);
+        }
+      };
+      reader.onerror=function(){toast('ファイルの読み込みに失敗しました。既存データは変更されていません。');};
+      reader.readAsArrayBuffer(file);
+    }
+    jsonFile.addEventListener('change',function(){handleFile(jsonFile.files[0],true);jsonFile.value='';});
+    csvFile.addEventListener('change',function(){handleFile(csvFile.files[0],false);csvFile.value='';});
+
+    var usage=storageUsage();
+    var sec=el('div','sec-title');sec.appendChild(icon('asset',15));
+    sec.appendChild(document.createTextNode('localStorage 使用量の目安'));
+    body.appendChild(sec);
+    body.appendChild(el('div','small muted','約 '+fmtBytes(usage.bytes)+' / 上限の目安 '+fmtBytes(usage.limit)+'（'+usage.pct+'%）　機能ID '+DB.functions.length+' 件・アセット '+DB.assets.length+' 件・リンク '+DB.links.length+' 件'));
+    var meter=el('div','meter');var bar=el('i');bar.style.width=usage.pct+'%';meter.appendChild(bar);
+    body.appendChild(meter);
+    if(usage.pct>80)body.appendChild(el('div','notice warn','容量が逼迫しています。JSONエクスポートで退避してください。'));
+
+    var sec2=el('div','sec-title');sec2.appendChild(icon('gear',15));
+    sec2.appendChild(document.createTextNode('データ管理'));
+    body.appendChild(sec2);
+    var row=el('div','inline-form');
+    row.appendChild(btn('btn','サンプルデータを読み込む','download',function(){close();loadSample();}));
+    row.appendChild(btn('btn danger','全データをクリア','trash',function(){
+      confirmModal('全データをクリアしますか？',
+        '機能ID '+DB.functions.length+' 件・アセット '+DB.assets.length+' 件・リンク '+DB.links.length+' 件をすべて削除します。直後に「元に戻す」で戻せますが、念のため事前のJSONエクスポートをおすすめします。',
+        function(){
+          close();
+          mutate('全データをクリアしました。',function(){
+            DB={schemaVersion:1,functions:[],assets:[],links:[]};
+            ui.selFunc=null;ui.selAsset=null;ui.tagSel={};
+          });
+        },'クリアする');
+    }));
+    body.appendChild(row);
+
+    var acts2=el('div','modal-actions');
+    acts2.appendChild(btn('btn primary','閉じる','',close));
+    body.appendChild(acts2);
+  },{wide:true});
+}
+
+/* ===== ヘルプ ===== */
+function openHelp(){
+  openModal('ヘルプ — 使い方とショートカット',function(body,close){
+    body.appendChild(el('p','sub','機能IDとシステム構成要素（PGM / Oracle / 入出力ファイル / 設定ファイル / JP1 / ログ）を多対多で紐づけ、正引き・逆引き・タグ管理できる完全ローカルツールです。外部通信は一切行いません。'));
+    var table=el('table','help-table');
+    [
+      ['正引き（機能ID一覧）','機能IDを選ぶと、紐づくアセットがカテゴリ別に表示されます。検索・業務領域・環境・タグ・「紐づけ0件」で絞り込めます。'],
+      ['逆引き（アセット）','アセットを選ぶと、それを使う機能IDが表示されます。影響調査に使えます。「孤立アセット」で未紐づけを洗い出せます。'],
+      ['紐づけ','詳細ペイン下部で候補を検索して複数選択、その場新規作成、改行区切り一括追加ができます。リンクにはメモを付けられます。'],
+      ['タグ管理','タグの使用件数確認・名称変更（統合）・削除。タグチップの複数選択は AND / OR を切り替えられます。'],
+      ['入出力','右上の歯車（設定）から JSON / CSV のエクスポート・インポート。インポートはプレビュー後に「ID基準マージ」か「全件上書き置換」を選べます。'],
+      ['データ保存','このブラウザの localStorage に自動保存されます。別PCへ移すときは JSON エクスポート／インポートを使ってください。パスワード等の機密情報は入力しないでください。']
+    ].forEach(function(r){
+      var tr=el('tr');var th=el('td');th.appendChild(el('b','',r[0]));
+      tr.appendChild(th);tr.appendChild(el('td','',r[1]));table.appendChild(tr);
+    });
+    body.appendChild(table);
+    body.appendChild(el('div','sec-title','キーボードショートカット'));
+    var kt=el('table','help-table');
+    [['/ または Ctrl+K','横断検索へフォーカス'],['Esc','モーダルを閉じる（未保存編集時は確認）'],
+     ['↑ / ↓','一覧の行を移動'],['Enter','選択中の行を詳細に表示'],['ロゴをクリック','機能ID一覧（トップ）へ戻る']]
+    .forEach(function(r){
+      var tr=el('tr');var td=el('td');td.appendChild(el('kbd','',r[0]));
+      tr.appendChild(td);tr.appendChild(el('td','',r[1]));kt.appendChild(tr);
+    });
+    body.appendChild(kt);
+    var acts=el('div','modal-actions');
+    acts.appendChild(btn('btn primary','閉じる','',close));
+    body.appendChild(acts);
+  },{wide:true});
+}
+
+/* ===== イベント・初期化 ===== */
+function isTyping(ev){
+  var t=ev.target;
+  return t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable);
+}
+function init(){
+  loadPrefs();loadDB();
+  if(DB.functions.length)ui.selFunc=DB.functions[0].id;
+  if(DB.assets.length)ui.selAsset=DB.assets[0].id;
+
+  $('logoBtn').addEventListener('click',function(){
+    guardUnsaved(function(){
+      ui.tab='functions';clearFilters();renderAll();
+      window.scrollTo({top:0,behavior:'smooth'});
+    });
+  });
+  $('themeBtn').addEventListener('click',function(){
+    var next=document.documentElement.dataset.theme==='dark'?'light':'dark';
+    document.documentElement.dataset.theme=next;savePrefs();renderChrome();
+  });
+  $('helpBtn').addEventListener('click',openHelp);
+  $('settingsBtn').addEventListener('click',openSettings);
+  document.querySelectorAll('.tab-btn').forEach(function(b){
+    b.addEventListener('click',function(){
+      if(ui.tab===b.dataset.tab)return;
+      guardUnsaved(function(){
+        ui.tab=b.dataset.tab;ui.limit=200;ui.linkQuery='';ui.linkChecked={};renderAll();
+      });
+    });
+  });
+  $('viewListBtn').addEventListener('click',function(){ui.view='list';savePrefs();renderAll();});
+  $('viewCardBtn').addEventListener('click',function(){ui.view='card';savePrefs();renderAll();});
+  $('newBtn').addEventListener('click',function(){
+    if(ui.tab==='assets')openAssetEditor(null);
+    else if(ui.tab==='tags')openHelp();
+    else openFuncEditor(null);
+  });
+  var searchTimer=null;
+  $('searchInput').addEventListener('input',function(ev){
+    clearTimeout(searchTimer);
+    searchTimer=setTimeout(function(){ui.query=ev.target.value;ui.limit=200;renderAll();},90);
+  });
+  $('syncReloadBtn').addEventListener('click',function(){
+    $('syncBanner').classList.add('hidden');loadDB();renderAll();toast('最新のデータを読み込みました。');
+  });
+  $('syncDismissBtn').addEventListener('click',function(){$('syncBanner').classList.add('hidden');});
+
+  /* マルチタブ同期 */
+  window.addEventListener('storage',function(ev){
+    if(ev.key!==DATA_KEY)return;
+    if(dirtyEdit||modalStack.length){
+      $('syncMsg').textContent='別のタブでデータが更新されました。編集中のため自動反映していません。';
+      $('syncBanner').classList.remove('hidden');
+    }else{
+      loadDB();renderAll();toast('別のタブの変更を反映しました。');
+    }
+  });
+  window.addEventListener('beforeunload',function(ev){
+    if(dirtyEdit){ev.preventDefault();ev.returnValue='';}
+  });
+  document.addEventListener('keydown',function(ev){
+    if((ev.ctrlKey||ev.metaKey)&&(ev.key==='k'||ev.key==='K')){
+      ev.preventDefault();$('searchInput').focus();$('searchInput').select();return;
+    }
+    if(ev.key==='/'&&!isTyping(ev)){
+      ev.preventDefault();$('searchInput').focus();$('searchInput').select();return;
+    }
+    if(ev.key==='Escape'&&modalStack.length){
+      ev.preventDefault();
+      modalStack[modalStack.length-1].close(false);return;
+    }
+    if((ev.key==='ArrowDown'||ev.key==='ArrowUp')&&!isTyping(ev)){
+      var rows=Array.prototype.slice.call(document.querySelectorAll('#listPane tbody tr, #listPane .card'));
+      if(!rows.length)return;
+      var idx=rows.indexOf(document.activeElement);
+      if(idx<0&&document.activeElement!==document.body)return;
+      ev.preventDefault();
+      var next=ev.key==='ArrowDown'?Math.min(rows.length-1,idx+1):Math.max(0,idx-1);
+      if(idx<0)next=0;
+      rows[next].focus();
+      var id=rows[next].dataset.id,kind=rows[next].dataset.kind;
+      if(id&&kind==='func')ui.selFunc=id;
+      if(id&&kind==='asset')ui.selAsset=id;
+      renderAll();
+      var again=document.querySelector('#listPane [data-id="'+id+'"]');
+      if(again)again.focus();
+    }
+    if(ev.key==='Enter'&&document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.id){
+      var id2=document.activeElement.dataset.id,kind2=document.activeElement.dataset.kind;
+      if(kind2==='func')selectFunc(id2);
+      if(kind2==='asset')selectAsset(id2);
+    }
+  });
+  renderAll();
+}
+document.addEventListener('DOMContentLoaded',init);
+</script>
+</body>
+</html>
